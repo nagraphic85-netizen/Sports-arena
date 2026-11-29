@@ -3819,7 +3819,13 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
 
           const useQr = (window.SHQR !== false && typeof window.saMakeQr === 'function');
           const evIdx = ALLEV.findIndex(v => v[0]===c && v[1]===s && v[2]===e);
-          const evQr = useQr ? window.saMakeQr(`SA|E|${c}|${s||''}|${evIdx}`, 96) : '';
+          const evLv = (typeof LVX === 'function' ? LVX() : 'all');
+          if(evLv && evLv !== 'all'){
+            try { localStorage.setItem('sa_last_lvl', evLv); } catch(_e){}
+            if(DB && DB.cfg && DB.cfg.lastSheetLvl !== evLv){ DB.cfg.lastSheetLvl = evLv; if(typeof sv==='function') sv(); }
+          }
+          const evHash = (typeof window.saEvHash === 'function' ? window.saEvHash(c, s||'', e) : '');
+          const evQr = useQr ? window.saMakeQr(`SA|E|${c}|${s||''}|${evIdx}|${evLv}|${evHash}`, 96) : '';
           const ttlHtml = `<div class="ttl" style="position:relative;${evQr?'min-height:17.5mm;padding-right:19mm':''}"><b style="font-size:15.5px">${esc(DB.cfg.h)}</b><br>${esc(DB.cfg.s)} ${esc(DB.cfg.d)}<br>${esc(ME.name)} • <b>${CN[c]}${s?' '+SN[s]+' বিভাগ':''}</b><br><span class="ev-bdg">${esc(biEv(e))} — ${t}</span>${evQr?`<img src="${evQr}" style="position:absolute;right:0;top:0;width:16mm;height:16mm;background:#fff;padding:0.5mm;border:1px solid #94a3b8" alt="Event QR">`:''}</div>`;
           const fTbl = k===2 ? `<table style="margin-top:7px"><tr><th style="width:12%">স্থান</th><th style="width:36%">বিজয়ীর নাম</th><th style="width:12%">চেস্ট</th><th style="width:28%">${uColTitle}</th><th style="width:12%">মান/সময়</th></tr>${['প্রথম','দ্বিতীয়','তৃতীয়','চতুর্থ'].map(p=>`<tr><td><b>${p}</b></td><td></td><td></td><td></td><td></td></tr>`).join('')}</table><div class="sg"><div>১ম বিচারক</div><div>২য় বিচারক</div><div>প্রধান বিচারক</div></div>` : '';
 
@@ -9754,26 +9760,118 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     if(ov) ov.remove();
   };
 
+  window.saEvHash = function(c, s, e){
+    const str = String(c || '') + '|' + String(s || '') + '|' + String(e || '').trim();
+    let h = 2166136261 >>> 0;
+    for(let i = 0; i < str.length; i++){
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h.toString(36);
+  };
+
+  function saBuildAllevForLevel(lvl){
+    const x = (typeof evxD === 'function' ? evxD() : (DB && DB.evx) || { add: [], off: {} });
+    const o = (x.off || {})[lvl] || [];
+    const list = [];
+    ['boys','girls','cult','teach'].forEach(c => {
+      secs(c).forEach(s => {
+        const b = (evs0(c, s) || []).concat((x.add || []).filter(a => a.c === c && a.s === s && (lvl === 'all' || a.l === lvl)).map(a => a.e));
+        const clean = b.filter((e, i) => b.indexOf(e) === i && (lvl === 'all' || !o.includes(evK(c, s, e))));
+        clean.forEach(e => list.push([c, s, e]));
+      });
+    });
+    return list;
+  }
+
+  function saInferActiveLevel(){
+    try {
+      const curL = (typeof LVX === 'function') ? LVX() : 'all';
+      if(curL && curL !== 'all') return curL;
+    } catch(e){}
+    if(DB && DB.cfg && DB.cfg.lastSheetLvl && DB.cfg.lastSheetLvl !== 'all') return DB.cfg.lastSheetLvl;
+    try {
+      const saved = localStorage.getItem('sa_last_lvl');
+      if(saved && saved !== 'all') return saved;
+    } catch(e){}
+    // Infer from athletes' schools in DB
+    try {
+      const counts = { gp: 0, circle: 0, sub: 0 };
+      (DB.a || []).forEach(a => {
+        if(!a.chest) return;
+        const u = (typeof U === 'function') ? U(a.school) : null;
+        if(!u) return;
+        const lv = u.lvl === 'gp' ? 'circle' : (u.lvl === 'circle' ? 'sub' : 'gp');
+        counts[lv] = (counts[lv] || 0) + 1;
+      });
+      const best = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+      if(best && counts[best] > 0) return best;
+    } catch(e){}
+    return 'gp';
+  }
+
+  window.saResolveEvQr = function(parts){
+    const pCat = parts[2] || 'boys';
+    const pSec = parts[3] || '';
+    const rawEv = parts[4] || '';
+    const pLv = parts[5] || '';
+    const pHash = parts[6] || '';
+
+    const toResult = (cat, sec, evName) => {
+      const idx = ALLEV.findIndex(x => x[0] === cat && (x[1] || '') === sec && x[2] === evName);
+      return { cat, sec, evName, idx };
+    };
+
+    // 1. Exact match via deterministic ASCII hash (new QR codes — 100% immune to index shifts)
+    if(pHash){
+      let m = ALLEV.find(x => x[0] === pCat && (x[1] || '') === pSec && window.saEvHash(x[0], x[1] || '', x[2]) === pHash);
+      if(!m) m = (typeof ALLM !== 'undefined' ? ALLM : []).find(x => x[0] === pCat && (x[1] || '') === pSec && window.saEvHash(x[0], x[1] || '', x[2]) === pHash);
+      if(!m) m = ALLEV.find(x => window.saEvHash(x[0], x[1] || '', x[2]) === pHash);
+      if(m) return toResult(m[0], m[1] || '', m[2]);
+    }
+
+    // 2. Direct event name (non-numeric)
+    if(rawEv && !/^\d+$/.test(rawEv)){
+      let nm = rawEv;
+      try { nm = decodeURIComponent(rawEv); } catch(e){}
+      return toResult(pCat, pSec, nm);
+    }
+
+    // 3. Legacy numeric QR: resolve against the active/printed tournament level first so Judge/Calling panels never shift!
+    const nIdx = parseInt(rawEv, 10);
+    if(!isNaN(nIdx)){
+      const cands = [];
+      if(pLv && ['gp','circle','sub','all'].includes(pLv)) cands.push(pLv);
+      const inf = saInferActiveLevel();
+      if(inf && !cands.includes(inf)) cands.push(inf);
+      ['gp','circle','sub','all'].forEach(l => { if(!cands.includes(l)) cands.push(l); });
+
+      for(const lvl of cands){
+        const list = (lvl === 'all' && (typeof LVX === 'function' ? LVX() : 'all') === 'all') ? ALLEV : saBuildAllevForLevel(lvl);
+        if(list[nIdx] && list[nIdx][0] === pCat && (list[nIdx][1] || '') === pSec){
+          return toResult(list[nIdx][0], list[nIdx][1] || '', list[nIdx][2]);
+        }
+      }
+      if(ALLEV[nIdx]){
+        return toResult(ALLEV[nIdx][0], ALLEV[nIdx][1] || '', ALLEV[nIdx][2]);
+      }
+    }
+    return toResult(pCat, pSec, rawEv);
+  };
+
   function handleQrPayload(raw, mode, pos){
     const txt = String(raw || '').trim();
     if(!txt) return false;
     const parts = txt.split('|');
 
-    // Event QR: SA|E|<cat>|<sec>|<evIdx>
+    // Event QR: SA|E|<cat>|<sec>|<evIdx>[|<lvl>|<hash>]
     if(parts[0] === 'SA' && parts[1] === 'E'){
-      const cat = parts[2], sec = parts[3] || '', evIdx = parseInt(parts[4], 10);
+      const evObj = window.saResolveEvQr(parts);
       if(mode === 'shevent'){
         beepOk();
         window.saCloseQrScan();
-        let targetIdx = (!isNaN(evIdx) && ALLEV[evIdx]) ? evIdx : -1;
-        if(targetIdx < 0 && parts[4]){
-          targetIdx = ALLEV.findIndex(x => x[0] === cat && (x[1] || '') === sec && x[2] === parts[4]);
-        }
-        if(targetIdx < 0){
-          targetIdx = ALLEV.findIndex(x => x[0] === cat && (x[1] || '') === sec);
-        }
-        if(targetIdx >= 0){
-          SHSEL = targetIdx;
+        if(evObj.idx >= 0){
+          SHSEL = evObj.idx;
           SHALL = 0;
           window._saShQrDone = true;
           draw();
@@ -9787,13 +9885,12 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       if(mode === 'event' || mode === 'verify'){
         beepOk();
         window.saCloseQrScan();
-        window.RC = cat;
-        window.RS = sec;
-        if(!isNaN(evIdx) && ALLEV[evIdx]) window.RE = ALLEV[evIdx][2];
-        else if(parts[4]) window.RE = parts[4];
+        window.RC = evObj.cat;
+        window.RS = evObj.sec;
+        window.RE = evObj.evName;
         window._saAdmEvConf = true;
         draw();
-        info(`✅ ইভেন্ট সিলেক্ট হয়েছে:<br><b>${CN[cat]||cat} ${SN[sec]||''} — ${esc(window.RE||'')}</b>`);
+        info(`✅ ইভেন্ট সিলেক্ট হয়েছে:<br><b>${CN[evObj.cat]||evObj.cat} ${SN[evObj.sec]||''} — ${esc(window.RE||'')}</b>`);
         return true;
       }
       return false;
@@ -11057,9 +11154,10 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
 
     if(mode === 'jevent' && parts[1] === 'E'){
       window.saCloseQrScan();
-      _jCat26 = parts[2] || 'boys';
-      _jSec26 = parts[3] || '';
-      _jEv26  = parts[4] || '';
+      const evObj = (typeof window.saResolveEvQr === 'function') ? window.saResolveEvQr(parts) : { cat: parts[2]||'boys', sec: parts[3]||'', evName: parts[4]||'' };
+      _jCat26 = evObj.cat;
+      _jSec26 = evObj.sec;
+      _jEv26  = evObj.evName;
       renderJudgePanel26();
       info(`✅ ইভেন্ট সিলেক্ট হয়েছে:<br><b>${CN[_jCat26]||''} ${SN[_jSec26]||''} — ${esc(_jEv26)}</b>`);
       return true;
@@ -11612,16 +11710,8 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     if(parts[0] !== 'SA') return false;
 
     const resolveEvQr = (p) => {
-      let cat = p[2] || 'boys';
-      let sec = p[3] || '';
-      const rawEv = p[4] || '';
-      let evName = rawEv;
-      const nIdx = parseInt(rawEv, 10);
-      if(/^\d+$/.test(rawEv) && !isNaN(nIdx) && ALLEV[nIdx]){
-        cat = ALLEV[nIdx][0];
-        sec = ALLEV[nIdx][1] || '';
-        evName = ALLEV[nIdx][2];
-      }
+      if(typeof window.saResolveEvQr === 'function') return window.saResolveEvQr(p);
+      let cat = p[2] || 'boys', sec = p[3] || '', evName = p[4] || '';
       const foundIdx = ALLEV.findIndex(e => e[0] === cat && (e[1] || '') === sec && e[2] === evName);
       return { cat, sec, evName, idx: foundIdx };
     };
