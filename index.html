@@ -12662,6 +12662,40 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     };
   }
 
+  async function uploadAudioToSupabase(file, ext){
+    const sbUrl = (window.SUPABASE_URL || '').replace(/\/+$/, '');
+    const sbKey = window.SUPABASE_ANON_KEY || '';
+    if(!sbUrl || !sbKey || /YOUR-/.test(sbUrl)){
+      return { url: '', reason: 'Supabase কনফিগারেশন পাওয়া যায়নি' };
+    }
+    const safeExt = (ext || 'mp3').replace(/[^a-z0-9]/gi, '') || 'mp3';
+    const fileName = 'gym_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7) + '.' + safeExt;
+    const contentType = file.type || (safeExt === 'mp3' ? 'audio/mpeg' : ('audio/' + safeExt));
+    try {
+      const res = await fetch(sbUrl + '/storage/v1/object/media/' + encodeURIComponent(fileName), {
+        method: 'POST',
+        headers: {
+          apikey: sbKey,
+          Authorization: 'Bearer ' + sbKey,
+          'Content-Type': contentType,
+          'x-upsert': 'true'
+        },
+        body: file
+      });
+      if(res.ok){
+        return { url: sbUrl + '/storage/v1/object/public/media/' + encodeURIComponent(fileName), reason: '' };
+      }
+      let errMsg = 'HTTP ' + res.status;
+      try {
+        const j = await res.json();
+        if(j && (j.message || j.error)) errMsg += ' (' + (j.message || j.error) + ')';
+      } catch(e){}
+      return { url: '', reason: 'Supabase বাকেট media-তে আপলোড হয়নি: ' + errMsg };
+    } catch(e){
+      return { url: '', reason: 'নেটওয়ার্ক বা CORS সমস্যা: ' + (e && e.message || 'fetch failed') };
+    }
+  }
+
   window.saGymAddFile = async function(inputEl){
     const f = inputEl && inputEl.files && inputEl.files[0];
     if(!f) return;
@@ -12679,15 +12713,25 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
 
     let audioSrc = '';
     let kind = 'idb';
-    try {
-      if(typeof window.saUp === 'function'){
-        const cloudUrl = await window.saUp(f, ext);
-        if(cloudUrl && /^https?:\/\//i.test(cloudUrl)){
-          audioSrc = cloudUrl;
-          kind = 'cloud';
-        }
+    let sbFailReason = '';
+
+    const sbRes = await uploadAudioToSupabase(f, ext);
+    if(sbRes && sbRes.url){
+      audioSrc = sbRes.url;
+      kind = 'cloud';
+    } else {
+      sbFailReason = (sbRes && sbRes.reason) || '';
+      if(!audioSrc && typeof window.saUp === 'function'){
+        try {
+          const cloudUrl = await window.saUp(f, ext);
+          if(cloudUrl && /^https?:\/\//i.test(cloudUrl)){
+            audioSrc = cloudUrl;
+            kind = 'cloud';
+            sbFailReason = '';
+          }
+        } catch(e){}
       }
-    } catch(e){}
+    }
 
     if(!audioSrc){
       try {
@@ -12695,7 +12739,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
         audioSrc = 'idb:' + id;
         kind = 'idb';
       } catch(err){
-        if(typeof info === 'function') info('⚠️ লোকাল অডিও সংরক্ষণে সমস্যা হয়েছে: ' + esc(err && err.message || 'আবার চেষ্টা করুন'));
+        if(typeof info === 'function') info('⚠️ অডিও সংরক্ষণে সমস্যা হয়েছে: ' + esc(err && err.message || 'আবার চেষ্টা করুন'));
         inputEl.value = '';
         return;
       }
@@ -12718,7 +12762,11 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     if(titleInp) titleInp.value = '';
     inputEl.value = '';
     if(typeof info === 'function'){
-      info('✅ জিমন্যাস্টিক্স মিউজিক যুক্ত হয়েছে: <b>' + esc(trackDisplayLabel(track)) + '</b>' + (kind === 'cloud' ? '<br><span class="mu">ক্লাউড স্টোরেজে আপলোড হয়েছে — বিচারক অন্য ডিভাইস থেকেও চালাতে পারবেন।</span>' : '<br><span class="mu">লোকাল IndexedDB-তে নিরাপদে সেভ হয়েছে (স্টোরেজ ভর্তি হবে না)।</span>'));
+      if(kind === 'cloud'){
+        info('✅ জিমন্যাস্টিক্স মিউজিক Supabase ক্লাউডে আপলোড হয়েছে: <b>' + esc(trackDisplayLabel(track)) + '</b><br><span class="mu">এখন বিচারকদের সব ডিভাইস থেকেও এই মিউজিক সরাসরি বাজবে।</span>');
+      } else {
+        info('⚠️ Supabase-এ আপলোড হয়নি, তাই শুধু এই ডিভাইসের IndexedDB-তে সেভ হয়েছে: <b>' + esc(trackDisplayLabel(track)) + '</b><br><span class="mu">কারণ: ' + esc(sbFailReason || 'ক্লাউড সংযোগ পাওয়া যায়নি') + '। অন্য ডিভাইস থেকে চালাতে চাইলে Supabase Storage-এর <b>media</b> বাকেটে audio/mp3 অনুমতি দিন বা সরাসরি অডিও লিংক দিন।</span>');
+      }
     }
     refreshGymCards(true);
   };
@@ -12857,7 +12905,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
         <div style="margin-top:8px">
           ${list.length ? list.map((t, idx) => `
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;margin:4px 0;border:1px solid var(--bd,rgba(255,255,255,.2));border-radius:8px">
-              <div style="min-width:0;overflow:hidden;text-overflow:ellipsis"><b>${idx+1}. ${esc(trackDisplayLabel(t))}</b> <span class="mu">(${t.kind === 'url' ? 'লিংক' : (t.kind === 'cloud' ? 'ক্লাউড' : 'লোকাল অডিও')})</span></div>
+              <div style="min-width:0;overflow:hidden;text-overflow:ellipsis"><b>${idx+1}. ${esc(trackDisplayLabel(t))}</b> <span class="mu">(${t.kind === 'url' ? 'ক্লাউড লিংক — সব ডিভাইস' : (t.kind === 'cloud' ? 'Supabase ক্লাউড — সব ডিভাইস' : '⚠️ শুধু এই ডিভাইস')})</span></div>
               <div style="display:flex;gap:4px;flex-shrink:0">
                 <button type="button" class="b s" onclick="window.saGymPlay('${t.id}')">▶ টেস্ট</button>
                 <button type="button" class="b s" onclick="window.saGymStop()">⏹</button>
