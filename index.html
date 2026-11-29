@@ -145,7 +145,7 @@ if(!w.length)return info('কমপক্ষে একজন বিজয়ী 
 DB.r=DB.r.filter(x=>x.id!==id);DB.r.push({id,gp:ME.id,gpn:ME.name,cat:c,sec:s,ev:e,win:w,by:'admin',ts:Date.now()});sv();draw();info('প্রকাশিত ✔')}
 const tyOf=e=>e.includes('দীর্ঘ')?'lj':e.includes('উচ্চ')?'hj':e.includes('যোগ')?'yg':e.includes('জিমন')?'gy':e.includes('বল ছোঁড়া')?'fb':e.includes('আবৃত্তি')?'rec':e.includes('অঙ্কন')?'drw':e.includes('মন্ত্র')?'mnt':'tr';
 const HJ0={boys:{B:1.10,C:1.15},girls:{B:1.00,C:1.05}};
-function shSel(){return`<div class="cd"><h2>ইভেন্ট শিট — অফিস / কলিং / ফাইনাল জাজমেন্ট (A4)</h2><select onchange="SHSEL=+this.value;SHALL=0;draw()">${ALLEV.map((x,i)=>`<option value="${i}"${i===SHSEL?' selected':''}>${CN[x[0]]} ${SN[x[1]]} — ${x[2]}</option>`).join('')}</select><button class="b${SHALL?'':' on'}" onclick="SHALL=0;draw()">এই ইভেন্ট (৩ কপি)</button><button class="b${SHALL?' on':''}" onclick="SHALL=1;draw()">সব ইভেন্ট</button>${(SHALL||tyOf(ALLEV[SHSEL][2])==='tr')?`<div style="margin-top:8px"><b>হিট:</b> <button class="b${SHHT?'':' on'}" onclick="SHHT=0;draw()">না</button><button class="b${SHHT?' on':''}" onclick="SHHT=1;draw()">হ্যাঁ</button>${SHHT?` &nbsp; এক হিটে সর্বোচ্চ কতজন: <input type="number" min="1" value="${SHHM}" style="width:70px" onchange="SHHM=Math.max(1,parseInt(this.value)||8);draw()">`:''}<div class="mu">শুধু ট্র্যাক/দৌড় ইভেন্টে প্রযোজ্য।</div></div>`:''}<div style="margin-top:8px"><b>📷 ইভেন্ট শিটে (৩ কপিতেই) QR কোড:</b> <button class="b${window.SHQR===false?'':' on'}" onclick="window.SHQR=true;draw()">হ্যাঁ (স্ক্যানযোগ্য)</button><button class="b${window.SHQR===false?' on':''}" onclick="window.SHQR=false;draw()">না</button><div class="mu">চালু থাকলে অফিস, কলিং ও ফাইনাল জাজমেন্ট — তিনটি কপির ওপরে ডানদিকে ইভেন্ট QR কোড প্রিন্ট হবে।</div></div><div style="margin-top:10px;padding:10px;border:1px dashed var(--a);border-radius:10px;background:rgba(0,240,255,.05)"><b>📢 এই ইভেন্টের প্রতিযোগীদের মাইকে ডাকুন:</b><div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><button type="button" class="b s${(window._saCallDest||'calling')==='calling'?' on':''}" onclick="window._saCallDest='calling';draw()">📢 কলিং রুমে</button><button type="button" class="b s${window._saCallDest==='field'?' on':''}" onclick="window._saCallDest='field';draw()">🏟️ সরাসরি মাঠে</button>${window.saSpeedSelectHtml?window.saSpeedSelectHtml('width:auto;min-height:34px;margin:2px;padding:3px 8px;font-size:13px'):''}</div><div style="display:flex;gap:12px;flex-wrap:wrap;margin:4px 0 8px;font-size:13.5px"><label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" style="width:auto;min-height:auto;margin:0" ${window._saCallNames===false?'':'checked'} onchange="window._saCallNames=this.checked"> চেস্ট নম্বর ও নাম ধরে ডাকুন</label><label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" style="width:auto;min-height:auto;margin:0" ${window._saCallAbs?'checked':''} onchange="window._saCallAbs=this.checked"> ⏳ শুধু অনুপস্থিতদের ডাকুন</label></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="b s" onclick="window.saQuickCallout(1,SHSEL,{dest:window._saCallDest||'calling',withNames:window._saCallNames!==false,absentOnly:!!window._saCallAbs})">১ম কল</button><button type="button" class="b s p" onclick="window.saQuickCallout(2,SHSEL,{dest:window._saCallDest||'calling',withNames:window._saCallNames!==false,absentOnly:!!window._saCallAbs})">২য় কল</button><button type="button" class="b s d" onclick="window.saQuickCallout(3,SHSEL,{dest:window._saCallDest||'calling',withNames:window._saCallNames!==false,absentOnly:!!window._saCallAbs})">শেষ কল (Final)</button><button type="button" class="b s" onclick="if(typeof window.stopPaAnnouncement==='function')window.stopPaAnnouncement();if(typeof stopVoice==='function')stopVoice();if(typeof speechSynthesis!=='undefined')speechSynthesis.cancel()">⏹ থামান</button></div></div><p class="mu">আগে চেস্ট নম্বর তৈরি করুন।</p></div><div id="pv"></div>`}
+function shSel(){const _curSh=ALLEV[SHSEL]||['','',''];return`<div class="cd"><div class="top" style="margin-bottom:6px"><h2>ইভেন্ট শিট — অফিস / কলিং / ফাইনাল জাজমেন্ট (A4)</h2><button type="button" class="b s p" onclick="window.saOpenQrScan('shevent')">📷 অফিস কপি QR স্ক্যান</button></div>${window._saShQrDone?`<div style="background:#052e16;color:#bbf7d0;border:1.5px solid #22c55e;border-radius:8px;padding:6px 10px;margin-bottom:8px;font-weight:700;font-size:13px">✅ স্ক্যান করা ইভেন্ট: ${CN[_curSh[0]]||''} ${SN[_curSh[1]]||''} — ${esc(_curSh[2]||'')}</div>`:''}<select onchange="SHSEL=+this.value;SHALL=0;window._saShQrDone=false;draw()">${ALLEV.map((x,i)=>`<option value="${i}"${i===SHSEL?' selected':''}>${CN[x[0]]} ${SN[x[1]]} — ${x[2]}</option>`).join('')}</select><button class="b${SHALL?'':' on'}" onclick="SHALL=0;draw()">এই ইভেন্ট (৩ কপি)</button><button class="b${SHALL?' on':''}" onclick="SHALL=1;draw()">সব ইভেন্ট</button>${(SHALL||tyOf(ALLEV[SHSEL][2])==='tr')?`<div style="margin-top:8px"><b>হিট:</b> <button class="b${SHHT?'':' on'}" onclick="SHHT=0;draw()">না</button><button class="b${SHHT?' on':''}" onclick="SHHT=1;draw()">হ্যাঁ</button>${SHHT?` &nbsp; এক হিটে সর্বোচ্চ কতজন: <input type="number" min="1" value="${SHHM}" style="width:70px" onchange="SHHM=Math.max(1,parseInt(this.value)||8);draw()">`:''}<div class="mu">শুধু ট্র্যাক/দৌড় ইভেন্টে প্রযোজ্য।</div></div>`:''}<div style="margin-top:8px"><b>📷 ইভেন্ট শিটে (৩ কপিতেই) QR কোড:</b> <button class="b${window.SHQR===false?'':' on'}" onclick="window.SHQR=true;draw()">হ্যাঁ (স্ক্যানযোগ্য)</button><button class="b${window.SHQR===false?' on':''}" onclick="window.SHQR=false;draw()">না</button><div class="mu">চালু থাকলে অফিস, কলিং ও ফাইনাল জাজমেন্ট — তিনটি কপির ওপরে ডানদিকে ইভেন্ট QR কোড প্রিন্ট হবে।</div></div><div style="margin-top:10px;padding:10px;border:1px dashed var(--a);border-radius:10px;background:rgba(0,240,255,.05)"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap"><b>📢 এই ইভেন্টের প্রতিযোগীদের মাইকে ডাকুন:</b><button type="button" class="b s p" onclick="window.saOpenQrScan('shevent')">📷 QR স্ক্যান করে ইভেন্ট ধরুন</button></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><button type="button" class="b s${(window._saCallDest||'calling')==='calling'?' on':''}" onclick="window._saCallDest='calling';draw()">📢 কলিং রুমে</button><button type="button" class="b s${window._saCallDest==='field'?' on':''}" onclick="window._saCallDest='field';draw()">🏟️ সরাসরি মাঠে</button>${window.saSpeedSelectHtml?window.saSpeedSelectHtml('width:auto;min-height:34px;margin:2px;padding:3px 8px;font-size:13px'):''}</div><div style="display:flex;gap:12px;flex-wrap:wrap;margin:4px 0 8px;font-size:13.5px"><label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" style="width:auto;min-height:auto;margin:0" ${window._saCallNames===false?'':'checked'} onchange="window._saCallNames=this.checked"> চেস্ট নম্বর ও নাম ধরে ডাকুন</label><label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" style="width:auto;min-height:auto;margin:0" ${window._saCallAbs?'checked':''} onchange="window._saCallAbs=this.checked"> ⏳ শুধু অনুপস্থিতদের ডাকুন</label></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="b s" onclick="window.saQuickCallout(1,SHSEL,{dest:window._saCallDest||'calling',withNames:window._saCallNames!==false,absentOnly:!!window._saCallAbs})">১ম কল</button><button type="button" class="b s p" onclick="window.saQuickCallout(2,SHSEL,{dest:window._saCallDest||'calling',withNames:window._saCallNames!==false,absentOnly:!!window._saCallAbs})">২য় কল</button><button type="button" class="b s d" onclick="window.saQuickCallout(3,SHSEL,{dest:window._saCallDest||'calling',withNames:window._saCallNames!==false,absentOnly:!!window._saCallAbs})">শেষ কল (Final)</button><button type="button" class="b s" onclick="if(typeof window.stopPaAnnouncement==='function')window.stopPaAnnouncement();if(typeof stopVoice==='function')stopVoice();if(typeof speechSynthesis!=='undefined')speechSynthesis.cancel()">⏹ থামান</button></div></div><p class="mu">আগে চেস্ট নম্বর তৈরি করুন।</p></div><div id="pv"></div>`}
 const NB=x=>esc(x.name)+(x.bn?'<br>('+esc(x.bn)+')':'');
 const SMZ=(n,k)=>{const b=k===2?150:230,f=Math.max(5,Math.min(11,((b/n-.6)/2.3)/.3528));return f>=11?{c:'',s:''}:{c:' sm',s:' style="--fz:'+f.toFixed(1)+'px;--rh:'+Math.max(2,Math.min(6.6,b/n-.9)).toFixed(1)+'mm"'}};
 function heatH(a,k,t,c,s,e,gp,ex0){const M=Math.max(1,parseInt(SHHM)||8),N=a.length,H=Math.ceil(N/M),b=Math.floor(N/H),rm=N%H,hs=[];let p=0;for(let i=0;i<H;i++){const z=b+(i<rm?1:0);hs.push(a.slice(p,p+z));p+=z}
@@ -5151,12 +5151,15 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     const sp = window.__saVoiceSpeed || 'auto';
     if(sp === 'auto'){
       return isFastCallout
-        ? { pct: '+24%', num: 1.26 }
-        : { pct: '+4%',  num: 1.05 };
+        ? { pct: '+24%', num: 1.26, playRate: 1.0 }
+        : { pct: '+4%',  num: 1.05, playRate: 1.0 };
     }
-    const n = parseFloat(sp) || 1.12;
-    const diff = Math.round((n - 1.0) * 100);
-    return { pct: (diff >= 0 ? '+' : '') + diff + '%', num: n };
+    const n = Math.max(0.5, Math.min(2.0, parseFloat(sp) || 1.12));
+    /* Neural TTS সার্ভারে +75%-এর বেশি (যেমন +100%) পাঠালে অনেক সময় রিসেট হয়ে +0% (ধীর) হয়ে যায়, তাই বাকি গতি ব্রাউজার playbackRate দিয়ে দেওয়া হচ্ছে */
+    const srvNum = Math.min(1.75, n);
+    const diff = Math.round((srvNum - 1.0) * 100);
+    const playRate = n > 1.75 ? +(n / 1.75).toFixed(3) : 1.0;
+    return { pct: (diff >= 0 ? '+' : '') + diff + '%', num: n, playRate };
   }
 
   function voiceControlsHTML(){
@@ -5556,7 +5559,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     return req;
   }
 
-  async function playArrayBufferWithEcho(arrBuf, runId, onDone){
+  async function playArrayBufferWithEcho(arrBuf, runId, onDone, playRate){
     if(!vActive || runId !== vRunId) return;
     const ctx = ensureAudioCtx();
     if(!ctx) return onDone();
@@ -5570,8 +5573,10 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       activeSource = null;
     }
 
+    const pr = Math.max(0.5, Math.min(1.5, Number(playRate) || 1.0));
     const src = ctx.createBufferSource();
     src.buffer = decoded;
+    src.playbackRate.value = pr;
     src.connect(echoInput);
     activeSource = src;
 
@@ -5586,7 +5591,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
 
     /* অডিওর প্রকৃত দৈর্ঘ্যের চেয়ে ৩.৫ সেকেন্ড বাড়তি সময় রাখা যাতে কোনো শব্দ কখনোই মাঝপথে না কাটে */
     clearTimeout(vWatch);
-    vWatch = setTimeout(finishOnce, Math.ceil(decoded.duration * 1000) + 3500);
+    vWatch = setTimeout(finishOnce, Math.ceil((decoded.duration / pr) * 1000) + 3500);
     src.onended = () => {
       if(activeSource === src) activeSource = null;
       finishOnce();
@@ -5639,7 +5644,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
           window.__saUtterHold.push(u);
           if(voice) u.voice = voice;
           u.lang = (voice && voice.lang) ? voice.lang : 'bn-IN';
-          u.rate = speedNum;
+          u.rate = Math.min(1.85, Math.max(0.5, speedNum));
           u.pitch = 0.94;
           u.volume = 1.0;
 
@@ -5779,7 +5784,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     /* ৩. Cloudflare Neural (/api/tts — ভাস্কর / প্রদীপ / তনিষা) */
     if(canUseCloudflareTTS()){
       fetchCloudflareAudio(clean, prof, spd.pct)
-        .then(arrBuf => playArrayBufferWithEcho(arrBuf, runId, proceed))
+        .then(arrBuf => playArrayBufferWithEcho(arrBuf, runId, proceed, spd.playRate))
         .catch(() => {
           /* তনিষা (মহিলা) ফেল করলে কখনোই মোবাইলের পুরুষ কণ্ঠে না গিয়ে ক্লাসিক ইকো মহিলা কণ্ঠেই বাজবে! */
           if(prof === 'female_tanishaa'){
@@ -6209,12 +6214,14 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     const selEl = document.getElementById('paVoiceSel');
     const prof = (selEl && selEl.value) || window.__saVoiceProfile || localStorage.getItem('sa_vprof_cf') || 'male_bashkar';
     const spdRaw = window.__saVoiceSpeed || localStorage.getItem('sa_vspd') || 'auto';
-    const numSpd = spdRaw === 'auto' ? 1.05 : (parseFloat(spdRaw) || 1.05);
-    const diff = Math.round((numSpd - 1.0) * 100);
+    const numSpd = Math.max(0.5, Math.min(2.0, spdRaw === 'auto' ? 1.05 : (parseFloat(spdRaw) || 1.05)));
+    const srvNum = Math.min(1.75, numSpd);
+    const diff = Math.round((srvNum - 1.0) * 100);
     const rate = (diff >= 0 ? '+' : '') + diff + '%';
-    if(prof === 'male_pradeep') return { prof, voice: 'bn-BD-PradeepNeural', rate, pitch: '-2Hz', numSpd };
-    if(prof === 'female_tanishaa') return { prof, voice: 'bn-IN-TanishaaNeural', rate, pitch: '+0Hz', numSpd };
-    return { prof, voice: 'bn-IN-BashkarNeural', rate, pitch: '-1Hz', numSpd };
+    const playRate = numSpd > 1.75 ? +(numSpd / 1.75).toFixed(3) : 1.0;
+    if(prof === 'male_pradeep') return { prof, voice: 'bn-BD-PradeepNeural', rate, pitch: '-2Hz', numSpd, playRate };
+    if(prof === 'female_tanishaa') return { prof, voice: 'bn-IN-TanishaaNeural', rate, pitch: '+0Hz', numSpd, playRate };
+    return { prof, voice: 'bn-IN-BashkarNeural', rate, pitch: '-1Hz', numSpd, playRate };
   }
 
   /* বড় বাক্যকে মাঝপথে না কেটে দাড়ি/কমা বা শব্দের সীমানা ধরে নিরাপদ অংশে ভাগ করা */
@@ -6384,7 +6391,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
           window.__saPaUtterHold.push(u);
           if(v) u.voice = v;
           u.lang = (v && v.lang) ? v.lang : 'bn-IN';
-          u.rate = params.numSpd;
+          u.rate = Math.min(1.85, Math.max(0.5, params.numSpd));
           u.pitch = 0.94;
           u.volume = 1.0;
 
@@ -6483,8 +6490,10 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
           const ctx = getCtx();
           const buf = await decodeBuf(ctx, ab.slice(0));
           if(!paPlaying || myRun !== paRunId) return;
+          const pr = Math.max(0.5, Math.min(1.5, Number(params.playRate) || 1.0));
           const src = ctx.createBufferSource();
           src.buffer = buf;
+          src.playbackRate.value = pr;
           src.connect(paEchoIn || ctx.destination);
           paActiveSrc = src;
           let d = false;
@@ -6496,7 +6505,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
             setTimeout(() => { if(paPlaying && myRun === paRunId) proceed(); }, useEcho ? 140 : 40);
           };
           clearTimeout(paWatch);
-          paWatch = setTimeout(fin, Math.ceil(buf.duration * 1000) + 3500);
+          paWatch = setTimeout(fin, Math.ceil((buf.duration / pr) * 1000) + 3500);
           src.onended = fin;
           src.start(0);
         }).catch(() => {
@@ -9753,6 +9762,28 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     // Event QR: SA|E|<cat>|<sec>|<evIdx>
     if(parts[0] === 'SA' && parts[1] === 'E'){
       const cat = parts[2], sec = parts[3] || '', evIdx = parseInt(parts[4], 10);
+      if(mode === 'shevent'){
+        beepOk();
+        window.saCloseQrScan();
+        let targetIdx = (!isNaN(evIdx) && ALLEV[evIdx]) ? evIdx : -1;
+        if(targetIdx < 0 && parts[4]){
+          targetIdx = ALLEV.findIndex(x => x[0] === cat && (x[1] || '') === sec && x[2] === parts[4]);
+        }
+        if(targetIdx < 0){
+          targetIdx = ALLEV.findIndex(x => x[0] === cat && (x[1] || '') === sec);
+        }
+        if(targetIdx >= 0){
+          SHSEL = targetIdx;
+          SHALL = 0;
+          window._saShQrDone = true;
+          draw();
+          const picked = ALLEV[SHSEL];
+          info(`✅ অফিস কপি QR স্ক্যান হয়েছে:<br><b>${CN[picked[0]]||picked[0]} ${SN[picked[1]]||''} — ${esc(picked[2]||'')}</b><br><span class="mu">এখনই ১ম / ২য় / শেষ কল চাপুন।</span>`);
+        } else {
+          info('⚠️ এই QR কোডের ইভেন্টটি বর্তমান তালিকায় পাওয়া যায়নি।');
+        }
+        return true;
+      }
       if(mode === 'event' || mode === 'verify'){
         beepOk();
         window.saCloseQrScan();
@@ -9823,7 +9854,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       return;
     }
     window.saCloseQrScan();
-    const title = (mode === 'event' || mode === 'jevent' || mode === 'cevent')
+    const title = (mode === 'event' || mode === 'jevent' || mode === 'cevent' || mode === 'shevent')
       ? '📷 ইভেন্ট শিটের ওপরের QR স্ক্যান করুন'
       : (mode === 'pos' || mode === 'jpos')
         ? `📷 ${pos}ম স্থানের প্রতিযোগীর QR স্ক্যান করুন`
