@@ -11910,19 +11910,23 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       if(sel && typeof window.saCallingPick === 'function') window.saCallingPick(+sel.value, true);
     }
 
-    // Refresh Judge Panel attendance table if open and logged in (never wipe scanned/typed results)
+    // Refresh Judge Panel attendance table ONLY when data actually changed (prevents 4s flashing)
     const jOv = document.getElementById('sa-judge-ov');
     if(jOv && document.getElementById('sa-je')){
-      const activeTag = (document.activeElement || {}).tagName;
-      let hasUnsaved = false;
-      for(let p=1; p<=4; p++){
-        const wEl = document.getElementById('jw' + p);
-        const tEl = document.getElementById('jwt' + p);
-        if((wEl && wEl.value.trim()) || (tEl && tEl.value.trim())){ hasUnsaved = true; break; }
-      }
-      if(!hasUnsaved && !/^(INPUT|SELECT|TEXTAREA)$/.test(activeTag)){
-        const curEv = document.getElementById('sa-je').value;
-        if(typeof window.saJudgeSet === 'function') window.saJudgeSet('e', curEv, true);
+      const curEv = document.getElementById('sa-je').value;
+      const jDataSig = curEv + '|' + Object.keys((DB && DB.att) || {}).length + '|' + ((DB && DB.r) || []).length + '|' + JSON.stringify((DB && DB.att) || {});
+      if(window._saLastJudgePanelSig !== jDataSig){
+        window._saLastJudgePanelSig = jDataSig;
+        const activeTag = (document.activeElement || {}).tagName;
+        let hasUnsaved = false;
+        for(let p=1; p<=4; p++){
+          const wEl = document.getElementById('jw' + p);
+          const tEl = document.getElementById('jwt' + p);
+          if((wEl && wEl.value.trim()) || (tEl && tEl.value.trim())){ hasUnsaved = true; break; }
+        }
+        if(!hasUnsaved && !/^(INPUT|SELECT|TEXTAREA)$/.test(activeTag)){
+          if(typeof window.saJudgeSet === 'function') window.saJudgeSet('e', curEv, true);
+        }
       }
     }
 
@@ -12047,9 +12051,19 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       border: 1.5px solid #334155 !important;
       font-weight: 600 !important;
     }
-    #sa-judge-ov td b, #sa-calling-ov td b {
+    #sa-judge-ov td b, #sa-calling-ov td b, #sa-judge-gym-music-card b {
       color: #fef08a !important;
       font-weight: 800 !important;
+    }
+    #sa-judge-ov .mu, #sa-calling-ov .mu, #sa-judge-gym-music-card .mu {
+      color: #e2e8f0 !important;
+    }
+    #sa-judge-ov label, #sa-calling-ov label, #sa-judge-gym-music-card label {
+      color: #f8fafc !important;
+    }
+    #sa-judge-gym-music-card #sa-gym-status {
+      color: #fef08a !important;
+      font-size: 13.5px !important;
     }
 
     /* Judge Panel Digital Stopwatch & Lap Timer Contrast */
@@ -12367,5 +12381,497 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
   setTimeout(applyDivisionDarkContrast, 200);
 })();
 </script>
+
+<script id="sa-gym-music-v1">
+(function(){
+  const STORAGE_KEY = (window.SA_KEY || 'sa2') + '_gym_music_v1';
+  let gymAudio = null;
+  let activeTrackId = null;
+
+  function getGymCompetitors(){
+    if(typeof DB === 'undefined' || !DB || !Array.isArray(DB.a)) return [];
+    const list = DB.a.filter(x =>
+      (x.cat === 'boys' || x.cat === 'girls') &&
+      (x.sec === 'B' || x.sec === 'C') &&
+      Array.isArray(x.ev) &&
+      x.ev.some(e => String(e || '').includes('জিমন'))
+    );
+    return list.slice().sort((a, b) => {
+      const ca = parseInt(String(a.chest || '').replace(/\D/g, ''), 10) || 999999;
+      const cb = parseInt(String(b.chest || '').replace(/\D/g, ''), 10) || 999999;
+      if(ca !== cb) return ca - cb;
+      return String(a.name || '').localeCompare(String(b.name || ''));
+    });
+  }
+
+  function compLabel(x){
+    if(!x) return '';
+    const ch = x.chest ? ('চেস্ট ' + x.chest + ' — ') : '';
+    const nm = x.bn ? (x.bn + ' (' + x.name + ')') : (x.name || '');
+    const cat = (typeof CN !== 'undefined' && CN[x.cat]) ? CN[x.cat] : '';
+    const sec = (typeof SN !== 'undefined' && SN[x.sec]) ? (' ' + SN[x.sec]) : '';
+    const grp = (cat || sec) ? (' [' + cat + sec + ']') : '';
+    return ch + nm + grp;
+  }
+
+  function trackDisplayLabel(t){
+    if(!t) return '';
+    if(t.competitorName){
+      const ch = t.chest ? ('চেস্ট ' + t.chest + ' — ') : '';
+      return ch + t.competitorName + ' 🎵 ' + t.title;
+    }
+    return 'সাধারণ ট্র্যাক — ' + t.title;
+  }
+
+  function mergeMusicLists(a, b){
+    const map = new Map();
+    const put = (item) => {
+      if(!item || !item.id || !item.src) return;
+      const prev = map.get(item.id);
+      if(!prev){
+        map.set(item.id, item);
+      } else {
+        const t1 = prev.ts || 0, t2 = item.ts || 0;
+        if(t2 > t1) map.set(item.id, item);
+        else if(t2 === t1 && String(prev.src||'').startsWith('data:') && String(item.src||'').startsWith('http')){
+          map.set(item.id, item);
+        }
+      }
+    };
+    (Array.isArray(a) ? a : []).forEach(put);
+    (Array.isArray(b) ? b : []).forEach(put);
+    return Array.from(map.values());
+  }
+
+  function ensureDbMusic(){
+    let lsArr = [];
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      if(Array.isArray(parsed)) lsArr = parsed;
+    } catch(e){}
+
+    if(typeof DB !== 'undefined' && DB){
+      DB.cfg = DB.cfg || {};
+      const merged = mergeMusicLists(DB.cfg.gymMusic, lsArr);
+      DB.cfg.gymMusic = merged;
+      return merged;
+    }
+    return lsArr;
+  }
+
+  function saveGymMusicList(list, skipPush){
+    const arr = Array.isArray(list) ? list : [];
+    if(typeof DB !== 'undefined' && DB){
+      DB.cfg = DB.cfg || {};
+      DB.cfg.gymMusic = arr;
+    }
+    try {
+      _origGymSetItem.call(localStorage, STORAGE_KEY, JSON.stringify(arr));
+    } catch(e){
+      if(typeof info === 'function') info('⚠️ অডিও ফাইলটি স্টোরেজে সংরক্ষণে সমস্যা হয়েছে (ফাইলটি খুব বড় হলে ছোট MP3/অডিও দিন বা লিংক যুক্ত করুন)।');
+    }
+    if(!skipPush){
+      if(typeof sv === 'function') try { sv(); } catch(e){}
+      try {
+        if(typeof window.saPush === 'function') window.saPush();
+        else if(typeof window.syncNow === 'function') window.syncNow();
+      } catch(e){}
+    }
+  }
+
+  function getAudioPlayer(){
+    if(!gymAudio){
+      gymAudio = document.getElementById('sa-gym-audio-el');
+      if(!gymAudio){
+        gymAudio = document.createElement('audio');
+        gymAudio.id = 'sa-gym-audio-el';
+        gymAudio.preload = 'auto';
+        gymAudio.style.display = 'none';
+        document.body.appendChild(gymAudio);
+      }
+      gymAudio.addEventListener('ended', function(){
+        const loopChk = document.getElementById('sa-gym-loop');
+        if(loopChk && loopChk.checked){
+          gymAudio.currentTime = 0;
+          gymAudio.play().catch(()=>{});
+        } else {
+          syncGymPlayerUi();
+        }
+      });
+      gymAudio.addEventListener('play', syncGymPlayerUi);
+      gymAudio.addEventListener('pause', syncGymPlayerUi);
+    }
+    return gymAudio;
+  }
+
+  function syncGymPlayerUi(){
+    const stEl = document.getElementById('sa-gym-status');
+    const list = ensureDbMusic();
+    const cur = list.find(t => t.id === activeTrackId) || list[0] || null;
+    if(!stEl) return;
+    let nextText = '';
+    if(gymAudio && !gymAudio.paused && cur){
+      nextText = '🔊 বাজছে (ব্লুটুথ/ডিভাইস আউটপুট): ' + trackDisplayLabel(cur);
+    } else if(cur){
+      nextText = '⏸ প্রস্তুত: ' + trackDisplayLabel(cur) + ' (ব্লুটুথ স্পিকার কানেক্ট থাকলে সরাসরি তাতে বাজবে)';
+    } else {
+      nextText = 'এখনো কোনো জিমন্যাস্টিক্স মিউজিক যুক্ত করা হয়নি। অ্যাডমিন ট্যাব থেকে প্রতিযোগী অনুযায়ী মিউজিক যোগ করলে এখানে ড্রপ-ডাউন ও প্লেয়ার দেখাবে।';
+    }
+    if(stEl.textContent !== nextText) stEl.textContent = nextText;
+  }
+
+  function readSelectedCompetitorMeta(){
+    const compSel = document.getElementById('sa-gym-comp');
+    const cid = compSel ? compSel.value : '';
+    if(!cid) return { competitorId: '', chest: '', competitorName: '' };
+    const found = getGymCompetitors().find(x => String(x.id) === String(cid));
+    if(!found) return { competitorId: '', chest: '', competitorName: '' };
+    return {
+      competitorId: String(found.id),
+      chest: String(found.chest || ''),
+      competitorName: found.bn ? (found.bn + ' (' + found.name + ')') : String(found.name || '')
+    };
+  }
+
+  window.saGymAddFile = async function(inputEl){
+    const f = inputEl && inputEl.files && inputEl.files[0];
+    if(!f) return;
+    if(f.size > 8500000){
+      if(typeof info === 'function') info('⚠️ অডিও ফাইলটি ৮.৫ MB-এর বড়; অনুগ্রহ করে ছোট MP3/অডিও ফাইল দিন বা লিংক যুক্ত করুন।');
+      inputEl.value = '';
+      return;
+    }
+    const titleInp = document.getElementById('sa-gym-title');
+    const customTitle = titleInp && titleInp.value.trim();
+    const cleanName = customTitle || f.name.replace(/\.[^/.]+$/, '');
+    const ext = ((f.name.split('.').pop() || 'mp3').toLowerCase()).replace(/[^a-z0-9]/g, '') || 'mp3';
+    const meta = readSelectedCompetitorMeta();
+
+    let audioSrc = '';
+    let kind = 'file';
+    try {
+      if(typeof window.saUp === 'function'){
+        const cloudUrl = await window.saUp(f, ext);
+        if(cloudUrl && /^https?:\/\//i.test(cloudUrl)){
+          audioSrc = cloudUrl;
+          kind = 'cloud';
+        }
+      }
+    } catch(e){}
+
+    if(!audioSrc){
+      audioSrc = await new Promise((resolve, reject) => {
+        const rd = new FileReader();
+        rd.onload = () => resolve(rd.result);
+        rd.onerror = reject;
+        rd.readAsDataURL(f);
+      });
+    }
+
+    const list = ensureDbMusic().slice();
+    const id = 'gm_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
+    const track = {
+      id,
+      title: cleanName,
+      src: audioSrc,
+      kind,
+      competitorId: meta.competitorId,
+      chest: meta.chest,
+      competitorName: meta.competitorName,
+      ts: Date.now()
+    };
+    list.push(track);
+    if(!activeTrackId) activeTrackId = id;
+    saveGymMusicList(list);
+    if(titleInp) titleInp.value = '';
+    inputEl.value = '';
+    if(typeof info === 'function'){
+      info('✅ জিমন্যাস্টিক্স মিউজিক যুক্ত হয়েছে: <b>' + esc(trackDisplayLabel(track)) + '</b>' + (kind === 'cloud' ? '<br><span class="mu">ক্লাউড স্টোরেজে আপলোড হয়েছে — বিচারক অন্য ডিভাইস থেকেও চালাতে পারবেন।</span>' : ''));
+    }
+    refreshGymCards(true);
+  };
+
+  window.saGymAddUrl = function(){
+    const tEl = document.getElementById('sa-gym-title');
+    const uEl = document.getElementById('sa-gym-url');
+    const url = uEl ? uEl.value.trim() : '';
+    if(!url){
+      if(typeof info === 'function') info('⚠️ মিউজিক ফাইলের লিংক দিন।');
+      return;
+    }
+    const title = (tEl && tEl.value.trim()) || 'Gymnastics Track';
+    const meta = readSelectedCompetitorMeta();
+    const list = ensureDbMusic().slice();
+    const id = 'gm_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
+    const track = {
+      id,
+      title,
+      src: url,
+      kind: 'url',
+      competitorId: meta.competitorId,
+      chest: meta.chest,
+      competitorName: meta.competitorName,
+      ts: Date.now()
+    };
+    list.push(track);
+    if(!activeTrackId) activeTrackId = id;
+    saveGymMusicList(list);
+    if(tEl) tEl.value = '';
+    if(uEl) uEl.value = '';
+    if(typeof info === 'function') info('✅ মিউজিক লিংক যুক্ত হয়েছে: <b>' + esc(trackDisplayLabel(track)) + '</b>');
+    refreshGymCards(true);
+  };
+
+  window.saGymDelTrack = function(id){
+    const list = ensureDbMusic().filter(t => t.id !== id);
+    if(activeTrackId === id){
+      activeTrackId = list[0] ? list[0].id : null;
+      if(gymAudio){ gymAudio.pause(); gymAudio.removeAttribute('src'); }
+    }
+    saveGymMusicList(list);
+    refreshGymCards(true);
+  };
+
+  window.saGymSelectTrack = function(id){
+    activeTrackId = id;
+    const list = ensureDbMusic();
+    const tr = list.find(t => t.id === id);
+    if(tr){
+      const ap = getAudioPlayer();
+      const wasPlaying = !ap.paused;
+      ap.pause();
+      if(ap.src !== tr.src){
+        ap.src = tr.src;
+        ap.load();
+      }
+      if(wasPlaying){
+        ap.play().catch(()=>{});
+      }
+    }
+    syncGymPlayerUi();
+  };
+
+  window.saGymPlay = function(id){
+    const list = ensureDbMusic();
+    if(!list.length){
+      if(typeof info === 'function') info('⚠️ আগে অ্যাডমিন থেকে জিমন্যাস্টিক্স মিউজিক যুক্ত করুন।');
+      return;
+    }
+    const selEl = document.getElementById('sa-gym-sel');
+    const selId = id || (selEl && selEl.value) || activeTrackId || list[0].id;
+    const tr = list.find(t => t.id === selId) || list[0];
+    activeTrackId = tr.id;
+    const ap = getAudioPlayer();
+    if(ap.src !== tr.src){
+      ap.src = tr.src;
+    }
+    ap.play().then(() => {
+      syncGymPlayerUi();
+    }).catch(err => {
+      syncGymPlayerUi();
+      if(typeof info === 'function') info('⚠️ অডিও প্লে করা যায়নি: ' + esc(err && err.message || 'ফাইল/লিংক যাচাই করুন'));
+    });
+  };
+
+  window.saGymPause = function(){
+    const ap = getAudioPlayer();
+    ap.pause();
+    syncGymPlayerUi();
+  };
+
+  window.saGymStop = function(){
+    const ap = getAudioPlayer();
+    ap.pause();
+    try { ap.currentTime = 0; } catch(e){}
+    syncGymPlayerUi();
+  };
+
+  window.saGymSetVol = function(val){
+    const ap = getAudioPlayer();
+    const n = parseFloat(val);
+    if(!isNaN(n)) ap.volume = Math.max(0, Math.min(1, n));
+  };
+
+  function buildAdminGymCard(){
+    const list = ensureDbMusic();
+    const comps = getGymCompetitors();
+    return `
+      <div class="cd" id="sa-admin-gym-music-card">
+        <h2>🎼 জিমন্যাস্টিক্স মিউজিক (প্রতিযোগী অনুযায়ী অ্যাডমিন ও বিচারক শেয়ার)</h2>
+        <div class="mu" style="margin-bottom:8px">নিচে প্রতিযোগী বেছে নিয়ে আলাদা আলাদা মিউজিক যুক্ত করুন। বিচারক প্যানেলেও একই ড্রপ-ডাউন লিস্ট থাকবে এবং প্রতিযোগীর নাম অনুযায়ী তার নির্দিষ্ট মিউজিক ব্লুটুথ স্পিকারে বাজবে।</div>
+        <select id="sa-gym-comp">
+          <option value="">— সাধারণ / কমন ট্র্যাক (সবার জন্য) —</option>
+          ${comps.map(c => `<option value="${esc(c.id)}">${esc(compLabel(c))}</option>`).join('')}
+        </select>
+        <div class="g">
+          <div>
+            <input id="sa-gym-title" placeholder="মিউজিকের নাম (ঐচ্ছিক, যেমন: Floor Routine 1)">
+            <input type="file" accept="audio/*" onchange="window.saGymAddFile(this)">
+          </div>
+          <div>
+            <input id="sa-gym-url" placeholder="অথবা MP3/অডিও লিংক দিন">
+            <button type="button" class="b s" onclick="window.saGymAddUrl()">➕ লিংক যুক্ত করুন</button>
+          </div>
+        </div>
+        <div style="margin-top:8px">
+          ${list.length ? list.map((t, idx) => `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;margin:4px 0;border:1px solid var(--bd,rgba(255,255,255,.2));border-radius:8px">
+              <div style="min-width:0;overflow:hidden;text-overflow:ellipsis"><b>${idx+1}. ${esc(trackDisplayLabel(t))}</b> <span class="mu">(${t.kind === 'url' ? 'লিংক' : (t.kind === 'cloud' ? 'ক্লাউড' : 'ফাইল')})</span></div>
+              <div style="display:flex;gap:4px;flex-shrink:0">
+                <button type="button" class="b s" onclick="window.saGymPlay('${t.id}')">▶ টেস্ট</button>
+                <button type="button" class="b s" onclick="window.saGymStop()">⏹</button>
+                <button type="button" class="b d s" onclick="window.saGymDelTrack('${t.id}')">মুছুন</button>
+              </div>
+            </div>
+          `).join('') : '<div class="mu">এখনো কোনো জিমন্যাস্টিক্স মিউজিক যুক্ত করা হয়নি।</div>'}
+        </div>
+      </div>
+    `;
+  }
+
+  function buildJudgeGymCard(){
+    const list = ensureDbMusic();
+    const curId = list.length ? (activeTrackId && list.some(t => t.id === activeTrackId) ? activeTrackId : list[0].id) : '';
+    if(curId) activeTrackId = curId;
+    const ap = getAudioPlayer();
+    const curVol = typeof ap.volume === 'number' ? ap.volume : 1;
+
+    return `
+      <div class="cd" id="sa-judge-gym-music-card">
+        <h2>🎼 জিমন্যাস্টিক্স মিউজিক প্লেয়ার (প্রতিযোগী অনুযায়ী ও ব্লুটুথ আউটপুট)</h2>
+        ${list.length ? `
+        <div class="mu" style="margin-bottom:6px">ড্রপ-ডাউন থেকে প্রতিযোগী বা ট্র্যাক বেছে নিন — সেই নির্দিষ্ট মিউজিকটিই ব্লুটুথ স্পিকারে বাজবে।</div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+          <select id="sa-gym-sel" style="flex:1;min-width:200px;margin:0" onchange="window.saGymSelectTrack(this.value)">
+            ${list.map(t => `<option value="${t.id}"${t.id === curId ? ' selected' : ''}>${esc(trackDisplayLabel(t))}</option>`).join('')}
+          </select>
+          <label style="display:inline-flex;align-items:center;gap:4px;font-size:13px;cursor:pointer">
+            <input type="checkbox" id="sa-gym-loop" style="width:auto;min-height:auto;margin:0"> লুপ
+          </label>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <button type="button" class="b s p" onclick="window.saGymPlay()">▶ প্লে</button>
+          <button type="button" class="b s" onclick="window.saGymPause()">⏸ পজ</button>
+          <button type="button" class="b s d" onclick="window.saGymStop()">⏹ বন্ধ</button>
+          <span class="mu" style="margin-left:4px">ভলিউম:</span>
+          <input type="range" min="0" max="1" step="0.05" value="${curVol}" style="width:95px;min-height:auto;margin:0" oninput="window.saGymSetVol(this.value)">
+        </div>
+        <div class="mu" id="sa-gym-status" style="margin-top:6px;font-weight:700"></div>
+        ` : `<div class="mu" id="sa-gym-status">এখনো কোনো জিমন্যাস্টিক্স মিউজিক যুক্ত করা হয়নি। অ্যাডমিন ট্যাব → <b>🎼 জিমন্যাস্টিক্স মিউজিক</b> থেকে প্রতিযোগী অনুযায়ী মিউজিক যোগ করলে এখানে ড্রপ-ডাউন ও প্লেয়ার দেখাবে।</div>`}
+      </div>
+    `;
+  }
+
+  let _lastRenderedMusicSig = '';
+  let _gymUpdating = false;
+
+  function refreshGymCards(force){
+    if(_gymUpdating) return;
+    const list = ensureDbMusic();
+    const comps = getGymCompetitors();
+    const isAdminTab = (typeof ME !== 'undefined' && ME && typeof TAB !== 'undefined' && TAB === 'ad');
+    const jOv = document.getElementById('sa-judge-ov');
+    const jLoggedIn = !!(jOv && document.getElementById('sa-je'));
+    const sig = (isAdminTab ? '1' : '0') + '|' + (jLoggedIn ? '1' : '0') + '|' + comps.length + '|' + list.map(x => x.id + ':' + (x.competitorId||'') + ':' + x.title + ':' + (x.ts || 0)).join(',');
+
+    const needAdm = isAdminTab && !document.getElementById('sa-admin-gym-music-card');
+    const needJ = jLoggedIn && !document.getElementById('sa-judge-gym-music-card');
+    if(!force && !needAdm && !needJ && sig === _lastRenderedMusicSig){
+      return;
+    }
+    _lastRenderedMusicSig = sig;
+    _gymUpdating = true;
+    try {
+
+    const appEl = document.getElementById('app');
+    const oldAdm = document.getElementById('sa-admin-gym-music-card');
+    if(isAdminTab && appEl){
+      if(!oldAdm){
+        const bar = document.getElementById('sa-pro-inline-bar');
+        const anchor = bar || appEl.querySelector('.cd');
+        if(anchor && anchor.parentNode){
+          anchor.insertAdjacentHTML('afterend', buildAdminGymCard());
+        } else {
+          appEl.insertAdjacentHTML('beforeend', buildAdminGymCard());
+        }
+      } else {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = buildAdminGymCard();
+        if(tmp.firstElementChild) oldAdm.replaceWith(tmp.firstElementChild);
+      }
+    } else if(oldAdm){
+      oldAdm.remove();
+    }
+
+    const oldJ = document.getElementById('sa-judge-gym-music-card');
+    if(jLoggedIn){
+      if(!oldJ){
+        const firstCard = jOv.querySelector('.cd');
+        if(firstCard) firstCard.insertAdjacentHTML('beforebegin', buildJudgeGymCard());
+        else jOv.insertAdjacentHTML('beforeend', buildJudgeGymCard());
+      } else {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = buildJudgeGymCard();
+        if(tmp.firstElementChild) oldJ.replaceWith(tmp.firstElementChild);
+      }
+      syncGymPlayerUi();
+    } else if(oldJ){
+      oldJ.remove();
+    }
+    } finally {
+      _gymUpdating = false;
+    }
+  }
+
+  const _origGymSetItem = Storage.prototype.setItem;
+  Storage.prototype.setItem = function(k, v){
+    const res = _origGymSetItem.apply(this, arguments);
+    if(k === (window.SA_KEY || 'sa2') && typeof v === 'string'){
+      try {
+        const parsed = JSON.parse(v);
+        if(parsed && parsed.cfg && Array.isArray(parsed.cfg.gymMusic)){
+          const merged = mergeMusicLists(parsed.cfg.gymMusic, ensureDbMusic());
+          if(typeof DB !== 'undefined' && DB){
+            DB.cfg = DB.cfg || {};
+            DB.cfg.gymMusic = merged;
+          }
+          _origGymSetItem.call(localStorage, STORAGE_KEY, JSON.stringify(merged));
+          refreshGymCards();
+        }
+      } catch(e){}
+    }
+    return res;
+  };
+
+  setInterval(() => {
+    try {
+      const raw = localStorage.getItem(window.SA_KEY || 'sa2');
+      if(!raw) return;
+      const d = JSON.parse(raw);
+      if(d && d.cfg && Array.isArray(d.cfg.gymMusic)){
+        const merged = mergeMusicLists(ensureDbMusic(), d.cfg.gymMusic);
+        if(typeof DB !== 'undefined' && DB){
+          DB.cfg = DB.cfg || {};
+          DB.cfg.gymMusic = merged;
+        }
+        refreshGymCards();
+      }
+    } catch(e){}
+  }, 3000);
+
+  let _gymMoTimer = 0;
+  new MutationObserver(() => {
+    if(_gymUpdating) return;
+    if(_gymMoTimer) return;
+    _gymMoTimer = setTimeout(() => {
+      _gymMoTimer = 0;
+      refreshGymCards();
+    }, 60);
+  }).observe(document.body, { childList: true, subtree: true });
+  setTimeout(refreshGymCards, 250);
+})();
+</script>
+
 
 </body></html>
