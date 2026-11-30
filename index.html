@@ -5976,10 +5976,10 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       const pName = toPureBanglaText((a&&a.bn) ? a.bn : w.name), uName = toPureBanglaText(typeof window.saFormatWinnerUnit==='function' ? window.saFormatWinnerUnit(x, w) : w.school), chStr = toPureBanglaText(w.chest);
       const clip = getCustomAudio(w.school);
       if(clip){
-        segs.push({ text: `${pWords[w.pos-1]||w.pos+'ম স্থান'}, চেস্ট নম্বর ${chStr}, ${pName},`, pause: 25 });
+        segs.push({ text: `${pWords[w.pos-1]||w.pos+'ম স্থান'}, চেস্ট নম্বর ${chStr}। ${pName},`, pause: 25 });
         segs.push({ text: uName, audioUrl: clip, pause: 100 });
       } else {
-        segs.push({ text: `${pWords[w.pos-1]||w.pos+'ম স্থান'}, চেস্ট নম্বর ${chStr}, ${pName}, ${uName}।`, pause: 100 });
+        segs.push({ text: `${pWords[w.pos-1]||w.pos+'ম স্থান'}, চেস্ট নম্বর ${chStr}। ${pName}, ${uName}।`, pause: 100 });
       }
     });
     segs.push({ text: `বিজয়ী সকল প্রতিযোগীকে আমাদের পক্ষ থেকে জানাই আন্তরিক অভিনন্দন!` });
@@ -6003,7 +6003,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
           || (Array.isArray(DB.a) && _scIdsA && _scIdsA.length ? DB.a.find(p => _scIdsA.includes(p.school) && String(p.chest||'').trim().toUpperCase() === _ch && p.cat === x.cat && (!x.sec || (p.sec||'') === x.sec)) : null)
           || (Array.isArray(DB.a) ? DB.a.find(p => String(p.chest||'').trim().toUpperCase() === _ch && p.cat === x.cat && (!x.sec || (p.sec||'') === x.sec) && ((typeof U==='function' && U(p.school)?.name === w.school) || p.sch === w.school)) : null);
         const pName = toPureBanglaText((a&&a.bn) ? a.bn : w.name), uName = toPureBanglaText(typeof window.saFormatWinnerUnit==='function' ? window.saFormatWinnerUnit(x, w) : w.school);
-        segs.push({ text: `${pWords[w.pos-1]}, চেস্ট নম্বর ${toPureBanglaText(w.chest)}, ${pName}, ${uName}।`, pause: 90 });
+        segs.push({ text: `${pWords[w.pos-1]}, চেস্ট নম্বর ${toPureBanglaText(w.chest)}। ${pName}, ${uName}।`, pause: 90 });
       });
     });
     startStadiumAnnouncement(segs, 'result');
@@ -6494,7 +6494,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     const myRun = paRunId;
     paPlaying = true;
     const spokenTxt = (typeof window.saPhoneticBangla === 'function') ? window.saPhoneticBangla(txt) : txt;
-    paQueue = splitSafelyForPA(spokenTxt, 110);
+    paQueue = splitSafelyForPA(spokenTxt, 180);
     paPrefetch.clear();
     setPaStatus('📢 ঘোষণা চলছে: ' + txt);
 
@@ -7692,7 +7692,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
           </div>
           <div>
             <label class="mu">২. ইভেন্ট (প্রকাশিত ফলাফল)</label>
-            <select id="sa-pr-res" onchange="window.saProPreviewPrize()"></select>
+            <select id="sa-pr-res" onchange="window.saProPreviewPrize();if(typeof window.saProSyncPrizeScript==='function')window.saProSyncPrizeScript()"></select>
           </div>
         </div>
         <div style="background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.35);border-radius:10px;padding:8px 10px;margin:6px 0 8px">
@@ -7706,15 +7706,15 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
         <div class="sa-pro-row">
           <div style="flex:1.4">
             <label class="mu">পুরস্কারদাতার নাম</label>
-            <input type="text" id="sa-pr-giver" placeholder="যেমন: শ্রী অরুণ কুমার রায়">
+            <input type="text" id="sa-pr-giver" placeholder="যেমন: শ্রী অরুণ কুমার রায়" oninput="window.saProSyncPrizeScript()">
           </div>
           <div style="flex:1.2">
             <label class="mu">পদমর্যাদা</label>
-            <input type="text" id="sa-pr-desig" placeholder="যেমন: প্রধান শিক্ষক">
+            <input type="text" id="sa-pr-desig" placeholder="যেমন: প্রধান শিক্ষক" oninput="window.saProSyncPrizeScript()">
           </div>
           <div style="flex:0.8;min-width:95px">
             <label class="mu">লিঙ্গ</label>
-            <select id="sa-pr-gen">
+            <select id="sa-pr-gen" onchange="window.saProSyncPrizeScript()">
               <option value="M">পুরুষ</option>
               <option value="F">মহিলা</option>
             </select>
@@ -7730,6 +7730,16 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
           <button class="b s" onclick="window.saProCallStand(2)">২য় ডাকুন</button>
           <button class="b s" onclick="window.saProCallStand(1)">১ম ডাকুন</button>
           <button class="b s p" onclick="window.saProHandoverOnce()">🎁 একসঙ্গে পুরস্কার তুলে দিন</button>
+        </div>
+        <div style="margin-top:10px;background:rgba(15,23,42,.75);border:1px solid rgba(56,189,248,.4);border-radius:10px;padding:8px 10px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px">
+            <label class="mu" style="color:#7dd3fc;font-weight:700;margin:0">📝 ঘোষণার স্ক্রিপ্ট (প্রয়োজনে কমা / দাঁড়ি । বসিয়ে এডিট করুন)</label>
+            <button type="button" class="b s" style="margin:0;min-height:28px;padding:2px 8px;font-size:12px" onclick="window.saProSyncPrizeScript(true)">🔄 অটো-রিসেট</button>
+          </div>
+          <textarea id="sa-pr-script" rows="4" style="width:100%;background:#020617;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:8px;font:inherit;font-size:13.5px;line-height:1.5;resize:vertical" placeholder="ইভেন্ট ও অতিথি সিলেক্ট করলে এখানে ঘোষণার স্ক্রিপ্ট চলে আসবে..."></textarea>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+            <button type="button" class="b s p" style="flex:1;margin:0" onclick="window.saProSpeakCustomPrizeScript()">🔊 এই স্ক্রিপ্টটি ঘোষণা করুন</button>
+          </div>
         </div>
         <div id="sa-pr-status" class="sa-pro-note">বিজয়ীদের ভিক্টরি স্ট্যান্ডে ডেকে একসঙ্গে সবার হাতে পুরস্কার তুলে দেওয়ার ঘোষণা হবে।</div>
       `;
@@ -8079,6 +8089,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     if(gEl) gEl.value = (g.gen === 'F') ? 'F' : 'M';
     const st = document.getElementById('sa-pr-status');
     if(st) st.textContent = `✅ পুরস্কারদাতা নির্বাচিত: ${g.name}${g.desig ? ' (' + g.desig + ')' : ''} [${g.gen === 'F' ? 'মহিলা' : 'পুরুষ'}]`;
+    if(typeof window.saProSyncPrizeScript === 'function') window.saProSyncPrizeScript();
   };
 
   window.saProSavePrizeGuest = function(){
@@ -8154,6 +8165,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       return `<option value="${i}">${lbl}</option>`;
     }).join('') : '<option value="">কোনো প্রকাশিত ফলাফল নেই</option>';
     window.saProPreviewPrize();
+    if(typeof window.saProSyncPrizeScript === 'function') window.saProSyncPrizeScript();
   };
 
   window.saProPreviewPrize = function(){
@@ -8176,10 +8188,9 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     }).join('') || 'কোনো বিজয়ী পাওয়া যায়নি।';
   };
 
-  window.saProAnnouncePrizeAll = function(){
+  window.saProBuildPrizeAllText = function(){
     const item = getSelectedPrizeItem();
-    if(!item){ document.getElementById('sa-pr-status').textContent = '⚠️ আগে ফলাফল প্রকাশ করুন।'; return; }
-    const prof = document.getElementById('sa-pr-voice').value;
+    if(!item) return '';
     const evLabel = (typeof window.saFormatEventLabel === 'function')
       ? window.saFormatEventLabel(item.cat, item.sec, item.ev, item.win)
       : `${(typeof CN !== 'undefined' && CN[item.cat]) ? CN[item.cat] : item.cat}${(typeof SN !== 'undefined' && item.sec && SN[item.sec]) ? ', ' + SN[item.sec] + '-বিভাগ' : ''}, ${item.ev}`;
@@ -8187,19 +8198,47 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
 
     const ordered = [3, 2, 1].map(p => (item.win || []).find(w => Number(w.pos) === p)).filter(Boolean);
     const callLines = ordered.map(w => {
-      const chPart = w.chest ? `চেস্ট নম্বর ${String(w.chest).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[+d])}, ` : '';
+      const chPart = w.chest ? `চেস্ট নম্বর ${String(w.chest).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[+d])}। ` : '';
       const unitPart = window.saFormatWinnerUnit(item, w);
       return `${posTxt[w.pos]} স্থানাধিকারী, ${chPart}${winnerDisplayName(w)}${unitPart ? ', ' + unitPart : ''}`;
     }).join('। ');
 
-    let txt = `মনোযোগ দিন। এখন পুরস্কার বিতরণী পর্ব চলছে। ${evLabel} প্রতিযোগিতার বিজয়ীদের ভিক্টরি স্ট্যান্ডে আসার জন্য অনুরোধ জানাচ্ছি— ${callLines}। `;
+    let txt = `মনোযোগ দিন। এখন পুরস্কার বিতরণী পর্ব চলছে। ${evLabel} প্রতিযোগিতার বিজয়ীদের ভিক্টরি স্ট্যান্ডে আসার জন্য অনুরোধ জানাচ্ছি। ${callLines}। `;
     const gp = giverPhrase();
     if(gp){
-      txt += `ভিক্টরি স্ট্যান্ডে উপস্থিত এই সকল বিজয়ীর হাতে একসঙ্গে পুরস্কারগুলি তুলে দেওয়ার জন্য সাদর অনুরোধ জানাচ্ছি ${gp}। `;
+      txt += `ভিক্টরি স্ট্যান্ডে উপস্থিত এই সকল বিজয়ীর হাতে একসঙ্গে পুরস্কারগুলি তুলে দেওয়ার জন্য, ${gp}— সাদর অনুরোধ জানাচ্ছি। `;
     } else {
       txt += `ভিক্টরি স্ট্যান্ডে উপস্থিত সকল বিজয়ীর হাতে একসঙ্গে পুরস্কারগুলি তুলে দেওয়া হচ্ছে। `;
     }
     txt += `সকল বিজয়ীকে করতালির মাধ্যমে আন্তরিক অভিনন্দন জানাই।`;
+    return txt;
+  };
+
+  window.saProSyncPrizeScript = function(forceMsg){
+    const ta = document.getElementById('sa-pr-script');
+    if(!ta) return;
+    ta.value = window.saProBuildPrizeAllText();
+    if(forceMsg){
+      const st = document.getElementById('sa-pr-status');
+      if(st) st.textContent = '🔄 স্ক্রিপ্টটি নতুন করে রিসেট করা হয়েছে।';
+    }
+  };
+
+  window.saProSpeakCustomPrizeScript = function(){
+    const ta = document.getElementById('sa-pr-script');
+    const txt = ta ? ta.value.trim() : '';
+    if(!txt){ document.getElementById('sa-pr-status').textContent = '⚠️ ঘোষণার জন্য স্ক্রিপ্ট বক্সে কিছু লেখা নেই।'; return; }
+    const prof = document.getElementById('sa-pr-voice').value;
+    speakViaExistingEngine(txt, prof, 'sa-pr-status');
+  };
+
+  window.saProAnnouncePrizeAll = function(){
+    const item = getSelectedPrizeItem();
+    if(!item){ document.getElementById('sa-pr-status').textContent = '⚠️ আগে ফলাফল প্রকাশ করুন।'; return; }
+    const prof = document.getElementById('sa-pr-voice').value;
+    const ta = document.getElementById('sa-pr-script');
+    const txt = (ta && ta.value.trim()) ? ta.value.trim() : window.saProBuildPrizeAllText();
+    if(ta && !ta.value.trim()) ta.value = txt;
     speakViaExistingEngine(txt, prof, 'sa-pr-status');
   };
 
@@ -8213,9 +8252,11 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       ? window.saFormatEventLabel(item.cat, item.sec, item.ev, item.win)
       : `${(typeof CN !== 'undefined' && CN[item.cat]) ? CN[item.cat] : item.cat}${(typeof SN !== 'undefined' && item.sec && SN[item.sec]) ? ', ' + SN[item.sec] + '-বিভাগ' : ''}, ${item.ev}`;
     const posTxt = { 1: 'প্রথম', 2: 'দ্বিতীয়', 3: 'তৃতীয়' }[posNum] || posNum;
-    const chPart = w.chest ? `চেস্ট নম্বর ${String(w.chest).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[+d])}, ` : '';
+    const chPart = w.chest ? `চেস্ট নম্বর ${String(w.chest).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[+d])}। ` : '';
     const unitPart = window.saFormatWinnerUnit(item, w);
     const txt = `${evLabel} প্রতিযোগিতায় ${posTxt} স্থানাধিকারী, ${chPart}${winnerDisplayName(w)}${unitPart ? ', ' + unitPart : ''}— তোমাকে ভিক্টরি স্ট্যান্ডে আসার জন্য অনুরোধ করা হচ্ছে।`;
+    const ta = document.getElementById('sa-pr-script');
+    if(ta) ta.value = txt;
     speakViaExistingEngine(txt, prof, 'sa-pr-status');
   };
 
@@ -8225,8 +8266,10 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     const gp = giverPhrase();
     const evPart = item ? `${(typeof window.saFormatEventLabel === 'function') ? window.saFormatEventLabel(item.cat, item.sec, item.ev, item.win) : ((CN[item.cat]||item.cat)+(item.sec&&SN[item.sec]?', '+SN[item.sec]+'-বিভাগ':'')+', '+item.ev)} প্রতিযোগিতার ` : '';
     const txt = gp
-      ? `এখন ভিক্টরি স্ট্যান্ডে উপস্থিত ${evPart}সকল বিজয়ীর হাতে একসঙ্গে পুরস্কারগুলি তুলে দেওয়ার জন্য সাদর অনুরোধ জানাচ্ছি ${gp}। করতালির মাধ্যমে সকলকে অভিনন্দন জানাই।`
+      ? `এখন ভিক্টরি স্ট্যান্ডে উপস্থিত ${evPart}সকল বিজয়ীর হাতে একসঙ্গে পুরস্কারগুলি তুলে দেওয়ার জন্য, ${gp}— সাদর অনুরোধ জানাচ্ছি। করতালির মাধ্যমে সকলকে অভিনন্দন জানাই।`
       : `এখন ভিক্টরি স্ট্যান্ডে উপস্থিত ${evPart}সকল বিজয়ীর হাতে একসঙ্গে পুরস্কারগুলি তুলে দেওয়া হচ্ছে। করতালির মাধ্যমে সকলকে অভিনন্দন জানাই।`;
+    const ta = document.getElementById('sa-pr-script');
+    if(ta) ta.value = txt;
     speakViaExistingEngine(txt, prof, 'sa-pr-status');
   };
 
