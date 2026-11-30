@@ -822,7 +822,7 @@ body[data-th] h1,body[data-th] h2,body[data-th] h3{color:var(--h)}
 body[data-th] .mu{color:var(--mu)}
 body[data-th] .cd{background:var(--cd);border:1px solid var(--bd);box-shadow:0 8px 22px rgba(0,0,0,.10),0 1px 0 rgba(255,255,255,.6) inset;backdrop-filter:none}
 body[data-th] .top{background:linear-gradient(135deg,var(--pri),var(--p2));border-bottom:3px solid var(--a);border-radius:14px;padding:10px 14px;box-shadow:0 8px 20px rgba(0,0,0,.18)}
-body[data-th] .top h1,body[data-th] .top .mu,body[data-th] .top span{color:#fff}
+body[data-th] .top h1,body[data-th] .top h2,body[data-th] .top h3,body[data-th] .top .mu,body[data-th] .top span,body[data-th] .top b{color:#fff!important}
 body[data-th] .hero{background:linear-gradient(135deg,var(--pri),var(--p2));border:1px solid var(--a)}
 body[data-th] .hero h1,body[data-th] .hero .mu{color:#fff}
 body[data-th] .slg b{color:var(--h)}
@@ -9951,11 +9951,11 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       return;
     }
     window.saCloseQrScan();
-    const title = (mode === 'event' || mode === 'jevent' || mode === 'cevent' || mode === 'shevent')
+    const title = (mode === 'event' || mode === 'jevent' || mode === 'cevent' || mode === 'shevent' || mode === 'mevent')
       ? '📷 ইভেন্ট শিটের ওপরের QR স্ক্যান করুন'
       : (mode === 'pos' || mode === 'jpos')
         ? `📷 ${pos}ম স্থানের প্রতিযোগীর QR স্ক্যান করুন`
-        : (mode === 'jatt' || mode === 'catt')
+        : (mode === 'jatt' || mode === 'catt' || mode === 'matt')
           ? '📷 উপস্থিতি (Attendance) — চেস্ট কার্ড QR স্ক্যান করুন'
           : '📷 চেস্ট কার্ড / ইভেন্ট QR ভেরিফাই করুন';
 
@@ -9963,14 +9963,14 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     ov.id = 'sa-qr-ov';
     ov.style.cssText = 'position:fixed;inset:0;background:rgba(4,10,22,.92);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px';
     ov.innerHTML = `
-      <div style="background:#101f38;border:2px solid var(--a);border-radius:14px;padding:14px;max-width:420px;width:100%;text-align:center;box-shadow:0 0 24px var(--g)">
-        <div style="font-weight:700;font-size:16px;margin-bottom:8px;color:var(--a)">${title}</div>
-        <div style="position:relative;width:100%;aspect-ratio:1/1;background:#000;border-radius:10px;overflow:hidden;border:2px solid rgba(0,240,255,.45)">
+      <div style="background:#0b1324;color:#f8fafc;border:2px solid #38bdf8;border-radius:14px;padding:14px;max-width:420px;width:100%;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.85),0 0 24px rgba(56,189,248,.35)">
+        <div style="font-weight:700;font-size:16px;margin-bottom:8px;color:#fef08a;text-shadow:0 1px 2px rgba(0,0,0,.8)">${title}</div>
+        <div style="position:relative;width:100%;aspect-ratio:1/1;background:#000;border-radius:10px;overflow:hidden;border:2px solid #38bdf8">
           <video id="sa-qr-vid" playsinline muted style="width:100%;height:100%;object-fit:cover"></video>
           <div style="position:absolute;inset:16%;border:2px dashed #39ff14;border-radius:10px;pointer-events:none;box-shadow:0 0 0 999px rgba(0,0,0,.35)"></div>
         </div>
-        <div id="sa-qr-st" class="mu" style="margin:8px 0">ক্যামেরা চালু হচ্ছে...</div>
-        <button class="b d" style="width:100%" onclick="window.saCloseQrScan()">✖ বন্ধ করুন</button>
+        <div id="sa-qr-st" style="margin:10px 0;padding:6px 10px;border-radius:8px;background:#1e293b;color:#f8fafc;font-size:14px;font-weight:600;border:1px solid #475569">ক্যামেরা চালু হচ্ছে...</div>
+        <button class="b d" style="width:100%;background:#dc2626;color:#ffffff;border-color:#fca5a5" onclick="window.saCloseQrScan()">✖ বন্ধ করুন</button>
       </div>
     `;
     document.body.appendChild(ov);
@@ -11337,7 +11337,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     try { if(typeof window.stopVoice === 'function') window.stopVoice(); } catch(e){}
     try { if('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch(e){}
     const st = document.getElementById('sa-call-rep-st');
-    if(st) st.textContent = '';
+    if(st){ st.textContent = ''; st.style.display = 'none'; }
   };
 
   // =========================================================================
@@ -11705,7 +11705,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
 
   // --- QR Handler for both Judge & Calling Room ---
   window.saHandleJudgeQr = function(raw, mode, pos){
-    if(!['jevent','jpos','jatt','cevent','catt'].includes(mode)) return false;
+    if(!['jevent','jpos','jatt','cevent','catt','mevent','matt'].includes(mode)) return false;
     const parts = String(raw || '').trim().split('|');
     if(parts[0] !== 'SA') return false;
 
@@ -11771,12 +11771,47 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       info(`✅ কলিং রুমে উপস্থিতি নেওয়া হয়েছে:<br><b>${esc(x.name)} (চেস্ট: ${esc(x.chest)})</b>`);
       return true;
     }
-    if((mode === 'jpos' || mode === 'jatt' || mode === 'catt') && parts[1] === 'E'){
+    if(mode === 'mevent' && parts[1] === 'E'){
+      window.saCloseQrScan();
+      const evObj = resolveEvQr(parts);
+      if(evObj.idx >= 0){
+        window.saStopCallingVoice();
+        _mEvIdx = evObj.idx;
+        window._saMonQrDone = true;
+        draw();
+        info(`✅ কলিং মনিটর ইভেন্ট সিলেক্ট হয়েছে:<br><b>${CN[evObj.cat]||''} ${SN[evObj.sec]||''} — ${esc(evObj.evName)}</b>`);
+      } else {
+        info('⚠️ এই ইভেন্টটি তালিকায় পাওয়া যায়নি।');
+      }
+      return true;
+    }
+    if(mode === 'matt' && parts[1] === 'A'){
+      window.saCloseQrScan();
+      const cur = ALLEV[_mEvIdx];
+      const ch = String(parts[2] || '').trim().toUpperCase();
+      const scIds = (typeof schools === 'function' && ME) ? schools(ME.id).map(s => s.id) : null;
+      const x = cur && (DB.a || []).find(a =>
+        (!scIds || scIds.includes(a.school)) &&
+        String(a.chest || '').trim().toUpperCase() === ch &&
+        a.cat === cur[0] &&
+        (a.sec || '') === (cur[1] || '') &&
+        (a.ev || []).includes(cur[2])
+      );
+      if(!x){
+        info(`⚠️ চেস্ট নম্বর <b>${esc(ch)}</b> বর্তমান ইভেন্টে (<b>${cur ? (CN[cur[0]]||'') + ' ' + (SN[cur[1]]||'') + ' — ' + esc(cur[2]) : ''}</b>) পাওয়া যায়নি।`);
+        return true;
+      }
+      setAttRec(x.id, cur[2], 1, 'calling');
+      draw();
+      info(`✅ উপস্থিতি নিশ্চিত করা হয়েছে:<br><b>${esc(x.name)} (চেস্ট: ${esc(x.chest)})</b><br><span class="mu">${CN[cur[0]]||''} ${SN[cur[1]]||''} — ${esc(cur[2])}</span>`);
+      return true;
+    }
+    if((mode === 'jpos' || mode === 'jatt' || mode === 'catt' || mode === 'matt') && parts[1] === 'E'){
       const st = document.getElementById('sa-qr-st');
       if(st) st.textContent = '⚠️ এটি ইভেন্ট QR — অনুগ্রহ করে প্রতিযোগীর চেস্ট কার্ডের QR দেখান।';
       return false;
     }
-    if((mode === 'jevent' || mode === 'cevent') && parts[1] === 'A'){
+    if((mode === 'jevent' || mode === 'cevent' || mode === 'mevent') && parts[1] === 'A'){
       const st = document.getElementById('sa-qr-st');
       if(st) st.textContent = '⚠️ এটি চেস্ট কার্ড QR — ইভেন্ট সিলেক্ট করতে শিটের ওপরের ডানদিকের QR দেখান।';
       return false;
@@ -11859,9 +11894,17 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
 
     const _curProf29 = window.__saVoiceProfile || localStorage.getItem('sa_vprof_cf') || 'male_bashkar';
     const _curSpd29 = window.__saVoiceSpeed || localStorage.getItem('sa_vspd') || 'auto';
+    const _curMon = ALLEV[_mEvIdx] || ['','',''];
     const monitorCard = `
       <div class="cd">
-        <h2>📢 কলিং রুম মনিটর ও অনুপস্থিতি ঘোষণা (Auto-Calling)</h2>
+        <div class="top" style="margin-bottom:6px">
+          <h2 style="margin:0">📢 কলিং রুম মনিটর ও অনুপস্থিতি ঘোষণা (Auto-Calling)</h2>
+          <div style="display:flex;gap:4px;flex-wrap:wrap">
+            <button type="button" class="b s p" onclick="window.saOpenQrScan('mevent')">📷 ইভেন্ট QR স্ক্যান</button>
+            <button type="button" class="b s" onclick="window.saOpenQrScan('matt')">📷 চেস্ট QR উপস্থিতি</button>
+          </div>
+        </div>
+        ${window._saMonQrDone ? `<div style="background:#052e16;color:#bbf7d0;border:1.5px solid #22c55e;border-radius:8px;padding:6px 10px;margin-bottom:8px;font-weight:700;font-size:13px">✅ স্ক্যান করা ইভেন্ট: ${CN[_curMon[0]]||''} ${SN[_curMon[1]]||''} — ${esc(_curMon[2]||'')}</div>` : ''}
         <div class="g" style="margin-bottom:6px">
           <div>
             <label class="mu">🎙 ঘোষণার কণ্ঠস্বর (Voice Option)</label>
@@ -11881,11 +11924,11 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
         <select onchange="window.saMonitorPick(+this.value)">
           ${ALLEV.map((x,i) => `<option value="${i}"${i===_mEvIdx?' selected':''}>${i+1}. ${CN[x[0]]} ${SN[x[1]]} — ${x[2]}</option>`).join('')}
         </select>
-        <div class="mu" style="margin:4px 0 8px">
-          মোট: <b style="color:#fff">${parts.length}</b> |
-          ✅ উপস্থিত: <b style="color:var(--ok)">${presList.length}</b> |
-          ⏳ অনুপস্থিত: <b style="color:#fecaca;background:#450a0a;padding:1px 6px;border-radius:5px;border:1px solid #f87171">${absList.length}</b>
-          <span id="sa-call-rep-st" style="color:#facc15;margin-left:8px;font-weight:700"></span>
+        <div class="mu" style="margin:6px 0 8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <span>মোট: <b style="color:var(--tx,#fff);font-size:14px">${parts.length}</b></span>
+          <span>✅ উপস্থিত: <b style="color:#bbf7d0;background:#052e16;padding:1px 7px;border-radius:5px;border:1px solid #22c55e">${presList.length}</b></span>
+          <span>⏳ অনুপস্থিত: <b style="color:#fecaca;background:#450a0a;padding:1px 7px;border-radius:5px;border:1px solid #f87171">${absList.length}</b></span>
+          <span id="sa-call-rep-st" style="color:#b45309;background:#fef3c7;padding:1px 6px;border-radius:5px;font-weight:700;display:none"></span>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
           <button class="b p s" onclick="window.saAdminCallAllAbsent()">🔊 সব অনুপস্থিতদের ঘোষণা</button>
@@ -11899,8 +11942,8 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
             ${absList.length ? absList.map(x => {
               const rec = getAttRec(x.id, mEv);
               const tag = (rec && rec.st === 0 && rec.by === 'judge')
-                ? '<span style="color:#fca5a5;font-weight:700">(মাঠে নেই)</span>'
-                : '<span style="color:#fde68a">(কলিং-এ নেই)</span>';
+                ? '<span style="background:#7f1d1d;color:#fecaca;padding:2px 6px;border-radius:5px;font-weight:700;font-size:12px">মাঠে নেই</span>'
+                : '<span style="background:#78350f;color:#fef3c7;padding:2px 6px;border-radius:5px;font-weight:700;font-size:12px">কলিং-এ নেই</span>';
               return `<tr>
                 <td><b>${esc(x.chest)}</b></td>
                 <td>${esc(x.name)}${otherEvBadge(x, mEv)}</td>
@@ -11908,7 +11951,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
                 <td>${tag}</td>
                 <td><button class="b s p" onclick="window.saAdminCallOne('${x.id}')">🔊 ডাকুন</button></td>
               </tr>`;
-            }).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--ok)">✅ এই ইভেন্টে কোনো অনুপস্থিত প্রতিযোগী নেই!</td></tr>'}
+            }).join('') : '<tr><td colspan="5" style="text-align:center;color:#16a34a;font-weight:700">✅ এই ইভেন্টে কোনো অনুপস্থিত প্রতিযোগী নেই!</td></tr>'}
           </table>
         </div>
         <details style="margin-top:8px">
@@ -11940,6 +11983,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
   window.saMonitorPick = function(i){
     window.saStopCallingVoice();
     _mEvIdx = i;
+    window._saMonQrDone = false;
     draw();
   };
 
