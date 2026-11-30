@@ -7695,6 +7695,14 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
             <select id="sa-pr-res" onchange="window.saProPreviewPrize()"></select>
           </div>
         </div>
+        <div style="background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.35);border-radius:10px;padding:8px 10px;margin:6px 0 8px">
+          <label class="mu" style="color:#7dd3fc;font-weight:700">📋 সেভ করা অতিথি বেছে নিন (এক ক্লিকে পূরণ হবে)</label>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px">
+            <select id="sa-pr-guest-sel" onchange="window.saProPickPrizeGuest(this.value)" style="flex:1;min-width:190px;margin:0"></select>
+            <button type="button" class="b s p" style="margin:0;white-space:nowrap" onclick="window.saProSavePrizeGuest()" title="নিচের নাম, পদমর্যাদা ও লিঙ্গ তালিকায় সেভ করুন">💾 তালিকায় সেভ</button>
+            <button type="button" class="b s d" style="margin:0;white-space:nowrap" onclick="window.saProDelPrizeGuest()" title="সিলেক্ট করা অতিথি তালিকা থেকে মুছুন">🗑️ মুছুন</button>
+          </div>
+        </div>
         <div class="sa-pro-row">
           <div style="flex:1.4">
             <label class="mu">পুরস্কারদাতার নাম</label>
@@ -7726,6 +7734,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
         <div id="sa-pr-status" class="sa-pro-note">বিজয়ীদের ভিক্টরি স্ট্যান্ডে ডেকে একসঙ্গে সবার হাতে পুরস্কার তুলে দেওয়ার ঘোষণা হবে।</div>
       `;
       window.saProFilterPrizeEvents();
+      window.saProRenderPrizeGuests();
     }
     else if(tab === 'guest'){
       title.textContent = '💐 অতিথিবরণ ও সেভ করা তালিকা';
@@ -8036,6 +8045,99 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     if(!giver && !desig) return '';
     return `আমাদের ${hon} ${desig ? desig + ', ' : ''}${giver || 'বিশিষ্ট অতিথি'} ${suf}`;
   }
+
+  window.saProRenderPrizeGuests = function(selId){
+    const sel = document.getElementById('sa-pr-guest-sel');
+    if(!sel) return;
+    const list = getGuestList();
+    if(!list.length){
+      sel.innerHTML = '<option value="">— কোনো সেভ করা অতিথি নেই (নিচে লিখে সেভ করুন) —</option>';
+      return;
+    }
+    sel.innerHTML = '<option value="">— সেভ করা অতিথি বেছে নিন (' + list.length + ' জন) —</option>' +
+      list.map((g, i) => {
+        const gLbl = g.gen === 'F' ? 'মহিলা' : 'পুরুষ';
+        const dTxt = g.desig ? ' — ' + g.desig : '';
+        return `<option value="${i}">${esc(g.name)}${esc(dTxt)} (${gLbl})</option>`;
+      }).join('');
+    if(selId != null){
+      const idx = list.findIndex(g => String(g.id) === String(selId));
+      if(idx >= 0) sel.value = String(idx);
+    }
+  };
+
+  window.saProPickPrizeGuest = function(val){
+    if(val === '' || val == null) return;
+    const list = getGuestList();
+    const g = list[Number(val)];
+    if(!g) return;
+    const nEl = document.getElementById('sa-pr-giver');
+    const dEl = document.getElementById('sa-pr-desig');
+    const gEl = document.getElementById('sa-pr-gen');
+    if(nEl) nEl.value = g.name || '';
+    if(dEl) dEl.value = g.desig || '';
+    if(gEl) gEl.value = (g.gen === 'F') ? 'F' : 'M';
+    const st = document.getElementById('sa-pr-status');
+    if(st) st.textContent = `✅ পুরস্কারদাতা নির্বাচিত: ${g.name}${g.desig ? ' (' + g.desig + ')' : ''} [${g.gen === 'F' ? 'মহিলা' : 'পুরুষ'}]`;
+  };
+
+  window.saProSavePrizeGuest = function(){
+    const nEl = document.getElementById('sa-pr-giver');
+    const dEl = document.getElementById('sa-pr-desig');
+    const gEl = document.getElementById('sa-pr-gen');
+    const st = document.getElementById('sa-pr-status');
+    const name = nEl ? nEl.value.trim() : '';
+    const desig = dEl ? dEl.value.trim() : '';
+    const gen = (gEl && gEl.value === 'F') ? 'F' : 'M';
+    if(!name){
+      if(st) st.textContent = '⚠️ তালিকায় সেভ করতে আগে পুরস্কারদাতার নাম লিখুন।';
+      if(nEl) nEl.focus();
+      return;
+    }
+    const list = getGuestList();
+    const existing = list.find(x => String(x.name || '').trim() === name);
+    let savedId;
+    if(existing){
+      existing.desig = desig;
+      existing.gen = gen;
+      savedId = existing.id;
+    } else {
+      savedId = Date.now();
+      list.push({
+        id: savedId,
+        name,
+        desig,
+        gen,
+        htype: 'monchokonna',
+        host: '',
+        items: (typeof DEF_GUEST_ITEMS !== 'undefined' && Array.isArray(DEF_GUEST_ITEMS)) ? DEF_GUEST_ITEMS.slice() : ['চন্দনের ফোঁটা', 'ব্যাজ', 'উত্তরীয়', 'পুষ্পস্তবক']
+      });
+    }
+    saveGuestList(list);
+    window.saProRenderPrizeGuests(savedId);
+    if(st) st.textContent = `✅ "${name}" (${gen === 'F' ? 'মহিলা' : 'পুরুষ'}) অতিথির তালিকায় সেভ হয়েছে।`;
+  };
+
+  window.saProDelPrizeGuest = function(){
+    const sel = document.getElementById('sa-pr-guest-sel');
+    const st = document.getElementById('sa-pr-status');
+    if(!sel || sel.value === ''){
+      if(st) st.textContent = '⚠️ মুছতে আগে ড্রপডাউন থেকে একজন অতিথিকে বেছে নিন।';
+      return;
+    }
+    const idx = Number(sel.value);
+    const list = getGuestList();
+    const g = list[idx];
+    if(!g) return;
+    list.splice(idx, 1);
+    saveGuestList(list);
+    window.saProRenderPrizeGuests();
+    const nEl = document.getElementById('sa-pr-giver');
+    const dEl = document.getElementById('sa-pr-desig');
+    if(nEl && nEl.value.trim() === g.name) nEl.value = '';
+    if(dEl && dEl.value.trim() === (g.desig || '')) dEl.value = '';
+    if(st) st.textContent = `🗑️ "${g.name}" তালিকা থেকে মুছে ফেলা হয়েছে।`;
+  };
 
   window.saProFilterPrizeEvents = function(){
     const catSel = document.getElementById('sa-pr-cat');
