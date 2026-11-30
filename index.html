@@ -67,7 +67,7 @@ function info(m){$('mb').innerHTML=`<div>${m}</div><br><button class="b p" id="o
 const setT=t=>{TAB=t;draw()};
 async function login(){if(Date.now()<lockT)return info('৩০ সেকেন্ড পরে চেষ্টা করুন');const r=$('lr').value,i=$('li').value.trim(),u=U(i);
 if(!u||u.role!==r||u.pin!==await H($('lp').value)){if(++fails>=5){lockT=Date.now()+30000;fails=0}return info('আইডি/পিন সঠিক নয়')}
-if(u.blocked)return info('অ্যাকাউন্ট ব্লকড');fails=0;window._saCatPicked=false;ME=u;TAB=u.role==='school'?'entry':u.role==='owner'?'set':'ad';draw()}
+if(u.blocked)return info('অ্যাকাউন্ট ব্লকড');fails=0;window._saCatPicked=false;window._saSecPicked=false;ME=u;TAB=u.role==='school'?'entry':u.role==='owner'?'set':'ad';draw()}
 const notices=()=>DB.n.map(n=>`<div class="nt">📎 <a href="${n.data}" download="${esc(n.name)}">${esc(n.name)}</a></div>`).join('');
 function draw(){rebuildEV();document.body.className=ME?ME.role:'owner';let h=`<div class="top"><div style="display:flex;align-items:center"><img class="hl" src="${LGT()}" alt="NA"><div><h1>${esc(DB.cfg.h)}</h1><div class="mu">${esc(DB.cfg.s)} ${esc(DB.cfg.d)}</div></div></div>${ME?`<div><span class="mu">${RN[ME.role]}: ${esc(ME.name)}</span> <button class="b s" onclick="ME=null;TAB='home';draw()">লগআউট</button></div>`:''}</div>`;
 if(!ME)h+=notices()+home()+`<div class="cd"><h2>লগইন</h2><select id="lr" onchange="document.body.className=this.value">${Object.keys(RN).map(k=>`<option value="${k}">${RN[k]}${k==='owner'?' (পাসওয়ার্ড)':' (৪-ডিজিট পিন)'}</option>`).join('')}</select><input id="li" placeholder="আইডি"><input id="lp" type="password" placeholder="পিন / পাসওয়ার্ড"><button class="b p" onclick="login()">লগইন</button></div>`;
@@ -111,22 +111,33 @@ function syncCultWarn(){
  const clsEl=$('ecl'),msg=cultClsWarn(ES,clsEl?clsEl.value:'');
  wEl.textContent=msg;wEl.style.display=msg?'block':'none';
 }
-window.saPickEntryCat=function(c){EC=c;window._saCatPicked=true;if(EC==='cult'&&ES==='C')ES='A';draw()};
+window.saPickEntryCat=function(c){const changed=(c!==EC);EC=c;window._saCatPicked=true;if(c==='teach')window._saSecPicked=true;else if(changed)window._saSecPicked=false;if(EC==='cult'&&ES==='C')ES='A';draw()};
+window.saPickEntrySec=function(s){ES=s;window._saSecPicked=true;draw()};
 function entry(){if(ME.locked)return`<div class="cd"><h2>🔒 ফাইনাল সাবমিট হয়েছে</h2><p>সংশোধনে জিপি অ্যাডমিনকে আনলক করতে বলুন।</p></div>`;
 if(EC==='cult'&&ES==='C')ES='A';const s=EC==='teach'?'':ES,l=evs(EC,s),op=a=>a.map(e=>`<option>${e}</option>`).join(''),isCult=EC==='cult';
 const picked=!!window._saCatPicked;
+const secPicked=(EC==='teach')||!!window._saSecPicked;
+const ready=picked&&secPicked;
 const catMeta={
   boys:{ico:'👦',bg:'#1e3a8a',bd:'#38bdf8',tx:'#e0f2fe',btnBg:'#1d4ed8'},
   girls:{ico:'👧',bg:'#831843',bd:'#f472b6',tx:'#fce7f3',btnBg:'#be185d'},
   cult:{ico:'🎨',bg:'#14532d',bd:'#4ade80',tx:'#dcfce7',btnBg:'#15803d'},
   teach:{ico:'👨‍🏫',bg:'#7c2d12',bd:'#fb923c',tx:'#ffedd5',btnBg:'#c2410c'}
 };
+const secMeta={
+  A:{bg:'#0369a1',bd:'#38bdf8'},
+  B:{bg:'#7e22ce',bd:'#c084fc'},
+  C:{bg:'#b45309',bd:'#fbbf24'}
+};
 const cm=catMeta[EC]||catMeta.boys;
 const catBtns=Object.keys(CN).map(k=>{const m=catMeta[k];const act=picked&&k===EC;return`<button type="button" class="b s${act?' on':''}" style="${act?`background:${m.btnBg};border-color:${m.bd};color:#fff;box-shadow:0 0 14px ${m.bd}`:`opacity:.85`}" onclick="window.saPickEntryCat('${k}')">${m.ico} ${CN[k]}${act?' ✓':''}</button>`}).join('');
-const catBanner=picked
-  ? `<div style="background:${cm.bg};color:${cm.tx};border:2px solid ${cm.bd};border-radius:10px;padding:7px 12px;margin:6px 0 10px;font-weight:700;font-size:14.5px">${cm.ico} এখন এন্ট্রি হচ্ছে: <u>${CN[EC]}${EC==='teach'?'':' — '+SN[ES]+' বিভাগ'}</u></div>`
-  : `<div style="background:#451a03;color:#fde68a;border:2px solid #f59e0b;border-radius:10px;padding:8px 12px;margin:6px 0 10px;font-weight:700;font-size:14px">⚠️ আগে ওপরের বাটন থেকে সঠিক বিভাগ (👦 বালক / 👧 বালিকা / 🎨 সাংস্কৃতিক / 👨‍🏫 শিক্ষক) সিলেক্ট করুন!</div>`;
-return`<div class="cd" style="${picked?`border:2px solid ${cm.bd}`:`border:2px solid #f59e0b`}"><h2>নতুন এন্ট্রি</h2><div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px">${catBtns}</div>${catBanner}<div class="g"><div><select onchange="EC=this.value;window._saCatPicked=true;draw()">${!picked?'<option value="" selected disabled>— আগে বিভাগ বেছে নিন —</option>':''}${Object.keys(CN).map(k=>`<option value="${k}"${picked&&k===EC?' selected':''}>${CN[k]}</option>`).join('')}</select>${EC==='teach'?'':`<select onchange="ES=this.value;draw()">${secs(EC).map(k=>`<option value="${k}"${k===ES?' selected':''}>${SN[k]} বিভাগ</option>`).join('')}</select>`}<input id="en" placeholder="নাম (ইংরেজি, বড় হাতের)" style="text-transform:uppercase" autocomplete="off" oninput="enIn(this)"><div id="bnv"></div><input id="eb" placeholder="নাম (বাংলা) — ইংরেজি লিখলে নিজে আসবে, ভুল হলে এখানে ঠিক করুন" oninput="BNE=this.value?1:0"><input id="ef" placeholder="বাবার নাম (ইংরেজি)" style="text-transform:uppercase" autocomplete="off" oninput="UP(this)"></div><div><label for="ed" class="mu" style="display:block;margin-top:4px;color:var(--tx);font-weight:600">জন্ম তারিখ</label><input id="ed" type="date"><select id="ecl" onchange="syncCultWarn()"><option value="">ক্লাস</option>${CLS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('')}</select>${isCult?`<div id="cultClsW" style="display:none;background:#451a03;color:#fde68a;border:1.5px solid #f59e0b;border-radius:10px;padding:6px 10px;margin:2px 0 8px;font-size:13px;font-weight:700"></div>`:''}<input id="ep" placeholder="PEN (ঐচ্ছিক)" style="text-transform:uppercase" oninput="UP(this)">${isCult?`<select id="e1"><option value="">ইভেন্ট</option>${op(l)}</select>`:`<select id="e1" onchange="syncE2()"><option value="">ইভেন্ট ১</option>${op(l)}</select><select id="e2" disabled><option value="">ইভেন্ট ২ (ঐচ্ছিক)</option>${op(l.filter(e=>!isExclEv(e)))}</select><div class="mu" id="e2h" style="margin:-4px 0 6px;color:#fde68a"></div>`}<input id="em" type="tel" placeholder="মোবাইল"></div></div><button class="b p" onclick="addA()">যোগ করুন</button></div>
+const secBtns=(picked&&EC!=='teach')?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px;align-items:center"><span class="mu" style="font-weight:700;color:#e2e8f0">উপ-বিভাগ:</span>${secs(EC).map(k=>{const sm=secMeta[k]||secMeta.A;const act=secPicked&&k===ES;return`<button type="button" class="b s${act?' on':''}" style="${act?`background:${sm.bg};border-color:${sm.bd};color:#fff;box-shadow:0 0 12px ${sm.bd}`:`opacity:.85`}" onclick="window.saPickEntrySec('${k}')">${SN[k]} বিভাগ${act?' ✓':''}</button>`}).join('')}</div>`:'';
+const catBanner=!picked
+  ? `<div style="background:#451a03;color:#fde68a;border:2px solid #f59e0b;border-radius:10px;padding:8px 12px;margin:6px 0 10px;font-weight:700;font-size:14px">⚠️ ১ম ধাপ: আগে ওপরের বাটন থেকে সঠিক বিভাগ (👦 বালক / 👧 বালিকা / 🎨 সাংস্কৃতিক / 👨‍🏫 শিক্ষক) সিলেক্ট করুন!</div>`
+  : !secPicked
+    ? `<div style="background:#451a03;color:#fde68a;border:2px solid #f59e0b;border-radius:10px;padding:8px 12px;margin:6px 0 10px;font-weight:700;font-size:14px">⚠️ ২য় ধাপ: এখন ওপরের বাটন থেকে সঠিক উপ-বিভাগ (${secs(EC).map(k=>SN[k]+' বিভাগ').join(' / ')}) বেছে নিন!</div>`
+    : `<div style="background:${cm.bg};color:${cm.tx};border:2px solid ${cm.bd};border-radius:10px;padding:7px 12px;margin:6px 0 10px;font-weight:700;font-size:14.5px">${cm.ico} এখন এন্ট্রি হচ্ছে: <u>${CN[EC]}${EC==='teach'?'':' — '+SN[ES]+' বিভাগ'}</u></div>`;
+return`<div class="cd" style="${ready?`border:2px solid ${cm.bd}`:`border:2px solid #f59e0b`}"><h2>নতুন এন্ট্রি</h2><div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px">${catBtns}</div>${secBtns}${catBanner}<div class="g"><div><select onchange="window.saPickEntryCat(this.value)">${!picked?'<option value="" selected disabled>— আগে বিভাগ বেছে নিন —</option>':''}${Object.keys(CN).map(k=>`<option value="${k}"${picked&&k===EC?' selected':''}>${CN[k]}</option>`).join('')}</select>${EC==='teach'?'':`<select onchange="window.saPickEntrySec(this.value)">${!secPicked?'<option value="" selected disabled>— আগে ক/খ/গ বিভাগ বেছে নিন —</option>':''}${secs(EC).map(k=>`<option value="${k}"${secPicked&&k===ES?' selected':''}>${SN[k]} বিভাগ</option>`).join('')}</select>`}<input id="en" placeholder="নাম (ইংরেজি, বড় হাতের)" style="text-transform:uppercase" autocomplete="off" oninput="enIn(this)"><div id="bnv"></div><input id="eb" placeholder="নাম (বাংলা) — ইংরেজি লিখলে নিজে আসবে, ভুল হলে এখানে ঠিক করুন" oninput="BNE=this.value?1:0"><input id="ef" placeholder="বাবার নাম (ইংরেজি)" style="text-transform:uppercase" autocomplete="off" oninput="UP(this)"></div><div><label for="ed" class="mu" style="display:block;margin-top:4px;color:var(--tx);font-weight:600">জন্ম তারিখ</label><input id="ed" type="date"><select id="ecl" onchange="syncCultWarn()"><option value="">ক্লাস</option>${CLS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('')}</select>${isCult?`<div id="cultClsW" style="display:none;background:#451a03;color:#fde68a;border:1.5px solid #f59e0b;border-radius:10px;padding:6px 10px;margin:2px 0 8px;font-size:13px;font-weight:700"></div>`:''}<input id="ep" placeholder="PEN (ঐচ্ছিক)" style="text-transform:uppercase" oninput="UP(this)">${isCult?`<select id="e1"><option value="">ইভেন্ট</option>${op(l)}</select>`:`<select id="e1" onchange="syncE2()"><option value="">ইভেন্ট ১</option>${op(l)}</select><select id="e2" disabled><option value="">ইভেন্ট ২ (ঐচ্ছিক)</option>${op(l.filter(e=>!isExclEv(e)))}</select><div class="mu" id="e2h" style="margin:-4px 0 6px;color:#fde68a"></div>`}<input id="em" type="tel" placeholder="মোবাইল"></div></div><button class="b p" onclick="addA()">যোগ করুন</button></div>
 <div class="cd"><h2>এক্সেল বাল্ক এন্ট্রি</h2><button class="b" onclick="tpl()">টেমপ্লেট (.xlsx)</button><input type="file" accept=".xlsx" onchange="bulk(this)"></div>${escForm()}`}
 function addA(){const n=$('en').value.trim().toUpperCase(),e1=$('e1').value,rawE2=(EC==='cult'||!$('e2'))?'':$('e2').value,e2=isExclEv(e1)?'':rawE2,cl=$('ecl').value.trim().toUpperCase();if(!n||!e1)return info('নাম ও ইভেন্ট দিন');const cw=cultClsWarn(ES,cl);if(cw)return info(cw);if(isExclEv(e1)&&rawE2)return info('যোগাসন বা জিমন্যাস্টিক্স নিলে দ্বিতীয় ইভেন্ট নেওয়া যাবে না');if(isExclEv(rawE2))return info('দ্বিতীয় ইভেন্ট হিসেবে যোগাসন বা জিমন্যাস্টিক্স নেওয়া যাবে না');if(e2&&e1===e2)return info('দুটি ইভেন্ট আলাদা হতে হবে');
 DB.a.push({id:Date.now()+Math.random(),school:ME.id,name:n,bn:$('eb').value,father:$('ef').value.trim().toUpperCase(),dob:$('ed').value,cls:$('ecl').value.trim().toUpperCase(),pen:$('ep').value.trim().toUpperCase(),mob:$('em').value,cat:EC,sec:EC==='teach'?'':ES,ev:[e1,...(e2?[e2]:[])],chest:''});BNW=[];BNE=0;sv();draw();info('যোগ হয়েছে ✔')}
@@ -369,7 +380,7 @@ window.LVL={school:'স্কুল',gp:'জিপি',circle:'সার্ক�
 window.login=async function(){if(Date.now()<lockT)return info('৩০ সেকেন্ড পরে চেষ্টা করুন');
 const r=$('lr').value,i=$('li').value.trim(),u=U(i)||U(i.toUpperCase());
 if(!u||(u.lvl||u.role)!==r||u.pin!==await H($('lp').value)){if(++fails>=5){lockT=Date.now()+30000;fails=0}return info('আইডি/পিন সঠিক নয়')}
-if(u.blocked)return info('অ্যাকাউন্ট ব্লকড');fails=0;window._saCatPicked=false;ME=u;TAB=u.role==='school'?'entry':u.role==='owner'?'set':'ad';draw()};
+if(u.blocked)return info('অ্যাকাউন্ট ব্লকড');fails=0;window._saCatPicked=false;window._saSecPicked=false;ME=u;TAB=u.role==='school'?'entry':u.role==='owner'?'set':'ad';draw()};
 /* অ্যাকাউন্ট তৈরি: অভিভাবক থাকলে নিচের স্তর = এন্ট্রি অ্যাডমিন (role=school, lvl=আসল স্তর) */
 window.addU=async function(){const n=$('an').value.trim();if(!n)return info('নাম দিন');const r=ME.role;let role=CH[r],par=ME.id;
 if(r==='owner'){role=$('ar').value;par=$('ap').value||undefined}
@@ -5495,7 +5506,6 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     ['অনুষ্ঠান', 'ওনুষ্ঠান্'],
     ['অনুরোধ', 'ওনুরোধ্'],
     ['উপস্থিতি', 'উপোস্থিতি'],
-    ['উপস্থিত', 'উপোস্থিতো'],
     ['উদ্বোধনী', 'উদ্‌বোধনী'],
     ['উদ্বোধন', 'উদ্‌বোধন্'],
     ['পরিচালনা', 'পোরিচালনা'],
@@ -5520,19 +5530,29 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     /* ১. ক, খ, গ বিভাগ যেন TTS গিলে না ফেলে */
     s = s.replace(/(বালক|বালিকা|সাংস্কৃতিক|আবৃত্তি|অঙ্কন)\s*,?\s*(ক|খ|গ)\s*বিভাগ/g, '$1, $2-বিভাগ');
 
-    /* ২. কাস্টম ডিকশনারি (ব্যবহারকারীর যোগ করা শব্দ) */
+    /* ২. কাস্টম ডিকশনারি (ব্যবহারকারীর যোগ করা শব্দ সর্বোচ্চ অগ্রাধিকার পাবে) */
+    const _vdictHold = [];
     try {
       const cd = (typeof DB !== 'undefined' && DB && DB.vdict) ? DB.vdict : {};
       const keys = Object.keys(cd).filter(k => k && cd[k] && cd[k].trim()).sort((a,b) => b.length - a.length);
       for(let i = 0; i < keys.length; i++){
         const k = _saNormBn(keys[i]);
-        if(s.includes(k)) s = s.split(k).join(cd[keys[i]].trim());
+        if(k && s.includes(k)){
+          const tok = `\uE000${_vdictHold.length}\uE001`;
+          _vdictHold.push(cd[keys[i]].trim());
+          s = s.split(k).join(tok);
+        }
       }
     } catch(e){}
 
     /* ৩. বিল্ট-ইন ক্রীড়া ও সাংস্কৃতিক বাংলা উচ্চারণ সংশোধনী (শব্দ-সীমানা মেনে, যাতে বিভক্তিযুক্ত শব্দ নষ্ট না হয়) */
     for(let i = 0; i < SA_BN_PHONETIC_RE.length; i++){
       s = s.replace(SA_BN_PHONETIC_RE[i][0], SA_BN_PHONETIC_RE[i][1]);
+    }
+
+    /* ৩খ. কাস্টম ডিকশনারির শব্দ পুনঃস্থাপন (যাতে বিল্ট-ইন নিয়ম কাস্টম উচ্চারণ নষ্ট না করে) */
+    for(let i = 0; i < _vdictHold.length; i++){
+      s = s.split(`\uE000${i}\uE001`).join(_vdictHold[i]);
     }
 
     /* ৪. শিডিউল বা ঘোষণায় সময়ের পরিসর (যেমন ১০:০০ - ১১:০০ বা 09:00 - 09:15) স্বাভাবিক বাংলায় রূপান্তর */
@@ -7369,6 +7389,10 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       try {
         if(!window._saCatPicked){
           info('⚠️ আগে ওপরের বাটন থেকে সঠিক বিভাগ (👦 বালক / 👧 বালিকা / 🎨 সাংস্কৃতিক / 👨‍🏫 শিক্ষক) বেছে নিন।');
+          return;
+        }
+        if(typeof EC !== 'undefined' && EC !== 'teach' && !window._saSecPicked){
+          info('⚠️ আগে ওপরের বাটন থেকে সঠিক উপ-বিভাগ (ক / খ / গ বিভাগ) বেছে নিন।');
           return;
         }
         const nEn = ((document.getElementById('en')||{}).value || '').trim().toUpperCase();
@@ -12076,7 +12100,9 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
         _mEvIdx = evObj.idx;
         window._saMonQrDone = true;
         draw();
-        info(`✅ কলিং মনিটর ইভেন্ট সিলেক্ট হয়েছে:<br><b>${CN[evObj.cat]||''} ${SN[evObj.sec]||''} — ${esc(evObj.evName)}</b>`);
+        setTimeout(() => {
+          if(typeof window.saAdminCallAllAbsent === 'function') window.saAdminCallAllAbsent(true);
+        }, 180);
       } else {
         info('⚠️ এই ইভেন্টটি তালিকায় পাওয়া যায়নি।');
       }
@@ -12248,26 +12274,27 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     const place = (rec && rec.st === 0 && rec.by === 'judge') ? `${mEv} ইভেন্টের মাঠে বিচারকের কাছে` : 'কলিং রুমে';
     const unit = unitNameForCall(ath);
     const evLabel = `${CN[mCat]||''} ${SN[mSec] ? SN[mSec]+' বিভাগ' : ''} ${mEv}`;
-    const msg = `মনোযোগ দিন! ${evLabel}-এর প্রতিযোগী, চেস্ট নম্বর ${ath.chest}, ${ath.bn || ath.name}, ${unit}, আপনাকে অবিলম্বে ${place} আসার জন্য অনুরোধ করা হচ্ছে।`;
+    const msg = `মনোযোগ দিন! ${evLabel}-এর প্রতিযোগী, চেস্ট নম্বর ${ath.chest}। ${ath.bn || ath.name}, ${unit}, আপনাকে অবিলম্বে ${place} আসার জন্য অনুরোধ করা হচ্ছে।`;
     speakBn(msg);
   };
 
-  window.saAdminCallAllAbsent = function(){
+  window.saAdminCallAllAbsent = function(fromQr){
     const cur = ALLEV[_mEvIdx];
     if(!cur) return;
     const [mCat, mSec, mEv] = cur;
     const ss = ME.role === 'owner' ? (DB.u||[]).filter(u=>u.role==='school') : schools(ME.id);
     const sIds = ss.map(s=>s.id);
     const absent = (DB.a || []).filter(x => sIds.includes(x.school) && x.cat === mCat && x.sec === mSec && (x.ev||[]).includes(mEv) && x.chest && !isPresent(x.id, mEv));
+    const evLabel = `${CN[mCat]||''} ${SN[mSec] ? SN[mSec]+' বিভাগ' : ''} ${mEv}`;
     if(!absent.length){
       window.saStopCallingVoice();
+      if(fromQr) speakBn(`${evLabel}-এর সকল প্রতিযোগী উপস্থিত আছেন।`);
       return info('✅ এই ইভেন্টের সবাই উপস্থিত আছেন! ডাকার মতো কেউ বাকি নেই।');
     }
-    const evLabel = `${CN[mCat]||''} ${SN[mSec] ? SN[mSec]+' বিভাগ' : ''} ${mEv}`;
     const listText = absent.map(ath => {
       const rec = getAttRec(ath.id, mEv);
       const place = (rec && rec.st === 0 && rec.by === 'judge') ? 'মাঠে বিচারকের কাছে আসুন' : 'কলিং রুমে আসুন';
-      return `চেস্ট নম্বর ${ath.chest}, ${ath.bn || ath.name}, ${unitNameForCall(ath)}, ${place}।`;
+      return `চেস্ট নম্বর ${ath.chest}। ${ath.bn || ath.name}, ${unitNameForCall(ath)}, ${place}।`;
     }).join(' ');
     speakBn(`মনোযোগ দিন! ${evLabel}-এর অনুপস্থিত প্রতিযোগীদের ডাকা হচ্ছে। ${listText}`);
   };
