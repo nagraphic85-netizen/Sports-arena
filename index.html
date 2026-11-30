@@ -650,7 +650,8 @@ function chart(kind){const cats=kind==='cult'?['cult']:['boys','girls'],rs=RK().
  return`<style>@page{size:A4 landscape;margin:6mm}table{font-size:11px!important}th,td{padding:2px 3px!important;text-align:center!important}.vh{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;height:36mm;font-size:12px;font-weight:700;margin:0 auto}td.v{font-size:14px;font-weight:700}tr{break-inside:avoid}.pg{page-break-after:auto!important}</style><div class="pg"><div id="fitc">${hdr(ME,(kind==='cult'?'সাংস্কৃতিক':'বালক ও বালিকা')+' — পয়েন্ট চার্ট ('+UL[ME.role]+' অনুযায়ী)')}<table><thead><tr><th style="text-align:left!important">ইভেন্ট</th>${us.map(u=>`<th><div class="vh">${esc(u)}</div></th>`).join('')}</tr></thead>${evl.map(([c,s,e])=>`<tr><td style="text-align:left!important;white-space:nowrap">${CN[c]}${s?' '+SN[s]:''} — ${esc(e)}</td>${us.map(u=>{const v=M[u][c+'|'+s+'|'+e];return`<td class="v">${v?v:''}</td>`}).join('')}</tr>`).join('')}<tr><th style="text-align:left!important">মোট পয়েন্ট</th>${us.map(u=>`<th style="font-size:15px">${tot(M[u])}</th>`).join('')}</tr><tr><th style="text-align:left!important">স্থান</th>${rk.map(r=>`<th>${r}</th>`).join('')}</tr></table><h3>বিজয়ী (${UL[ME.role]})</h3><table style="width:auto"><tr><th>স্থান</th><th>${UL[ME.role]}</th><th>মোট পয়েন্ট</th></tr>${top.map(x=>`<tr><td>${LB[x.r-1]}</td><td style="text-align:left!important">${esc(x.u)}</td><td><b>${tot(M[x.u])}</b></td></tr>`).join('')}</table><p style="font-size:10px">পয়েন্ট: ১ম ৫, ২য় ৩, ৩য় ১, ৪র্থ ০</p></div></div><`+`script>(function(){function f(){var c=document.getElementById('fitc');if(!c)return;c.style.zoom=1;var h=c.scrollHeight,w=c.scrollWidth,s=Math.min(1,712/h,1070/w);if(s<1)c.style.zoom=Math.floor(s*100)/100}f();window.addEventListener('load',f);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(f)})()</`+`script>`}
 function byEvent(){const rs=RK();if(!rs.length)return null;let b='',n=0;
  ordEv().forEach(([c,s,e])=>{const x=rs.find(r=>r.cat===c&&r.sec===s&&r.ev===e);if(!x)return;
-  b+=`<div style="break-inside:avoid;margin-bottom:6px"><table style="table-layout:fixed;width:100%">${ME.role==='gp'?`<colgroup><col style="width:9%"><col style="width:11%"><col style="width:34%"><col style="width:36%"><col style="width:10%"></colgroup>`:`<colgroup><col style="width:8%"><col style="width:10%"><col style="width:28%"><col style="width:26%"><col style="width:18%"><col style="width:10%"></colgroup>`}<tr><th colspan="${ME.role==='gp'?5:6}">ইভেন্ট ${++n}: ${CN[c]}${s?' '+SN[s]:''} — ${esc(e)}</th></tr><tr><th>স্থান</th><th>চেস্ট</th><th>নাম</th><th>বিদ্যালয়</th>${ME.role==='gp'?'':'<th>'+UL[ME.role]+'</th>'}<th>পয়েন্ট</th></tr>${x.win.map(w=>{const a=byChest(w.chest,c),l=a?loc(a):{u:'',s:''};return`<tr><td>${POS[w.pos-1]}</td><td>${esc(w.chest)}</td><td>${esc(w.name)}${a&&a.bn?'<br>('+esc(a.bn)+')':''}</td><td>${esc(l.s||w.school)}</td>${ME.role==='gp'?'':'<td>'+esc(l.u||w.school)+'</td>'}<td>${pt(w.pos)}</td></tr>`}).join('')}</table></div>`});
+  const evQr=(typeof window.saMakeResEvQr==='function')?window.saMakeResEvQr(c,s,e,96):'';
+  b+=`<div style="break-inside:avoid;margin-bottom:6px"><table style="table-layout:fixed;width:100%">${ME.role==='gp'?`<colgroup><col style="width:9%"><col style="width:11%"><col style="width:34%"><col style="width:36%"><col style="width:10%"></colgroup>`:`<colgroup><col style="width:8%"><col style="width:10%"><col style="width:28%"><col style="width:26%"><col style="width:18%"><col style="width:10%"></colgroup>`}<tr><th colspan="${ME.role==='gp'?5:6}" style="padding:3px 6px"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><span>ইভেন্ট ${++n}: ${CN[c]}${s?' '+SN[s]:''} — ${esc(e)}</span>${evQr?`<img src="${evQr}" style="width:12mm;height:12mm;background:#fff;padding:0.4mm;border:1px solid #94a3b8;flex-shrink:0" alt="Event QR">`:''}</div></th></tr><tr><th>স্থান</th><th>চেস্ট</th><th>নাম</th><th>বিদ্যালয়</th>${ME.role==='gp'?'':'<th>'+UL[ME.role]+'</th>'}<th>পয়েন্ট</th></tr>${x.win.map(w=>{const a=byChest(w.chest,c),l=a?loc(a):{u:'',s:''};return`<tr><td>${POS[w.pos-1]}</td><td>${esc(w.chest)}</td><td>${esc(w.name)}${a&&a.bn?'<br>('+esc(a.bn)+')':''}</td><td>${esc(l.s||w.school)}</td>${ME.role==='gp'?'':'<td>'+esc(l.u||w.school)+'</td>'}<td>${pt(w.pos)}</td></tr>`}).join('')}</table></div>`});
  return`<style>@page{size:A4 portrait;margin:8mm}</style><div class="pg">${hdr(ME,'ফলাফল — ইভেন্ট অনুযায়ী')}${b}${sigBox(ME)}</div>`}
 function byUnit(){const rs=RK();if(!rs.length)return null;const M={};rs.forEach(x=>x.win.forEach(w=>{(M[unitOf(x,w)]=M[unitOf(x,w)]||[]).push({x,w})}));
  let h='<style>@page{size:A4 portrait;margin:8mm}</style>',b='';
@@ -663,7 +664,7 @@ window.rcH=wc(function(){const A=[];RK().forEach(x=>x.win.forEach(w=>{const a=by
 window.resH=wc(function(){if(RPM==='pc1')return chart('bg');if(RPM==='pc2')return chart('cult');if(RPM==='ev')return byEvent();if(RPM==='cc')return rcH();if(RPM==='cp')return certH('pos');if(RPM==='cq')return certH('par');return byUnit()});
 if(typeof RPM==='undefined'||['cat','gp','sch'].includes(RPM))RPM='ev';
 window.resPrintCard=function(){const B=[['ev','ইভেন্ট অনুযায়ী ফলাফল'],['unit','ফলাফল ('+UL[ME.role]+' অনুযায়ী)'],['pc1','বালক-বালিকা পয়েন্ট চার্ট'],['pc2','সাংস্কৃতিক পয়েন্ট চার্ট'],['cc','চেস্ট কার্ড অনুযায়ী ফলাফল']];
- return`<div class="cd"><h2>🖨 ফলাফল ও সার্টিফিকেট</h2>${B.map(([k,l])=>`<button class="b${RPM===k?' on':''}" onclick="RPM='${k}';draw()">${l}</button>`).join('')}<div class="res"><b>📥 Excel (পরের স্তরের এন্ট্রির জন্য):</b> ${[[1,'প্রথম'],[2,'দ্বিতীয় পর্যন্ত'],[3,'তৃতীয় পর্যন্ত'],[4,'চতুর্থ পর্যন্ত']].map(([n,l])=>`<button class="b s${(window.RXF||1)===n?' on':''}" onclick="window.RXF=${n};draw()">${l}</button>`).join('')} <button class="b p" onclick="resXls()">📥 Excel ডাউনলোড (.xlsx)</button></div><div class="res" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><b>📊 রিপোর্ট ও লাইভ QR:</b> <button class="b p" onclick="window.saPrintSummaryReport()">📊 অফিশিয়াল সামারি রিপোর্ট (PDF)</button> <button class="b" onclick="window.saPrintLiveQrPoster()">📱 লাইভ ট্র্যাকার QR (গেট পোস্টার)</button></div><p class="mu">পয়েন্ট: ১ম ৫, ২য় ৩, ৩য় ১, ৪র্থ ০।</p></div><div id="pv"></div>`};
+ return`<div class="cd"><h2>🖨 ফলাফল ও সার্টিফিকেট</h2>${B.map(([k,l])=>`<button class="b${RPM===k?' on':''}" onclick="RPM='${k}';draw()">${l}</button>`).join('')}<div class="res"><b>📥 Excel (পরের স্তরের এন্ট্রির জন্য):</b> ${[[1,'প্রথম'],[2,'দ্বিতীয় পর্যন্ত'],[3,'তৃতীয় পর্যন্ত'],[4,'চতুর্থ পর্যন্ত']].map(([n,l])=>`<button class="b s${(window.RXF||1)===n?' on':''}" onclick="window.RXF=${n};draw()">${l}</button>`).join('')} <button class="b p" onclick="resXls()">📥 Excel ডাউনলোড (.xlsx)</button></div><div class="res" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><b>📷 রেজাল্ট ও পুরস্কার শিটে ইভেন্ট QR:</b> <button type="button" class="b s${window.RSQR===false?'':' on'}" onclick="window.RSQR=true;draw()">হ্যাঁ (স্ক্যানযোগ্য)</button> <button type="button" class="b s${window.RSQR===false?' on':''}" onclick="window.RSQR=false;draw()">না</button></div><div class="res" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><b>📊 রিপোর্ট ও লাইভ QR:</b> <button class="b p" onclick="window.saPrintSummaryReport()">📊 অফিশিয়াল সামারি রিপোর্ট (PDF)</button> <button class="b" onclick="window.saPrintLiveQrPoster()">📱 লাইভ ট্র্যাকার QR (গেট পোস্টার)</button></div><p class="mu">পয়েন্ট: ১ম ৫, ২য় ৩, ৩য় ১, ৪র্থ ০।</p></div><div id="pv"></div>`};
 
 /* ===== ধাপ ৮: সার্টিফিকেট (এক A4-এ দুটি) ===== */
 const TT=['প্রধান','পঞ্চায়েত সমিতির সভাপতি','বিডিও','এসআই অফ স্কুলস','মহকুমা শাসক','মহকুমা পরিদর্শক','সভাপতি','সম্পাদক','আহ্বায়ক'];
@@ -4001,6 +4002,20 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     return DB.pzd;
   }
 
+  window.saGetPzMap = getPzMap;
+  window.saSetPrizeGiven = function(key, given){
+    const map = getPzMap();
+    if(given) map[key] = 1;
+    else delete map[key];
+    try { localStorage.setItem('sa_pzd', JSON.stringify(map)); } catch(e){}
+    sv();
+    if(typeof window.saProPreviewPrize === 'function' && document.getElementById('sa-pr-win-box')){
+      try { window.saProPreviewPrize(); } catch(e){}
+    }
+    if(typeof TAB !== 'undefined' && (TAB === 'rp' || TAB === 'rs') && typeof RPM !== 'undefined' && RPM === 'pz'){
+      try { if(typeof afterDraw === 'function') afterDraw(); } catch(e){}
+    }
+  };
   window.togglePrizeTick = function(key, cbEl){
     const map = getPzMap();
     if(cbEl.checked) map[key] = 1;
@@ -4008,6 +4023,9 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     try { localStorage.setItem('sa_pzd', JSON.stringify(map)); } catch(e){}
     const tr = cbEl.closest('tr');
     if(tr) tr.style.background = cbEl.checked ? '#dcfce7' : '';
+    if(typeof window.saProPreviewPrize === 'function' && document.getElementById('sa-pr-win-box')){
+      try { window.saProPreviewPrize(); } catch(e){}
+    }
     sv();
   };
 
@@ -4020,11 +4038,12 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       rs.forEach(x=>{
         const w3 = (x.win||[]).filter(w=>w.pos<=3).sort((a,b)=>a.pos-b.pos);
         if(!w3.length) return;
+        const evQr = (typeof window.saMakeResEvQr === 'function') ? window.saMakeResEvQr(x.cat, x.sec||'', x.ev, 96) : '';
         w3.forEach((w,i)=>{
           const a = byChest(w.chest, x.cat), l = a ? loc(a) : {u:'',s:w.school};
           const pKey = `${x.id}_${w.pos}_${w.chest}`;
           const isDone = !!pMap[pKey];
-          rows += `<tr style="${isDone?'background:#dcfce7':''}">${i===0?`<td rowspan="${w3.length}" style="text-align:center;font-weight:800;background:#fff">${++n}</td><td rowspan="${w3.length}" style="background:#fff"><b>${CN[x.cat]}${x.sec?' '+SN[x.sec]:''}</b><br>${esc(x.ev)}</td>`:''}<td style="text-align:center;font-weight:800">${POS[w.pos-1]}</td><td style="text-align:center;font-weight:800">${esc(w.chest)}</td><td><b>${esc(w.name)}</b>${a&&a.bn?' ('+esc(a.bn)+')':''}${w.rec?' <small>['+esc(w.rec)+']</small>':''}</td><td>${esc(l.s||w.school)}${ME.role!=='gp'&&l.u?'<br><small>'+esc(l.u)+'</small>':''}</td><td class="pz-cell" onclick="const c=this.querySelector('input');if(event.target!==c){c.checked=!c.checked;c.dispatchEvent(new Event('change'))}"><input type="checkbox" class="pz-cb" data-pzk="${esc(pKey)}" ${isDone?'checked':''} onchange="if(window.parent&&window.parent.togglePrizeTick)window.parent.togglePrizeTick('${esc(pKey)}',this);else{const r=this.closest('tr');if(r)r.style.background=this.checked?'#dcfce7':''}"></td></tr>`;
+          rows += `<tr style="${isDone?'background:#dcfce7':''}">${i===0?`<td rowspan="${w3.length}" style="text-align:center;font-weight:800;background:#fff">${++n}</td><td rowspan="${w3.length}" style="background:#fff;vertical-align:middle"><div style="display:flex;justify-content:space-between;align-items:center;gap:4px"><div style="line-height:1.25"><b>${CN[x.cat]}${x.sec?' '+SN[x.sec]:''}</b><br>${esc(x.ev)}</div>${evQr?`<img src="${evQr}" style="width:12.5mm;height:12.5mm;background:#fff;padding:0.4mm;border:1px solid #94a3b8;flex-shrink:0" alt="Event QR">`:''}</div></td>`:''}<td style="text-align:center;font-weight:800">${POS[w.pos-1]}</td><td style="text-align:center;font-weight:800">${esc(w.chest)}</td><td><b>${esc(w.name)}</b>${a&&a.bn?' ('+esc(a.bn)+')':''}${w.rec?' <small>['+esc(w.rec)+']</small>':''}</td><td>${esc(l.s||w.school)}${ME.role!=='gp'&&l.u?'<br><small>'+esc(l.u)+'</small>':''}</td><td class="pz-cell" onclick="const c=this.querySelector('input');if(event.target!==c){c.checked=!c.checked;c.dispatchEvent(new Event('change'))}"><input type="checkbox" class="pz-cb" data-pzk="${esc(pKey)}" ${isDone?'checked':''} onchange="if(window.parent&&window.parent.togglePrizeTick)window.parent.togglePrizeTick('${esc(pKey)}',this);else{const r=this.closest('tr');if(r)r.style.background=this.checked?'#dcfce7':''}"></td></tr>`;
         });
       });
       return `<style>
@@ -4865,7 +4884,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       if(TAB==='rp' || TAB==='rs'){
         const ccBtn = app.querySelector('button[onclick*="RPM=\'cc\'"]');
         if(ccBtn && !app.querySelector('button[onclick*="RPM=\'pz\'"]')){
-          ccBtn.insertAdjacentHTML('afterend', `<button class="b${RPM==='pz'?' on':''}" onclick="RPM='pz';draw()">🎤 মাইকিং ও পুরস্কার বিতরণী শিট</button>`);
+          ccBtn.insertAdjacentHTML('afterend', `<button class="b${RPM==='pz'?' on':''}" onclick="RPM='pz';draw()">🎤 মাইকিং ও পুরস্কার বিতরণী শিট</button><button type="button" class="b p" style="background:#15803d;color:#fff;border-color:#86efac" onclick="window.saOpenQrScan('pprize')">📷 চেস্ট QR পুরস্কার দিন</button><button type="button" class="b p" style="background:#0369a1;color:#fff;border-color:#7dd3fc" onclick="window.saOpenQrScan('pevent')">📷 ইভেন্ট QR পুরস্কার/মাইকিং</button>`);
         }
         if(!document.getElementById('chmpSum')){
           const pv = document.getElementById('pv');
@@ -7641,6 +7660,10 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       }).join('');
 
       body.innerHTML = `
+        <div class="sa-pro-row" style="margin-bottom:8px">
+          <button type="button" class="b s p" style="flex:1" onclick="window.saOpenQrScan('pevent')">📷 ইভেন্ট QR স্ক্যান</button>
+          <button type="button" class="b s" style="flex:1;background:#16a34a;color:#fff;border-color:#86efac" onclick="window.saOpenQrScan('pprize')">🏆 চেস্ট QR পুরস্কার দিন</button>
+        </div>
         ${voiceSelHtml('sa-pr-voice')}
         <div class="sa-pro-row">
           <div>
@@ -8016,10 +8039,19 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     const item = getSelectedPrizeItem();
     if(!box) return;
     if(!item){ box.textContent = 'এই বিভাগে এখনও কোনো ফলাফল প্রকাশিত হয়নি।'; return; }
-    const posTxt = { 1: 'প্রথম', 2: 'দ্বিতীয়', 3: 'তৃতীয়', 4: 'চতুর্থ' };
-    box.innerHTML = (item.win || []).map(w =>
-      `<div><b>${posTxt[w.pos] || w.pos + 'ম'}:</b> ${esc(w.name)} (${esc(w.school || '')})</div>`
-    ).join('') || 'কোনো বিজয়ী পাওয়া যায়নি।';
+    const posTxt = { 1: '১ম', 2: '২য়', 3: '৩য়', 4: '৪র্থ' };
+    const pMap = (typeof window.saGetPzMap === 'function') ? window.saGetPzMap() : ((DB && DB.pzd) || {});
+    box.innerHTML = (item.win || []).slice().sort((a,b)=>a.pos-b.pos).map(w => {
+      const pKey = `${item.id}_${w.pos}_${w.chest}`;
+      const done = !!pMap[pKey];
+      const badge = done
+        ? `<button type="button" class="b s" style="background:#16a34a;color:#fff;border-color:#86efac;min-height:28px;padding:2px 8px;font-size:12px" onclick="window.saSetPrizeGiven('${esc(pKey)}',false)">✅ দেওয়া হয়েছে</button>`
+        : `<button type="button" class="b s" style="background:#b45309;color:#fff;border-color:#fde68a;min-height:28px;padding:2px 8px;font-size:12px" onclick="window.saSetPrizeGiven('${esc(pKey)}',true)">🎁 পুরস্কার দিন</button>`;
+      return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;padding:4px 0;border-bottom:1px dashed rgba(148,163,184,.35)">
+        <div><b>${posTxt[w.pos] || w.pos + 'ম'} [চেস্ট ${esc(w.chest)}]:</b> ${esc(w.name)} <span class="mu">(${esc(w.school || '')})</span></div>
+        <div>${badge}</div>
+      </div>`;
+    }).join('') || 'কোনো বিজয়ী পাওয়া যায়নি।';
   };
 
   window.saProAnnouncePrizeAll = function(){
@@ -9770,6 +9802,17 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     return h.toString(36);
   };
 
+  window.saMakeResEvQr = function(c, s, e, sz){
+    if(window.RSQR === false || typeof window.saMakeQr !== 'function') return '';
+    const sec = s || '';
+    const evIdx = (typeof ALLEV !== 'undefined' && Array.isArray(ALLEV))
+      ? ALLEV.findIndex(v => v[0] === c && (v[1] || '') === sec && v[2] === e)
+      : -1;
+    const evLv = (typeof LVX === 'function' ? LVX() : 'all');
+    const evHash = window.saEvHash(c, sec, e);
+    return window.saMakeQr(`SA|E|${c}|${sec}|${evIdx}|${evLv}|${evHash}`, sz || 96);
+  };
+
   function saBuildAllevForLevel(lvl){
     const x = (typeof evxD === 'function' ? evxD() : (DB && DB.evx) || { add: [], off: {} });
     const o = (x.off || {})[lvl] || [];
@@ -9951,17 +9994,19 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       return;
     }
     window.saCloseQrScan();
-    const title = (mode === 'event' || mode === 'jevent' || mode === 'cevent' || mode === 'shevent' || mode === 'mevent')
+    const title = (mode === 'event' || mode === 'jevent' || mode === 'cevent' || mode === 'shevent' || mode === 'mevent' || mode === 'pevent')
       ? '📷 ইভেন্ট শিটের ওপরের QR স্ক্যান করুন'
       : (mode === 'pos' || mode === 'jpos')
         ? `📷 ${pos}ম স্থানের প্রতিযোগীর QR স্ক্যান করুন`
         : (mode === 'jatt' || mode === 'catt' || mode === 'matt')
           ? '📷 উপস্থিতি (Attendance) — চেস্ট কার্ড QR স্ক্যান করুন'
-          : '📷 চেস্ট কার্ড / ইভেন্ট QR ভেরিফাই করুন';
+          : (mode === 'pprize')
+            ? '🏆 পুরস্কার প্রদান — প্রতিযোগীর চেস্ট কার্ড QR স্ক্যান করুন'
+            : '📷 চেস্ট কার্ড / ইভেন্ট QR ভেরিফাই করুন';
 
     const ov = document.createElement('div');
     ov.id = 'sa-qr-ov';
-    ov.style.cssText = 'position:fixed;inset:0;background:rgba(4,10,22,.92);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(4,10,22,.92);z-index:150000;display:flex;align-items:center;justify-content:center;padding:14px';
     ov.innerHTML = `
       <div style="background:#0b1324;color:#f8fafc;border:2px solid #38bdf8;border-radius:14px;padding:14px;max-width:420px;width:100%;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.85),0 0 24px rgba(56,189,248,.35)">
         <div style="font-weight:700;font-size:16px;margin-bottom:8px;color:#fef08a;text-shadow:0 1px 2px rgba(0,0,0,.8)">${title}</div>
@@ -11705,7 +11750,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
 
   // --- QR Handler for both Judge & Calling Room ---
   window.saHandleJudgeQr = function(raw, mode, pos){
-    if(!['jevent','jpos','jatt','cevent','catt','mevent','matt'].includes(mode)) return false;
+    if(!['jevent','jpos','jatt','cevent','catt','mevent','matt','pevent','pprize'].includes(mode)) return false;
     const parts = String(raw || '').trim().split('|');
     if(parts[0] !== 'SA') return false;
 
@@ -11806,12 +11851,113 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       info(`✅ উপস্থিতি নিশ্চিত করা হয়েছে:<br><b>${esc(x.name)} (চেস্ট: ${esc(x.chest)})</b><br><span class="mu">${CN[cur[0]]||''} ${SN[cur[1]]||''} — ${esc(cur[2])}</span>`);
       return true;
     }
-    if((mode === 'jpos' || mode === 'jatt' || mode === 'catt' || mode === 'matt') && parts[1] === 'E'){
+    if(mode === 'pevent' && parts[1] === 'E'){
+      window.saCloseQrScan();
+      const evObj = resolveEvQr(parts);
+      const list = (typeof rsScope === 'function') ? rsScope() : ((DB && DB.r) || []);
+      const found = list.find(x => x.cat === evObj.cat && (x.sec || '') === (evObj.sec || '') && x.ev === evObj.evName);
+      if(!found){
+        info(`⚠️ এই ইভেন্টের ফলাফল এখনও প্রকাশিত হয়নি:<br><b>${CN[evObj.cat]||''} ${SN[evObj.sec]||''} — ${esc(evObj.evName)}</b>`);
+        return true;
+      }
+      const prOv = document.getElementById('sa-pro-overlay');
+      const isPrizeOpen = prOv && prOv.classList.contains('open') && document.getElementById('sa-pr-res');
+      if(!isPrizeOpen && typeof window.saProOpen === 'function'){
+        window.saProOpen('prize');
+      }
+      const catSel = document.getElementById('sa-pr-cat');
+      const resSel = document.getElementById('sa-pr-res');
+      if(catSel && resSel){
+        catSel.value = 'ALL';
+        if(typeof window.saProFilterPrizeEvents === 'function') window.saProFilterPrizeEvents();
+        const fIdx = (window._saPrizeFiltered || []).findIndex(x => x.id === found.id);
+        if(fIdx >= 0){
+          resSel.value = String(fIdx);
+          if(typeof window.saProPreviewPrize === 'function') window.saProPreviewPrize();
+        }
+      }
+      const stEl = document.getElementById('sa-pr-status');
+      if(stEl) stEl.textContent = `✅ স্ক্যান করা ইভেন্ট: ${CN[found.cat]||''} ${SN[found.sec]||''} — ${found.ev}`;
+      info(`✅ পুরস্কার বিতরণী ইভেন্ট সিলেক্ট হয়েছে:<br><b>${CN[found.cat]||''} ${SN[found.sec]||''} — ${esc(found.ev)}</b>`);
+      return true;
+    }
+    if(mode === 'pprize' && parts[1] === 'A'){
+      window.saCloseQrScan();
+      const ch = String(parts[2] || '').trim().toUpperCase();
+      const rsList = (typeof rsScope === 'function') ? rsScope() : ((DB && DB.r) || []);
+      const pMap = (typeof window.saGetPzMap === 'function') ? window.saGetPzMap() : ((DB && DB.pzd) || {});
+      const posTxt = { 1: '১ম স্থান', 2: '২য় স্থান', 3: '৩য় স্থান', 4: '৪র্থ স্থান' };
+
+      // Collect all published wins for this chest number (prefer top 3, fallback to 4th)
+      const winsAll = [];
+      rsList.forEach(x => {
+        (x.win || []).forEach(w => {
+          if(String(w.chest || '').trim().toUpperCase() === ch){
+            winsAll.push({ x, w, pKey: `${x.id}_${w.pos}_${w.chest}` });
+          }
+        });
+      });
+
+      const ath = (DB && DB.a || []).find(a => String(a.chest || '').trim().toUpperCase() === ch);
+      if(!winsAll.length){
+        const nm = ath ? `${esc(ath.name)} (চেস্ট: ${esc(ch)})` : `চেস্ট নম্বর ${esc(ch)}`;
+        info(`⚠️ <b>${nm}</b> — প্রকাশিত ফলাফলে কোনো বিজয়ী তালিকায় পাওয়া যায়নি।`);
+        return true;
+      }
+
+      // If Victory Stand modal is open with a selected event, check if this competitor won in that exact event
+      const prOv = document.getElementById('sa-pro-overlay');
+      const resSel = document.getElementById('sa-pr-res');
+      let targetItem = null;
+      if(prOv && prOv.classList.contains('open') && resSel && resSel.value !== '' && window._saPrizeFiltered){
+        const curEvItem = window._saPrizeFiltered[Number(resSel.value)];
+        if(curEvItem){
+          const exactHit = winsAll.find(m => m.x.id === curEvItem.id);
+          if(exactHit) targetItem = exactHit;
+        }
+      }
+
+      if(targetItem || winsAll.length === 1){
+        const m = targetItem || winsAll[0];
+        const evLbl = `${CN[m.x.cat]||''} ${SN[m.x.sec]||''} — ${esc(m.x.ev)}`;
+        const already = !!pMap[m.pKey];
+        if(already){
+          info(`<div style="color:#fde68a;font-weight:700;font-size:15px">⚠️ এই পুরস্কারটি ইতিমধ্যেই দেওয়া হয়েছে!</div><div style="margin-top:6px"><b>${esc(m.w.name)}</b> (চেস্ট: <b>${esc(m.w.chest)}</b>)<br>${evLbl} — <b>${posTxt[m.w.pos] || m.w.pos + 'ম'}</b><br><span class="mu">${esc(m.w.school || '')}</span></div>`);
+          return true;
+        }
+        if(typeof window.saSetPrizeGiven === 'function') window.saSetPrizeGiven(m.pKey, true);
+        const stEl = document.getElementById('sa-pr-status');
+        if(stEl) stEl.textContent = `✅ পুরস্কার প্রদান সম্পন্ন: ${m.w.name} (চেস্ট ${m.w.chest}) — ${posTxt[m.w.pos] || m.w.pos + 'ম'}`;
+        info(`<div style="color:#4ade80;font-weight:700;font-size:16px">🏆 পুরস্কার প্রদান নিশ্চিত হয়েছে!</div><div style="margin-top:6px"><b>${esc(m.w.name)}</b> (চেস্ট: <b>${esc(m.w.chest)}</b>)<br>${evLbl} — <b>${posTxt[m.w.pos] || m.w.pos + 'ম'}</b><br><span class="mu">${esc(m.w.school || '')}</span></div><div style="margin-top:10px"><button class="b s p" onclick="$('md').style.display='none';window.saOpenQrScan('pprize')">📷 পরের প্রতিযোগী স্ক্যান করুন</button></div>`);
+        return true;
+      }
+
+      // Multiple wins for this competitor: show interactive list to mark one or all prizes
+      const firstW = winsAll[0].w;
+      const rowsHtml = winsAll.map(m => {
+        const done = !!pMap[m.pKey];
+        const evLbl = `${CN[m.x.cat]||''} ${SN[m.x.sec]||''} — ${esc(m.x.ev)}`;
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(148,163,184,.35);text-align:left">
+          <div><b>${evLbl}</b><br><span style="color:#fde68a;font-weight:700">${posTxt[m.w.pos] || m.w.pos + 'ম'}</span></div>
+          <div>${done
+            ? '<span style="background:#16a34a;color:#fff;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:700">✅ দেওয়া হয়েছে</span>'
+            : `<button class="b s" style="background:#16a34a;color:#fff;border-color:#86efac" onclick="window.saSetPrizeGiven('${esc(m.pKey)}',true);this.outerHTML='<span style=\'background:#16a34a;color:#fff;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:700\'>✅ দেওয়া হয়েছে</span>'">🎁 পুরস্কার দিন</button>`
+          }</div>
+        </div>`;
+      }).join('');
+      const pendingKeys = winsAll.filter(m => !pMap[m.pKey]).map(m => m.pKey);
+      const allBtn = pendingKeys.length
+        ? `<button class="b p" style="width:100%;margin-top:8px;background:#16a34a;color:#fff;border-color:#86efac" onclick='${JSON.stringify(pendingKeys)}.forEach(k=>window.saSetPrizeGiven(k,true));$("md").style.display="none";info("✅ এই প্রতিযোগীর সব পুরস্কার প্রদান সম্পন্ন হয়েছে!")'>🎁 সব পুরস্কার একসঙ্গে দিন (${pendingKeys.length}টি)</button>`
+        : `<div style="color:#4ade80;font-weight:700;margin-top:8px">✅ এই প্রতিযোগীর সব পুরস্কার ইতিমধ্যেই দেওয়া হয়ে গেছে।</div>`;
+      info(`<div style="font-size:16px;font-weight:700;color:#38bdf8">🏆 একাধিক ইভেন্টে বিজয়ী</div><div style="margin:4px 0 8px"><b>${esc(firstW.name)}</b> (চেস্ট: <b>${esc(firstW.chest)}</b>) • ${esc(firstW.school || '')}</div>${rowsHtml}${allBtn}<div style="margin-top:8px"><button class="b s" onclick="$('md').style.display='none';window.saOpenQrScan('pprize')">📷 পরের প্রতিযোগী স্ক্যান করুন</button></div>`);
+      return true;
+    }
+    if((mode === 'jpos' || mode === 'jatt' || mode === 'catt' || mode === 'matt' || mode === 'pprize') && parts[1] === 'E'){
       const st = document.getElementById('sa-qr-st');
       if(st) st.textContent = '⚠️ এটি ইভেন্ট QR — অনুগ্রহ করে প্রতিযোগীর চেস্ট কার্ডের QR দেখান।';
       return false;
     }
-    if((mode === 'jevent' || mode === 'cevent' || mode === 'mevent') && parts[1] === 'A'){
+    if((mode === 'jevent' || mode === 'cevent' || mode === 'mevent' || mode === 'pevent') && parts[1] === 'A'){
       const st = document.getElementById('sa-qr-st');
       if(st) st.textContent = '⚠️ এটি চেস্ট কার্ড QR — ইভেন্ট সিলেক্ট করতে শিটের ওপরের ডানদিকের QR দেখান।';
       return false;
