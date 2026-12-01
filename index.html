@@ -58,7 +58,7 @@ const rebuildEV=()=>{const x=evxD();(x.add||[]).forEach(a=>{if(a.en)[window.EN1,
 rebuildEV();
 async function init(){try{DB=JSON.parse(localStorage.getItem(SA_KEY))}catch(e){}
 if(!DB)DB={cfg:{h:'বার্ষিক ক্রীড়া ও সাংস্কৃতিক প্রতিযোগিতা',s:'',d:''},u:[{id:'owner',role:'owner',name:'Owner',pin:await H('owner123')}],a:[],r:[],n:[],e:[]};DB.e=DB.e||[];if(DB.vd)Object.keys(DB.vd).forEach(k=>{if(!DB.u.some(u=>String(u.id)===k))delete DB.vd[k]});draw()}
-let _svT=0;const svNow=()=>{clearTimeout(_svT);_svT=0;try{localStorage.setItem(SA_KEY,JSON.stringify(DB))}catch(e){info('সেভ হয়নি: স্টোরেজ ভর্তি')}};const sv=()=>{clearTimeout(_svT);_svT=setTimeout(svNow,350)};addEventListener('pagehide',()=>{if(_svT)svNow()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&_svT)svNow()});
+let _svT=0;var svNow=window.svNow=function(){clearTimeout(_svT);_svT=0;try{localStorage.setItem(SA_KEY,JSON.stringify(DB))}catch(e){info('সেভ হয়নি: স্টোরেজ ভর্তি')}};const sv=()=>{clearTimeout(_svT);_svT=setTimeout(svNow,350)};addEventListener('pagehide',()=>{if(_svT)svNow()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&_svT)svNow()});
 const U=id=>DB.u.find(u=>u.id===id),kids=id=>DB.u.filter(u=>u.parent===id),desc=id=>kids(id).flatMap(k=>[k.id,...desc(k.id)]);
 const schools=id=>{const s=[...desc(id),id];return DB.u.filter(u=>u.role==='school'&&s.includes(u.id))};
 const up=(u,r)=>{while(u&&u.role!==r)u=U(u.parent);return u};
@@ -69,7 +69,7 @@ async function login(){if(Date.now()<lockT)return info('৩০ সেকেন�
 if(!u||u.role!==r||u.pin!==await H($('lp').value)){if(++fails>=5){lockT=Date.now()+30000;fails=0}return info('আইডি/পিন সঠিক নয়')}
 if(u.blocked)return info('অ্যাকাউন্ট ব্লকড');fails=0;window._saCatPicked=false;window._saSecPicked=false;ME=u;TAB=u.role==='school'?'entry':u.role==='owner'?'set':'ad';draw()}
 const notices=()=>DB.n.map(n=>`<div class="nt">📎 <a href="${n.data}" download="${esc(n.name)}">${esc(n.name)}</a></div>`).join('');
-function draw(){rebuildEV();document.body.className=ME?ME.role:'owner';let h=`<div class="top"><div style="display:flex;align-items:center"><img class="hl" src="${LGT()}" alt="NA"><div><h1>${esc(DB.cfg.h)}</h1><div class="mu">${esc(DB.cfg.s)} ${esc(DB.cfg.d)}</div></div></div>${ME?`<div><span class="mu">${RN[ME.role]}: ${esc(ME.name)}</span> <button class="b s" onclick="ME=null;TAB='home';draw()">লগআউট</button></div>`:''}</div>`;
+function draw(){rebuildEV();document.body.className=ME?ME.role:'owner';let h=`<div class="top"><div style="display:flex;align-items:center"><img class="hl" src="${LGT()}" alt="NA"><div><h1>${esc(DB.cfg.h)}</h1><div class="mu">${esc(DB.cfg.s)} ${esc(DB.cfg.d)}</div></div></div>${ME?`<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="mu">${RN[ME.role]}: ${esc(ME.name)}</span> <button type="button" id="sa-sync-btn" class="b s p" style="background:#0284c7;border-color:#7dd3fc;color:#fff" onclick="window.saSmartSyncNow(this)" title="ক্লাউডের সাথে নিরাপদে সিঙ্ক ও মার্জ করুন">☁️ সিঙ্ক করুন</button> <button class="b s" onclick="ME=null;TAB='home';draw()">লগআউট</button></div>`:''}</div>`;
 if(!ME)h+=notices()+home()+`<div class="cd"><h2>লগইন</h2><select id="lr" onchange="document.body.className=this.value">${Object.keys(RN).map(k=>`<option value="${k}">${RN[k]}${k==='owner'?' (পাসওয়ার্ড)':' (৪-ডিজিট পিন)'}</option>`).join('')}</select><input id="li" placeholder="আইডি"><input id="lp" type="password" placeholder="পিন / পাসওয়ার্ড"><button class="b p" onclick="login()">লগইন</button></div>`;
 else{const r=ME.role;let t=r==='owner'?[['set','সেটিংস/নোটিশ'],['ad','অ্যাডমিন']]:r==='school'?[['entry','এন্ট্রি'],['list','তালিকা']]:[['ad','অ্যাডমিন']];
 if(r==='gp'||r==='circle')t.push(['ch','চেস্ট কার্ড'],['sc','শিডিউল'],['sh','ইভেন্ট শিট']);if(r==='gp')t.push(['rs','ফলাফল']);if(r==='school'&&DB.cfg&&DB.cfg.certOn)t.push(['ct','সার্টিফিকেট']);if(r==='circle'||r==='sub'||r==='owner')t.push(['rp','ফলাফল প্রিন্ট']);if(r!=='school')t.splice(1,0,['sb','জমা তালিকা']);if(r!=='school'&&r!=='owner')t.push(['es','এসকর্ট']);t.push(['home','হোম']);
@@ -13836,6 +13836,455 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       _origRefreshData.apply(this, arguments);
     }
   };
+})();
+</script>
+
+<script>
+/* =========================================================================
+   v30-v54: Smart Multi-Device Sync, Full ID-Based Merge, Tombstone Delete
+   Tracking, Anti-Wipe Guard, Auto-Backup & Dedicated '☁️ সিঙ্ক করুন' Button
+   ========================================================================= */
+(function(){
+  const SA_K = () => window.SA_KEY || 'sa2';
+  const SHADOW_K = () => SA_K() + '_smart_shadow_v54';
+  const AUTOBK_K = () => SA_K() + '_autobk_v54';
+  const TOMBSTONE_TTL = 30 * 24 * 60 * 60 * 1000; // 30 days
+  let _inSmartSet = false;
+  let _lastLocalSnapshot = null;
+
+  function cloneObj(o){
+    try { return JSON.parse(JSON.stringify(o)); } catch(e){ return null; }
+  }
+
+  function normAttRec(v){
+    if(v && typeof v === 'object') return { st: v.st ? 1 : 0, ts: Number(v.ts) || 1, by: v.by || 'calling' };
+    return v ? { st: 1, ts: 1, by: 'calling' } : null;
+  }
+
+  function mergeAttObj(aMap, bMap){
+    const out = {};
+    const l = aMap || {}, r = bMap || {};
+    const keys = new Set([...Object.keys(l), ...Object.keys(r)]);
+    keys.forEach(k => {
+      const a = normAttRec(l[k]), b = normAttRec(r[k]);
+      if(a && b) out[k] = (b.ts >= a.ts) ? b : a;
+      else if(b) out[k] = b;
+      else if(a) out[k] = a;
+    });
+    return out;
+  }
+
+  function mergeDelMaps(d1, d2){
+    const now = Date.now();
+    const out = { a:{}, r:{}, u:{}, e:{}, n:{} };
+    ['a','r','u','e','n'].forEach(b => {
+      const m1 = (d1 && d1[b]) || {}, m2 = (d2 && d2[b]) || {};
+      const ks = new Set([...Object.keys(m1), ...Object.keys(m2)]);
+      ks.forEach(k => {
+        const ts = Math.max(Number(m1[k]) || 0, Number(m2[k]) || 0);
+        if(ts > 0 && (now - ts) < TOMBSTONE_TTL) out[b][k] = ts;
+      });
+    });
+    return out;
+  }
+
+  function itemTs(item){
+    if(!item || typeof item !== 'object') return 0;
+    if(item._uts) return Number(item._uts) || 0;
+    if(item.ts) return Number(item.ts) || 0;
+    if(typeof item.id === 'number' && item.id > 1e12) return Math.floor(item.id);
+    return 1;
+  }
+
+  function pickBetterItem(loc, rem){
+    const lt = itemTs(loc), rt = itemTs(rem);
+    const primary = (lt >= rt) ? loc : rem;
+    const secondary = (lt >= rt) ? rem : loc;
+    const merged = Object.assign({}, secondary, primary);
+    // Preserve important non-empty fields if primary accidentally lacks them
+    if(!merged.chest && secondary.chest) merged.chest = secondary.chest;
+    if(!merged.bn && secondary.bn) merged.bn = secondary.bn;
+    if(merged.locked == null && secondary.locked != null) merged.locked = secondary.locked;
+    return merged;
+  }
+
+  function mergeByKey(locArr, remArr, keyFn, delBucket){
+    const map = new Map();
+    const order = [];
+    const add = (item, isLocal) => {
+      if(!item || typeof item !== 'object') return;
+      const k = String(keyFn(item));
+      if(!k || k === 'undefined' || k === 'null') return;
+      const dTs = Number((delBucket && delBucket[k]) || 0);
+      const iTs = itemTs(item);
+      if(dTs > 0 && dTs >= iTs) return; // Intentionally deleted
+      if(!map.has(k)){
+        map.set(k, item);
+        order.push(k);
+      } else {
+        const existing = map.get(k);
+        map.set(k, isLocal ? pickBetterItem(item, existing) : pickBetterItem(existing, item));
+      }
+    };
+    (Array.isArray(remArr) ? remArr : []).forEach(x => add(x, false));
+    (Array.isArray(locArr) ? locArr : []).forEach(x => add(x, true));
+    return order.map(k => map.get(k)).filter(Boolean);
+  }
+
+  function isBlankDefaultDB(d){
+    if(!d || typeof d !== 'object') return true;
+    const aLen = Array.isArray(d.a) ? d.a.length : 0;
+    const rLen = Array.isArray(d.r) ? d.r.length : 0;
+    const uLen = Array.isArray(d.u) ? d.u.length : 0;
+    return aLen === 0 && rLen === 0 && uLen <= 1 && !d.epoch;
+  }
+
+  // Main ID-based Smart Merge between localDB and remoteDB
+  window.saSmartMergeDB = function(localDB, remoteDB){
+    if(!localDB || typeof localDB !== 'object') return cloneObj(remoteDB) || {};
+    if(!remoteDB || typeof remoteDB !== 'object') return cloneObj(localDB) || {};
+
+    // Respect explicit Owner full reset epoch
+    const lEp = Number(localDB.epoch) || 0;
+    const rEp = Number(remoteDB.epoch) || 0;
+    if(rEp > lEp) return cloneObj(remoteDB);
+    if(lEp > rEp) return cloneObj(localDB);
+
+    // Anti-Wipe Guard: never let a blank default device wipe a populated DB
+    if(isBlankDefaultDB(localDB) && !isBlankDefaultDB(remoteDB)) return cloneObj(remoteDB);
+    if(isBlankDefaultDB(remoteDB) && !isBlankDefaultDB(localDB)) return cloneObj(localDB);
+
+    const _del = mergeDelMaps(localDB._del, remoteDB._del);
+    const out = Object.assign({}, remoteDB, localDB);
+    out._del = _del;
+
+    out.u = mergeByKey(localDB.u, remoteDB.u, x => x.id, _del.u);
+    // Guarantee at least owner exists
+    if(!out.u.some(u => u && u.role === 'owner')){
+      const own = (localDB.u || []).find(u => u && u.role === 'owner') || (remoteDB.u || []).find(u => u && u.role === 'owner');
+      if(own) out.u.unshift(own);
+    }
+
+    out.a = mergeByKey(localDB.a, remoteDB.a, x => x.id, _del.a);
+    out.r = mergeByKey(localDB.r, remoteDB.r, x => x.id, _del.r);
+    out.e = mergeByKey(localDB.e, remoteDB.e, x => x.id, _del.e);
+    out.n = mergeByKey(localDB.n, remoteDB.n, x => x.name || x.id, _del.n);
+    out.att = mergeAttObj(localDB.att, remoteDB.att);
+
+    // Merge dictionary & auxiliary maps without losing keys
+    if(localDB.vdict || remoteDB.vdict){
+      out.vdict = Object.assign({}, remoteDB.vdict || {}, localDB.vdict || {});
+    }
+    ['vd', 'ctx', 'sg', 'vaudio'].forEach(k => {
+      if(localDB[k] || remoteDB[k]){
+        out[k] = Object.assign({}, remoteDB[k] || {}, localDB[k] || {});
+      }
+    });
+    if(localDB.cfg || remoteDB.cfg){
+      const lCfg = localDB.cfg || {}, rCfg = remoteDB.cfg || {};
+      out.cfg = Object.assign({}, rCfg, lCfg);
+      if(!out.cfg.h && rCfg.h) out.cfg.h = rCfg.h;
+    }
+    if(localDB.evx || remoteDB.evx){
+      const le = localDB.evx || {}, re = remoteDB.evx || {};
+      const addMap = new Map();
+      (re.add || []).concat(le.add || []).forEach(x => {
+        if(x) addMap.set(`${x.c}|${x.s}|${x.e}|${x.l||''}`, x);
+      });
+      out.evx = {
+        add: [...addMap.values()],
+        off: Object.assign({}, re.off || {}, le.off || {})
+      };
+    }
+
+    return out;
+  };
+
+  function loadShadow(){
+    try { return JSON.parse(localStorage.getItem(SHADOW_K()) || 'null'); } catch(e){ return null; }
+  }
+  function saveShadow(d){
+    try {
+      _inSmartSet = true;
+      localStorage.setItem(SHADOW_K(), JSON.stringify(d));
+    } catch(e){} finally { _inSmartSet = false; }
+  }
+  function saveAutoBk(d){
+    try {
+      if(isBlankDefaultDB(d)) return;
+      const arr = JSON.parse(localStorage.getItem(AUTOBK_K()) || '[]');
+      arr.unshift({ ts: Date.now(), a: (d.a||[]).length, r: (d.r||[]).length, db: d });
+      while(arr.length > 3) arr.pop();
+      _inSmartSet = true;
+      localStorage.setItem(AUTOBK_K(), JSON.stringify(arr));
+    } catch(e){} finally { _inSmartSet = false; }
+  }
+
+  // Detect intentional deletions & stamp _uts on newly added/edited items on THIS device
+  function trackLocalChanges(prevDB, nextDB){
+    if(!nextDB || typeof nextDB !== 'object') return;
+    nextDB._del = mergeDelMaps(prevDB && prevDB._del, nextDB._del);
+    const now = Date.now();
+
+    const buckets = [
+      { key: 'a', fn: x => x.id },
+      { key: 'r', fn: x => x.id },
+      { key: 'u', fn: x => x.id },
+      { key: 'e', fn: x => x.id },
+      { key: 'n', fn: x => x.name || x.id }
+    ];
+
+    buckets.forEach(({ key, fn }) => {
+      const prevArr = (prevDB && Array.isArray(prevDB[key])) ? prevDB[key] : [];
+      const nextArr = Array.isArray(nextDB[key]) ? nextDB[key] : [];
+      const prevMap = new Map();
+      prevArr.forEach(x => { if(x) prevMap.set(String(fn(x)), x); });
+      const nextIds = new Set();
+
+      nextArr.forEach(x => {
+        if(!x || typeof x !== 'object') return;
+        const idStr = String(fn(x));
+        nextIds.add(idStr);
+        const oldItem = prevMap.get(idStr);
+        if(!oldItem){
+          if(!x._uts) x._uts = now;
+          // If re-added with same key, clear old tombstone
+          if(nextDB._del[key][idStr] && x._uts > nextDB._del[key][idStr]){
+            delete nextDB._del[key][idStr];
+          }
+        } else {
+          // Stamp _uts if item actually changed
+          try {
+            const c1 = Object.assign({}, oldItem, { _uts: 0 });
+            const c2 = Object.assign({}, x, { _uts: 0 });
+            if(JSON.stringify(c1) !== JSON.stringify(c2)) x._uts = now;
+          } catch(e){}
+        }
+      });
+
+      // Only record deletions if prevDB actually had data (never record wipe from empty state)
+      if(prevDB && !isBlankDefaultDB(prevDB) && !(Number(nextDB.epoch) > Number(prevDB.epoch || 0))){
+        prevMap.forEach((_, idStr) => {
+          if(!nextIds.has(idStr)){
+            nextDB._del[key][idStr] = now;
+          }
+        });
+      }
+    });
+  }
+
+  // Initialize shadow from current localStorage on boot
+  try {
+    const bootRaw = localStorage.getItem(SA_K());
+    if(bootRaw){
+      const bootParsed = JSON.parse(bootRaw);
+      if(bootParsed && !isBlankDefaultDB(bootParsed)){
+        const sh = loadShadow();
+        const merged = sh ? window.saSmartMergeDB(bootParsed, sh) : bootParsed;
+        saveShadow(merged);
+        _lastLocalSnapshot = cloneObj(merged);
+      }
+    }
+  } catch(e){}
+
+  // 1) Wrap svNow() so every local save tracks intentional deletes, merges with shadow + cloud localStorage, and pushes cleanly
+  const _origSvNow54 = window.svNow;
+  window.svNow = svNow = function(){
+    if(typeof DB !== 'undefined' && DB){
+      const prev = _lastLocalSnapshot || loadShadow();
+      trackLocalChanges(prev, DB);
+
+      // Merge with any background cloud update sitting in localStorage before pushing
+      let storageDB = null;
+      try {
+        const raw = localStorage.getItem(SA_K());
+        if(raw) storageDB = JSON.parse(raw);
+      } catch(e){}
+      const shadowDB = loadShadow();
+
+      let merged = DB;
+      if(storageDB && !isBlankDefaultDB(storageDB)){
+        merged = window.saSmartMergeDB(merged, storageDB);
+      }
+      if(shadowDB && !isBlankDefaultDB(shadowDB)){
+        merged = window.saSmartMergeDB(merged, shadowDB);
+      }
+      DB = merged;
+      DB.e = DB.e || [];
+      saveShadow(DB);
+      _lastLocalSnapshot = cloneObj(DB);
+    }
+    if(typeof _origSvNow54 === 'function'){
+      _origSvNow54.apply(this, arguments);
+    }
+    // Trigger immediate cloud push if exposed by supabase-sync.js
+    try {
+      if(typeof window.saPush === 'function') window.saPush();
+      else if(typeof window.syncNow === 'function') window.syncNow();
+    } catch(e){}
+  };
+
+  // 2) Wrap Storage.prototype.setItem so ANY write to SA_KEY (local OR cloud pull) is smart-merged & anti-wipe protected
+  const _origSetItem54 = Storage.prototype.setItem;
+  Storage.prototype.setItem = function(k, v){
+    if(!_inSmartSet && k === SA_K() && typeof v === 'string'){
+      try {
+        const incoming = JSON.parse(v);
+        if(incoming && typeof incoming === 'object'){
+          const sh = loadShadow();
+          if(sh && !isBlankDefaultDB(sh)){
+            const merged = window.saSmartMergeDB(incoming, sh);
+            v = JSON.stringify(merged);
+            saveShadow(merged);
+            _lastLocalSnapshot = cloneObj(merged);
+            if(typeof DB !== 'undefined' && DB){
+              DB = merged;
+              DB.e = DB.e || [];
+            }
+          } else if(!isBlankDefaultDB(incoming)){
+            saveShadow(incoming);
+            _lastLocalSnapshot = cloneObj(incoming);
+          }
+        }
+      } catch(e){}
+    }
+    return _origSetItem54.call(this, k, v);
+  };
+
+  // 3) Dedicated '☁️ সিঙ্ক করুন' (Pull -> Smart Merge -> Push -> Refresh UI)
+  let _syncBusy = false;
+  window.saSmartSyncNow = async function(btnEl){
+    if(_syncBusy) return;
+    _syncBusy = true;
+    const origTxt = btnEl ? btnEl.textContent : '';
+    if(btnEl){
+      btnEl.disabled = true;
+      btnEl.textContent = '⏳ সিঙ্ক হচ্ছে...';
+    }
+    try {
+      // Snapshot current in-memory DB (tracking any pending local edits/deletes) WITHOUT blind push first
+      let localCopy = (typeof DB !== 'undefined' && DB) ? cloneObj(DB) : null;
+      if(localCopy){
+        trackLocalChanges(_lastLocalSnapshot || loadShadow(), localCopy);
+        saveAutoBk(localCopy);
+      }
+
+      // Step 1: Pull latest data from cloud FIRST (never overwrite cloud with stale local data!)
+      const pullFns = ['saPull', 'syncNow', 'saSync'];
+      for(const fn of pullFns){
+        if(typeof window[fn] === 'function'){
+          try { await Promise.resolve(window[fn]()); } catch(e){}
+        }
+      }
+
+      // Step 2: Read latest localStorage + shadow and Smart Merge with localCopy
+      let cloudCopy = null;
+      try {
+        const raw = localStorage.getItem(SA_K());
+        if(raw) cloudCopy = JSON.parse(raw);
+      } catch(e){}
+      const shadowCopy = loadShadow();
+
+      let merged = localCopy || cloudCopy || shadowCopy;
+      if(cloudCopy && merged) merged = window.saSmartMergeDB(merged, cloudCopy);
+      if(shadowCopy && merged) merged = window.saSmartMergeDB(merged, shadowCopy);
+
+      if(merged && typeof merged === 'object'){
+        DB = merged;
+        DB.e = DB.e || [];
+        saveShadow(DB);
+        _lastLocalSnapshot = cloneObj(DB);
+
+        // Step 3: Write merged superset to localStorage & push to cloud so other devices receive it immediately
+        try {
+          _inSmartSet = true;
+          _origSetItem54.call(localStorage, SA_K(), JSON.stringify(DB));
+        } catch(e){} finally { _inSmartSet = false; }
+
+        if(typeof window.saPush === 'function'){
+          try { await Promise.resolve(window.saPush()); } catch(e){}
+        } else if(typeof window.syncNow === 'function'){
+          try { await Promise.resolve(window.syncNow()); } catch(e){}
+        }
+
+        if(typeof ME !== 'undefined' && ME && typeof U === 'function'){
+          ME = U(ME.id) || ME;
+        }
+      }
+
+      // Step 4: Refresh active UI cleanly
+      const cOv = document.getElementById('sa-calling-ov');
+      if(cOv && cOv.querySelector('select') && typeof window.saCallingPick === 'function'){
+        try { window.saCallingPick(+cOv.querySelector('select').value, true); } catch(e){}
+      }
+      const jOv = document.getElementById('sa-judge-ov');
+      if(jOv && document.getElementById('sa-je')){
+        window._saLastJudgePanelSig = '';
+        if(typeof window.renderJudgePanel27 === 'function'){
+          try { window.renderJudgePanel27(false); } catch(e){}
+        }
+      }
+      const activeTag = (document.activeElement || {}).tagName;
+      if(!cOv && !jOv && !/^(INPUT|SELECT|TEXTAREA)$/.test(activeTag) && typeof draw === 'function'){
+        try { window.RFL = 1; draw(); } catch(e){}
+      }
+      try { window.dispatchEvent(new Event('sa-data-refreshed')); } catch(e){}
+    } finally {
+      _syncBusy = false;
+      const nowStr = new Date().toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' });
+      const b = (btnEl && document.body.contains(btnEl)) ? btnEl : document.getElementById('sa-sync-btn');
+      if(b){
+        b.disabled = false;
+        b.textContent = `✔ সিঙ্কড (${nowStr})`;
+        setTimeout(() => {
+          const b2 = document.getElementById('sa-sync-btn');
+          if(b2 && !b2.disabled) b2.textContent = '☁️ সিঙ্ক করুন';
+        }, 3500);
+      }
+    }
+  };
+
+  // Upgrade saGlobalRefresh & refreshData to use safe Pull->Merge->Push sync
+  window.saGlobalRefresh = function(btnEl){
+    return window.saSmartSyncNow(btnEl || document.getElementById('sa-sync-btn'));
+  };
+  window.refreshData = function(){
+    return window.saSmartSyncNow(document.querySelector('.rf') || document.getElementById('sa-sync-btn'));
+  };
+
+  // Auto-sync when internet reconnects after offline work
+  window.addEventListener('online', function(){
+    setTimeout(() => {
+      if(typeof window.saSmartSyncNow === 'function') window.saSmartSyncNow(document.getElementById('sa-sync-btn'));
+    }, 1000);
+  });
+
+  // Periodic silent merge check (every 5s) in case supabase-sync.js updated localStorage via native setItem
+  setInterval(function(){
+    if(document.hidden || _syncBusy) return;
+    try {
+      const raw = localStorage.getItem(SA_K());
+      if(!raw || typeof DB === 'undefined' || !DB) return;
+      const stored = JSON.parse(raw);
+      if(!stored || isBlankDefaultDB(stored)) return;
+      const merged = window.saSmartMergeDB(DB, stored);
+      const changed = ((merged.a||[]).length !== (DB.a||[]).length)
+        || ((merged.r||[]).length !== (DB.r||[]).length)
+        || (Object.keys(merged.att||{}).length !== Object.keys(DB.att||{}).length);
+      if(changed){
+        DB = merged;
+        DB.e = DB.e || [];
+        saveShadow(DB);
+        _lastLocalSnapshot = cloneObj(DB);
+        const activeTag = (document.activeElement || {}).tagName;
+        if(!document.getElementById('sa-qr-ov') && !/^(INPUT|SELECT|TEXTAREA)$/.test(activeTag) && typeof draw === 'function'){
+          if(!document.getElementById('sa-calling-ov') && !document.getElementById('sa-judge-ov')){
+            draw();
+          }
+        }
+      }
+    } catch(e){}
+  }, 5000);
 })();
 </script>
 </body></html>
