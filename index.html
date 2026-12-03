@@ -15429,4 +15429,226 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
   };
 })();
 </script>
+<!-- === কমন সার্টিফিকেট ডাউনলোড পোর্টাল (#cert) ও A4 ল্যান্ডস্কেপ PDF === -->
+<style>
+#sa-cert-portal{position:fixed;inset:0;z-index:250000;background:#0B1426;color:#fff;overflow-y:auto;padding:16px;display:none}
+#sa-cert-portal .cp-box{max-width:640px;margin:20px auto;background:rgba(16,31,56,.92);border:1.5px solid #00F0FF;border-radius:16px;padding:20px;box-shadow:0 0 24px rgba(0,240,255,.35)}
+#sa-cert-portal h2{margin:0 0 6px;color:#00F0FF;font-size:20px;text-align:center}
+#sa-cert-portal .cp-sub{text-align:center;color:#a8bdd8;font-size:13px;margin-bottom:14px}
+#sa-cert-portal label{display:block;font-size:13px;color:#cfe3ff;margin:8px 0 3px;font-weight:600}
+#sa-cert-portal input{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:#fff;font-size:15px}
+#sa-cert-portal .cp-card{background:rgba(255,255,255,.06);border:1px solid rgba(0,240,255,.35);border-radius:12px;padding:12px;margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+#sa-cert-portal .cp-badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700;margin-bottom:4px}
+.cp-b-ach{background:#f59e0b;color:#111}
+.cp-b-par{background:#0284c7;color:#fff}
+#sa-copy-cert-btn{position:fixed;right:12px;bottom:64px;z-index:9999;background:#0284c7;color:#fff;border:1.5px solid #7dd3fc;border-radius:99px;padding:8px 14px;font:700 13px inherit;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.45);display:none}
+</style>
+
+<div id="sa-cert-portal">
+  <div class="cp-box">
+    <h2>🏆 সার্টিফিকেট ডাউনলোড পোর্টাল</h2>
+    <div class="cp-sub" id="cp-org">বার্ষিক ক্রীড়া ও সাংস্কৃতিক প্রতিযোগিতা</div>
+
+    <label for="cp-name">প্রতিযোগীর পুরো নাম (ইংরেজি)</label>
+    <input id="cp-name" type="text" placeholder="যেমন: Rahul Sk (বড়/ছোট হাতের অক্ষর বা স্পেসে সমস্যা নেই)" autocomplete="off">
+
+    <label for="cp-dob">জন্ম তারিখ (DD/MM/YYYY)</label>
+    <input id="cp-dob" type="text" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY (যেমন: 15/03/2015)" autocomplete="off">
+
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+      <button type="button" class="b p" style="flex:1" onclick="window.saSearchPublicCert()">🔍 সার্টিফিকেট খুঁজুন</button>
+      <button type="button" class="b" onclick="window.saCloseCertPortal()">✕ বন্ধ করুন</button>
+    </div>
+
+    <div id="cp-res" style="margin-top:14px"></div>
+  </div>
+</div>
+
+<button type="button" id="sa-copy-cert-btn" onclick="window.saCopyCertLink()">🔗 সার্টিফিকেট লিংক কপি</button>
+
+<script>
+(function(){
+  const bn2en = s => String(s||'').replace(/[০-৯]/g, d => '0123456789'['০১২৩৪৫৬৭৮৯'.indexOf(d)]);
+  const normName = s => String(s||'').toLowerCase().replace(/\s+/g,'').trim();
+
+  // DD/MM/YYYY অটো-ফরম্যাট ও YYYY-MM-DD রূপান্তর
+  function parseDobToISO(raw){
+    const s = bn2en(raw).trim();
+    const m = s.match(/^(\d{1,2})[\/\-\.\s](\d{1,2})[\/\-\.\s](\d{4})$/);
+    if(m){
+      const dd = m[1].padStart(2,'0'), mm = m[2].padStart(2,'0'), yy = m[3];
+      return `${yy}-${mm}-${dd}`;
+    }
+    const d8 = s.replace(/\D/g,'');
+    if(d8.length === 8){
+      return `${d8.slice(4,8)}-${d8.slice(2,4)}-${d8.slice(0,2)}`;
+    }
+    if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    return '';
+  }
+
+  // টাইপ করার সময় অটো স্ল্যাশ (DD/MM/YYYY)
+  const dobEl = document.getElementById('cp-dob');
+  if(dobEl){
+    dobEl.addEventListener('input', function(){
+      let v = bn2en(this.value).replace(/\D/g,'').slice(0,8);
+      if(v.length > 4) v = v.slice(0,2)+'/'+v.slice(2,4)+'/'+v.slice(4);
+      else if(v.length > 2) v = v.slice(0,2)+'/'+v.slice(2);
+      this.value = v;
+    });
+  }
+
+  // কমন লিংক কপি বাটন দেখানো (লগইন থাকলে)
+  function syncCopyBtn(){
+    const btn = document.getElementById('sa-copy-cert-btn');
+    if(!btn) return;
+    btn.style.display = (typeof ME !== 'undefined' && ME && location.hash !== '#cert') ? 'block' : 'none';
+  }
+  setInterval(syncCopyBtn, 1200);
+
+  window.saCopyCertLink = function(){
+    const url = location.origin + location.pathname + '#cert';
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(url).then(()=>info('কমন সার্টিফিকেট লিংক কপি হয়েছে:<br><b>'+esc(url)+'</b>'));
+    } else {
+      prompt('লিংকটি কপি করুন:', url);
+    }
+  };
+
+  window.saOpenCertPortal = function(){
+    const p = document.getElementById('sa-cert-portal');
+    if(!p) return;
+    const org = document.getElementById('cp-org');
+    if(org && typeof DB !== 'undefined' && DB && DB.cfg) org.textContent = DB.cfg.h || 'সার্টিফিকেট ডাউনলোড';
+    p.style.display = 'block';
+  };
+
+  window.saCloseCertPortal = function(){
+    const p = document.getElementById('sa-cert-portal');
+    if(p) p.style.display = 'none';
+    if(location.hash === '#cert') history.replaceState(null,'',location.pathname);
+  };
+
+  function checkHash(){
+    if(location.hash === '#cert') window.saOpenCertPortal();
+  }
+  window.addEventListener('hashchange', checkHash);
+  window.addEventListener('load', () => setTimeout(checkHash, 400));
+
+  // প্রতিযোগী খোঁজা
+  window.saSearchPublicCert = function(){
+    const res = document.getElementById('cp-res');
+    const nameRaw = (document.getElementById('cp-name').value || '').trim();
+    const dobRaw = (document.getElementById('cp-dob').value || '').trim();
+    const qName = normName(nameRaw);
+    const qDob = parseDobToISO(dobRaw);
+
+    if(!qName || !qDob){
+      res.innerHTML = '<div style="color:#fde68a;font-weight:700">⚠️ অনুগ্রহ করে পুরো নাম এবং সঠিক জন্ম তারিখ (DD/MM/YYYY) দিন।</div>';
+      return;
+    }
+    if(typeof DB === 'undefined' || !DB || !DB.a){
+      res.innerHTML = '<div style="color:#fca5a5">ডেটা লোড হচ্ছে, কয়েক সেকেন্ড পর আবার চেষ্টা করুন।</div>';
+      return;
+    }
+
+    const matches = DB.a.filter(a => normName(a.name) === qName && String(a.dob||'').trim() === qDob);
+    if(!matches.length){
+      res.innerHTML = '<div style="color:#fca5a5;font-weight:700">❌ এই নাম ও জন্ম তারিখে কোনো প্রতিযোগী পাওয়া যায়নি। বানান ও তারিখ মিলিয়ে দেখুন।</div>';
+      return;
+    }
+
+    let html = '';
+    matches.forEach(a => {
+      const sch = (typeof U === 'function' && U(a.school)) ? U(a.school).name : '';
+      const grp = (typeof CN !== 'undefined' ? CN[a.cat]||'' : '') + (a.sec && typeof SN !== 'undefined' ? ' ('+SN[a.sec]+' বিভাগ)' : '');
+      html += `<div style="margin-bottom:12px;padding:10px;border-radius:12px;background:rgba(0,240,255,.06);border:1px solid rgba(0,240,255,.25)">
+        <div style="font-weight:700;font-size:16px">${esc(a.name)} ${a.bn ? '('+esc(a.bn)+')' : ''}</div>
+        <div class="mu">${esc(sch)} • ${esc(grp)} ${a.chest ? '• চেস্ট: '+esc(a.chest) : ''}</div>`;
+
+      // ১. অ্যাচিভমেন্ট সার্টিফিকেট (১ম, ২য়, ৩য়)
+      const wins = [];
+      (DB.r || []).forEach(r => {
+        (r.win || []).forEach(w => {
+          if(w.pos <= 3 && (String(w.pid) === String(a.id) || (a.chest && String(w.chest).toUpperCase() === String(a.chest).toUpperCase() && normName(w.name) === normName(a.name)))){
+            wins.push({pos: w.pos, ev: r.ev, cat: r.cat, sec: r.sec, gpn: r.gpn});
+          }
+        });
+      });
+
+      wins.forEach((w, idx) => {
+        const pTxt = w.pos===1?'1st Position (প্রথম)':w.pos===2?'2nd Position (দ্বিতীয়)':'3rd Position (তৃতীয়)';
+        html += `<div class="cp-card">
+          <div><span class="cp-badge cp-b-ach">🏅 অ্যাচিভমেন্ট সার্টিফিকেট</span><br><b>${esc(w.ev)}</b> — ${pTxt}</div>
+          <button type="button" class="b s p" onclick='window.saPrintPublicA4(${JSON.stringify({type:"ach",name:a.name,school:sch,ev:w.ev,pos:w.pos,cat:w.cat,sec:w.sec,gpn:w.gpn})})'>📥 A4 PDF ডাউনলোড</button>
+        </div>`;
+      });
+
+      // ২. পার্টিসিপেশন সার্টিফিকেট
+      html += `<div class="cp-card">
+        <div><span class="cp-badge cp-b-par">🎖️ পার্টিসিপেশন সার্টিফিকেট</span><br>ইভেন্ট: ${esc((a.ev||[]).join(', '))}</div>
+        <button type="button" class="b s" onclick='window.saPrintPublicA4(${JSON.stringify({type:"par",name:a.name,school:sch,ev:(a.ev||[]).join(", "),cat:a.cat,sec:a.sec})})'>📥 A4 PDF ডাউনলোড</button>
+      </div></div>`;
+    });
+
+    res.innerHTML = html;
+  };
+
+  // ফুল A4 ল্যান্ডস্কেপ (297mm x 210mm) প্রিন্ট / PDF ডাউনলোড
+  window.saPrintPublicA4 = function(d){
+    const title = d.type === 'ach' ? 'CERTIFICATE OF ACHIEVEMENT' : 'CERTIFICATE OF PARTICIPATION';
+    const posEn = d.pos===1?'1st':d.pos===2?'2nd':d.pos===3?'3rd':'';
+    const orgH = (typeof DB!=='undefined' && DB && DB.cfg && DB.cfg.h) ? DB.cfg.h : 'Annual Sports & Cultural Meet';
+    const orgS = (typeof DB!=='undefined' && DB && DB.cfg && DB.cfg.s) ? DB.cfg.s : '';
+    const orgD = (typeof DB!=='undefined' && DB && DB.cfg && DB.cfg.d) ? DB.cfg.d : '';
+    const bodyLine = d.type === 'ach'
+      ? `for securing <b>${posEn} Position</b> in <b>${esc(d.ev)}</b>`
+      : `for active participation in <b>${esc(d.ev)}</b>`;
+
+    const certDoc = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(d.name)} - Certificate</title>
+    <style>
+      @page{size:A4 landscape;margin:0}
+      *{box-sizing:border-box}
+      html,body{margin:0;padding:0;width:297mm;height:210mm;background:#fff;font-family:"Georgia","Times New Roman",serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      .page{width:297mm;height:210mm;padding:12mm;display:flex;align-items:center;justify-content:center;background:#fdfbf7}
+      .frame{width:100%;height:100%;border:4mm double #b48a2c;outline:1.2mm solid #1e3a8a;outline-offset:-7mm;padding:14mm 18mm;display:flex;flex-direction:column;justify-content:space-between;text-align:center;background:#fff}
+      .org{font-size:22pt;font-weight:700;color:#1e3a8a;letter-spacing:.5px}
+      .sub{font-size:12pt;color:#475569;margin-top:2mm}
+      .ttl{font-size:30pt;font-weight:700;color:#9a6b16;letter-spacing:2px;margin:4mm 0 2mm}
+      .ld{font-size:17pt;font-style:italic;color:#334155;margin:2mm 0}
+      .nm{font-size:32pt;font-weight:700;color:#0f172a;border-bottom:1.5pt solid #b48a2c;display:inline-block;padding:0 14mm 2mm;margin:2mm auto}
+      .tx{font-size:15pt;line-height:1.6;color:#1e293b;margin:3mm 0}
+      .ft{display:flex;justify-content:space-between;align-items:flex-end;margin-top:8mm;padding:0 10mm;font-size:12pt;color:#334155}
+      .sig{width:65mm;border-top:1pt solid #334155;padding-top:2mm;font-weight:700}
+    </style></head><body>
+    <div class="page"><div class="frame">
+      <div>
+        <div class="org">${esc(orgH)}</div>
+        <div class="sub">${esc(orgS)} ${orgD ? '• '+esc(orgD) : ''}</div>
+      </div>
+      <div>
+        <div class="ttl">${title}</div>
+        <div class="ld">This is proudly presented to</div>
+        <div class="nm">${esc(d.name)}</div>
+        <div class="tx">of <b>${esc(d.school)}</b><br>${bodyLine}.</div>
+      </div>
+      <div class="ft">
+        <div class="sig">Secretary</div>
+        <div class="sig">President</div>
+      </div>
+    </div></div>
+    <script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script>
+    </body></html>`;
+
+    const blob = new Blob([certDoc], {type:'text/html;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const w = window.open(url, '_blank');
+    if(!w){
+      const a = document.createElement('a');
+      a.href = url; a.download = `${d.name}-A4-Certificate.html`;
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+  };
+})();
+</script>
 </body></html>
