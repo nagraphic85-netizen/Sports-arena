@@ -15429,6 +15429,7 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
   };
 })();
 </script>
+
 <!-- === কমন সার্টিফিকেট ডাউনলোড পোর্টাল (#cert) ও A4 ল্যান্ডস্কেপ PDF === -->
 <style>
 #sa-cert-portal{position:fixed;inset:0;z-index:250000;background:#0B1426;color:#fff;overflow-y:auto;padding:16px;display:none}
@@ -15470,8 +15471,8 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
 (function(){
   const bn2en = s => String(s||'').replace(/[০-৯]/g, d => '0123456789'['০১২৩৪৫৬৭৮৯'.indexOf(d)]);
   const normName = s => String(s||'').toLowerCase().replace(/\s+/g,'').trim();
+  const TEN_PUB = {'প্রধান':'Pradhan','পঞ্চায়েত সমিতির সভাপতি':'Sabhapati, Panchayat Samity','বিডিও':'BDO','এসআই অফ স্কুলস':'Sub-Inspector of Schools','অবর বিদ্যালয় পরিদর্শক (S.I.S.)':'Sub-Inspector of Schools','মহকুমা শাসক':'SDO','মহকুমা পরিদর্শক':'Sub-Divisional Inspector of Schools','সভাপতি':'President','সম্পাদক':'Secretary','ক্রীড়া সম্পাদক':'Sports Secretary','আহ্বায়ক':'Convener','প্রধান শিক্ষক':'Head Teacher'};
 
-  // DD/MM/YYYY অটো-ফরম্যাট ও YYYY-MM-DD রূপান্তর
   function parseDobToISO(raw){
     const s = bn2en(raw).trim();
     const m = s.match(/^(\d{1,2})[\/\-\.\s](\d{1,2})[\/\-\.\s](\d{4})$/);
@@ -15487,7 +15488,6 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
     return '';
   }
 
-  // টাইপ করার সময় অটো স্ল্যাশ (DD/MM/YYYY)
   const dobEl = document.getElementById('cp-dob');
   if(dobEl){
     dobEl.addEventListener('input', function(){
@@ -15498,7 +15498,6 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
     });
   }
 
-  // কমন লিংক কপি বাটন দেখানো (লগইন থাকলে)
   function syncCopyBtn(){
     const btn = document.getElementById('sa-copy-cert-btn');
     if(!btn) return;
@@ -15535,7 +15534,24 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
   window.addEventListener('hashchange', checkHash);
   window.addEventListener('load', () => setTimeout(checkHash, 400));
 
-  // প্রতিযোগী খোঁজা
+  function findBestSg(schoolId){
+    if(typeof DB === 'undefined' || !DB || !DB.sg) return null;
+    if(typeof U === 'function' && schoolId){
+      let u = U(schoolId);
+      while(u){
+        const g = DB.sg[u.id];
+        if(g && ((g.i && Object.values(g.i).some(Boolean)) || (g.t && Object.values(g.t).some(Boolean)))) return g;
+        u = u.parent ? U(u.parent) : null;
+      }
+    }
+    const keys = Object.keys(DB.sg);
+    for(const k of keys){
+      const g = DB.sg[k];
+      if(g && ((g.i && Object.values(g.i).some(Boolean)) || (g.t && Object.values(g.t).some(Boolean)))) return g;
+    }
+    return null;
+  }
+
   window.saSearchPublicCert = function(){
     const res = document.getElementById('cp-res');
     const nameRaw = (document.getElementById('cp-name').value || '').trim();
@@ -15566,7 +15582,6 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
         <div style="font-weight:700;font-size:16px">${esc(a.name)} ${a.bn ? '('+esc(a.bn)+')' : ''}</div>
         <div class="mu">${esc(sch)} • ${esc(grp)} ${a.chest ? '• চেস্ট: '+esc(a.chest) : ''}</div>`;
 
-      // ১. অ্যাচিভমেন্ট সার্টিফিকেট (১ম, ২য়, ৩য়)
       const wins = [];
       (DB.r || []).forEach(r => {
         (r.win || []).forEach(w => {
@@ -15576,69 +15591,157 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
         });
       });
 
-      wins.forEach((w, idx) => {
+      wins.forEach(w => {
         const pTxt = w.pos===1?'1st Position (প্রথম)':w.pos===2?'2nd Position (দ্বিতীয়)':'3rd Position (তৃতীয়)';
         html += `<div class="cp-card">
           <div><span class="cp-badge cp-b-ach">🏅 অ্যাচিভমেন্ট সার্টিফিকেট</span><br><b>${esc(w.ev)}</b> — ${pTxt}</div>
-          <button type="button" class="b s p" onclick='window.saPrintPublicA4(${JSON.stringify({type:"ach",name:a.name,school:sch,ev:w.ev,pos:w.pos,cat:w.cat,sec:w.sec,gpn:w.gpn})})'>📥 A4 PDF ডাউনলোড</button>
+          <button type="button" class="b s p" onclick='window.saPrintPublicA4(${JSON.stringify({type:"ach",name:a.name,school:sch,schoolId:a.school,ev:w.ev,pos:w.pos,cat:w.cat,sec:w.sec,gpn:w.gpn})})'>📥 A4 PDF ডাউনলোড</button>
         </div>`;
       });
 
-      // ২. পার্টিসিপেশন সার্টিফিকেট
       html += `<div class="cp-card">
         <div><span class="cp-badge cp-b-par">🎖️ পার্টিসিপেশন সার্টিফিকেট</span><br>ইভেন্ট: ${esc((a.ev||[]).join(', '))}</div>
-        <button type="button" class="b s" onclick='window.saPrintPublicA4(${JSON.stringify({type:"par",name:a.name,school:sch,ev:(a.ev||[]).join(", "),cat:a.cat,sec:a.sec})})'>📥 A4 PDF ডাউনলোড</button>
+        <button type="button" class="b s" onclick='window.saPrintPublicA4(${JSON.stringify({type:"par",name:a.name,school:sch,schoolId:a.school,ev:(a.ev||[]).join(", "),cat:a.cat,sec:a.sec})})'>📥 A4 PDF ডাউনলোড</button>
       </div></div>`;
     });
 
     res.innerHTML = html;
   };
 
-  // ফুল A4 ল্যান্ডস্কেপ (297mm x 210mm) প্রিন্ট / PDF ডাউনলোড
   window.saPrintPublicA4 = function(d){
-    const title = d.type === 'ach' ? 'CERTIFICATE OF ACHIEVEMENT' : 'CERTIFICATE OF PARTICIPATION';
-    const posEn = d.pos===1?'1st':d.pos===2?'2nd':d.pos===3?'3rd':'';
-    const orgH = (typeof DB!=='undefined' && DB && DB.cfg && DB.cfg.h) ? DB.cfg.h : 'Annual Sports & Cultural Meet';
+    const isAch = d.type === 'ach';
+    const title = isAch ? 'CERTIFICATE OF ACHIEVEMENT' : 'CERTIFICATE OF PARTICIPATION';
+    const posEn = d.pos===1?'FIRST POSITION':d.pos===2?'SECOND POSITION':d.pos===3?'THIRD POSITION':'PARTICIPATION';
+    const badgeNum = isAch ? (d.pos===1?'1<sup>st</sup>':d.pos===2?'2<sup>nd</sup>':d.pos===3?'3<sup>rd</sup>':'★') : '★';
+    const badgeSub = isAch ? 'PLACE' : 'HONOUR';
+    const orgH = (typeof DB!=='undefined' && DB && DB.cfg && DB.cfg.h) ? DB.cfg.h : 'ANNUAL SPORTS MEET';
     const orgS = (typeof DB!=='undefined' && DB && DB.cfg && DB.cfg.s) ? DB.cfg.s : '';
     const orgD = (typeof DB!=='undefined' && DB && DB.cfg && DB.cfg.d) ? DB.cfg.d : '';
-    const bodyLine = d.type === 'ach'
-      ? `for securing <b>${posEn} Position</b> in <b>${esc(d.ev)}</b>`
-      : `for active participation in <b>${esc(d.ev)}</b>`;
+    const catEn = d.cat==='boys'?'Boys':d.cat==='girls'?'Girls':d.cat==='cult'?'Cultural':'Teachers';
+    const evFull = d.ev + (d.cat ? ` (${catEn}${d.sec?' '+d.sec:''})` : '');
 
+    const ribGrad = isAch
+      ? 'linear-gradient(135deg,#4c1d95 0%,#2e1065 55%,#581c87 100%)'
+      : 'linear-gradient(135deg,#0f766e 0%,#0f172a 55%,#1e3a8a 100%)';
+    const pillGrad = isAch
+      ? 'linear-gradient(135deg,#581c87 0%,#3b0764 100%)'
+      : 'linear-gradient(135deg,#0f766e 0%,#115e59 100%)';
+
+    let bgUrl = '';
+    try {
+      const m = document.documentElement.innerHTML.match(/const PREM_BG\s*=\s*\[\s*"([^"]+)"/);
+      if(m) bgUrl = m[1];
+    } catch(e){}
+
+    const qrTxt = [posEn+' [VERIFIED]', d.name, evFull, d.school].filter(Boolean).join('\n');
+    const qrUrl = (typeof window.saQR === 'function') ? window.saQR(qrTxt, 340, 46) : '';
+
+    const s = findBestSg(d.schoolId);
+    let sigHtml = '<div class="sig"><span>Secretary</span></div><div class="sig"><span>Pradhan</span></div>';
+    if(s){
+      const S = [0,1,2].filter(i => (s.i||{})[i] || (s.t||{})[i] || (s.p||{})[i] || (s.t2||{})[i] || (s.p2||{})[i]);
+      if(S.length){
+        sigHtml = S.map(i => {
+          const t1 = TEN_PUB[(s.t||{})[i]] || (s.t||{})[i] || '', p1 = (s.p||{})[i] || '';
+          const t2 = TEN_PUB[(s.t2||{})[i]] || (s.t2||{})[i] || '', p2 = (s.p2||{})[i] || '';
+          const has2 = !!(t2 || p2);
+          const l1 = has2 ? ([t1,p1].filter(Boolean).join(', ') || 'Signature') : (t1 || p1 || 'Signature');
+          const l2 = has2 ? ('& ' + [t2,p2].filter(Boolean).join(', ')) : ((t1 && p1) ? p1 : '');
+          return `<div class="sig">${(s.i||{})[i] ? `<img src="${s.i[i]}">` : '<div class="spad"></div>'}<span>${esc(l1)}</span>${l2 ? `<small>${esc(l2)}</small>` : ''}</div>`;
+        }).join('');
+      }
+    }
+
+    const prScr = '<' + 'script>window.onload=function(){setTimeout(function(){window.print()},350)}<' + '/script>';
     const certDoc = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(d.name)} - Certificate</title>
     <style>
       @page{size:A4 landscape;margin:0}
       *{box-sizing:border-box}
       html,body{margin:0;padding:0;width:297mm;height:210mm;background:#fff;font-family:"Georgia","Times New Roman",serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-      .page{width:297mm;height:210mm;padding:12mm;display:flex;align-items:center;justify-content:center;background:#fdfbf7}
-      .frame{width:100%;height:100%;border:4mm double #b48a2c;outline:1.2mm solid #1e3a8a;outline-offset:-7mm;padding:14mm 18mm;display:flex;flex-direction:column;justify-content:space-between;text-align:center;background:#fff}
-      .org{font-size:22pt;font-weight:700;color:#1e3a8a;letter-spacing:.5px}
-      .sub{font-size:12pt;color:#475569;margin-top:2mm}
-      .ttl{font-size:30pt;font-weight:700;color:#9a6b16;letter-spacing:2px;margin:4mm 0 2mm}
-      .ld{font-size:17pt;font-style:italic;color:#334155;margin:2mm 0}
-      .nm{font-size:32pt;font-weight:700;color:#0f172a;border-bottom:1.5pt solid #b48a2c;display:inline-block;padding:0 14mm 2mm;margin:2mm auto}
-      .tx{font-size:15pt;line-height:1.6;color:#1e293b;margin:3mm 0}
-      .ft{display:flex;justify-content:space-between;align-items:flex-end;margin-top:8mm;padding:0 10mm;font-size:12pt;color:#334155}
-      .sig{width:65mm;border-top:1pt solid #334155;padding-top:2mm;font-weight:700}
+      .page{position:relative;width:297mm;height:210mm;padding:11mm;background:linear-gradient(135deg,#0f172a 0%,#1e293b 50%,#0f172a 100%);overflow:hidden}
+      .gold-outer{width:100%;height:100%;padding:2.2mm;border:1.5pt solid #eab308;border-radius:4px;background:rgba(255,253,247,.97);position:relative}
+      .inner-sheet{position:relative;width:100%;height:100%;padding:8mm 14mm 7mm;border:1pt solid #ca8a04;display:flex;flex-direction:column;justify-content:space-between;text-align:center;background:${bgUrl ? `url("${bgUrl}") center/100% 100% no-repeat` : 'radial-gradient(circle at center,#ffffff 45%,#fef9e7 100%)'};overflow:hidden}
+      .cn{position:absolute;width:12mm;height:12mm;border-color:#ca8a04;pointer-events:none}
+      .cn.tl{top:2mm;left:2mm;border-top:2.5pt solid;border-left:2.5pt solid}
+      .cn.tr{top:2mm;right:2mm;border-top:2.5pt solid;border-right:2.5pt solid}
+      .cn.bl{bottom:2mm;left:2mm;border-bottom:2.5pt solid;border-left:2.5pt solid}
+      .cn.br{bottom:2mm;right:2mm;border-bottom:2.5pt solid;border-right:2.5pt solid}
+      .org{font-family:"Arial Black",Arial,sans-serif;font-size:19.5pt;font-weight:900;color:#1e1b4b;letter-spacing:.5px;text-transform:uppercase;line-height:1.15}
+      .sub{font-family:Arial,sans-serif;font-size:10pt;font-weight:700;color:#475569;letter-spacing:.7px;margin-top:1mm;text-transform:uppercase}
+      .ribbon{position:relative;display:inline-block;margin:2.5mm auto 1mm;padding:2.2mm 16mm;background:${ribGrad};color:#fef08a;font-size:19pt;font-weight:700;letter-spacing:1.6px;border-top:1.5pt solid #eab308;border-bottom:1.5pt solid #eab308;border-radius:3px;box-shadow:0 3mm 7mm rgba(15,23,42,.22)}
+      .mid{display:flex;align-items:center;justify-content:space-between;gap:4mm}
+      .side-l,.side-r{width:34mm;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+      .center{flex:1;padding:0 2mm}
+      .ld{font-family:Georgia,serif;font-style:italic;font-size:16pt;color:#334155;margin:0}
+      .nm{font-size:29pt;font-weight:700;color:#0f172a;letter-spacing:.8px;border-bottom:1.2pt solid #ca8a04;display:inline-block;padding:0 9mm 1mm;margin:1mm auto;text-transform:uppercase}
+      .sch{font-family:Arial,sans-serif;font-size:12.5pt;color:#0f172a;margin:1mm 0}
+      .pos-row{font-family:Arial,sans-serif;font-size:13pt;color:#0f172a;margin:1.5mm 0}
+      .pill{display:inline-block;background:${pillGrad};color:#fef08a;border:1.2pt solid #eab308;border-radius:5px;padding:.8mm 4.5mm;font-weight:700;letter-spacing:.7px;margin:0 1.2mm}
+      .desc{font-family:Arial,sans-serif;font-size:10pt;color:#334155;line-height:1.4;margin:1mm auto 0;max-width:165mm}
+      .ven{font-family:Arial,sans-serif;font-size:10.5pt;font-weight:700;color:#1e3a8a;margin-top:1mm}
+      .ft{display:flex;justify-content:space-between;align-items:flex-end;padding:0 4mm;gap:5mm}
+      .sig{flex:1;max-width:72mm;text-align:center;font-family:Arial,sans-serif;font-size:10pt;color:#0f172a}
+      .sig img{height:11.5mm;max-width:40mm;object-fit:contain;display:block;margin:0 auto 1mm;mix-blend-mode:multiply}
+      .spad{height:11.5mm}
+      .sig span{display:block;border-top:1pt solid #1e293b;padding-top:1mm;font-weight:700}
+      .sig small{display:block;font-size:8.2pt;color:#475569;margin-top:.5mm}
+      .qr-box{text-align:center;flex-shrink:0}
+      .qr-box img{width:20mm;height:20mm;padding:1mm;background:#fff;border:1pt solid #0f172a;border-radius:3px;display:block;margin:0 auto}
+      .qr-box div{font-family:Arial,sans-serif;font-size:7.5pt;color:#334155;margin-top:.6mm}
+      .seal{width:25mm;height:25mm;border-radius:50%;background:radial-gradient(circle,#fef08a 0%,#eab308 65%,#92400e 100%);border:2pt dashed #fef9c3;box-shadow:0 2mm 5mm rgba(0,0,0,.22);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#422006;font-family:Arial,sans-serif;font-weight:900;line-height:1.05}
     </style></head><body>
-    <div class="page"><div class="frame">
-      <div>
-        <div class="org">${esc(orgH)}</div>
-        <div class="sub">${esc(orgS)} ${orgD ? '• '+esc(orgD) : ''}</div>
+    <div class="page">
+      <div class="gold-outer">
+        <div class="inner-sheet">
+          <div class="cn tl"></div><div class="cn tr"></div><div class="cn bl"></div><div class="cn br"></div>
+
+          <div>
+            <div class="org">${esc(orgH)}</div>
+            ${orgS ? `<div class="sub">ORGANISED BY: ${esc(orgS)}</div>` : ''}
+            <div class="ribbon">${title}</div>
+          </div>
+
+          <div class="mid">
+            <div class="side-l">
+              <svg width="112" height="88" viewBox="0 0 120 95">
+                <polygon points="18,4 30,4 36,34 26,34" fill="#b91c1c"/>
+                <polygon points="44,4 32,4 26,34 36,34" fill="#1e3a8a"/>
+                <circle cx="31" cy="52" r="18" fill="#f59e0b" stroke="#b45309" stroke-width="2.5"/>
+                <circle cx="31" cy="52" r="13" fill="#fbbf24" stroke="#fef08a" stroke-width="1"/>
+                <text x="31" y="58" text-anchor="middle" font-size="16" font-weight="bold" fill="#fff" font-family="Arial">${isAch ? (d.pos||1) : '★'}</text>
+                <path d="M68,22 H102 L97,52 C95,62 75,62 73,52 Z" fill="#f59e0b"/>
+                <path d="M68,26 C57,26 57,44 70,45 M102,26 C113,26 113,44 100,45" fill="none" stroke="#d97706" stroke-width="3.5"/>
+                <rect x="81" y="59" width="8" height="14" fill="#d97706"/>
+                <rect x="71" y="73" width="28" height="7" rx="2" fill="#92400e"/>
+                <polygon points="85,30 88,37 95,37 89,42 91,49 85,45 79,49 81,42 75,37 82,37" fill="#fff"/>
+              </svg>
+            </div>
+
+            <div class="center">
+              <div class="ld">This is proudly presented to</div>
+              <div class="nm">${esc(d.name)}</div>
+              <div class="sch">of <b>${esc(d.school)}</b></div>
+              <div class="pos-row">${isAch ? `for securing <span class="pill">${posEn}</span> in <b>${esc(evFull)}</b>` : `for <span class="pill">${posEn}</span> in <b>${esc(evFull)}</b>`}</div>
+              <div class="desc">In recognition of commendable effort, discipline and sportsmanship${orgS ? ' at '+esc(orgS) : ''}.</div>
+              ${orgD ? `<div class="ven">Date: ${esc(orgD)}</div>` : ''}
+            </div>
+
+            <div class="side-r">
+              <div class="seal">
+                <span style="font-size:14pt">${badgeNum}</span>
+                <span style="font-size:7.5pt;letter-spacing:.5px">${badgeSub}</span>
+                <span style="font-size:4.5pt;font-weight:700;margin-top:1px">SEAL OF EXCELLENCE</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="ft">
+            ${sigHtml}
+            ${qrUrl ? `<div class="qr-box"><img src="${qrUrl}"><div>Scan to verify</div></div>` : ''}
+          </div>
+        </div>
       </div>
-      <div>
-        <div class="ttl">${title}</div>
-        <div class="ld">This is proudly presented to</div>
-        <div class="nm">${esc(d.name)}</div>
-        <div class="tx">of <b>${esc(d.school)}</b><br>${bodyLine}.</div>
-      </div>
-      <div class="ft">
-        <div class="sig">Secretary</div>
-        <div class="sig">President</div>
-      </div>
-    </div></div>
-    <script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script>
-    </body></html>`;
+    </div>${prScr}</body></html>`;
 
     const blob = new Blob([certDoc], {type:'text/html;charset=utf-8'});
     const url = URL.createObjectURL(blob);
@@ -15650,5 +15753,6 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
     }
   };
 })();
+</script>
 </script>
 </body></html>
