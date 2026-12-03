@@ -15438,6 +15438,7 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
 #sa-cert-portal .cp-sub{text-align:center;color:#a8bdd8;font-size:13px;margin-bottom:14px}
 #sa-cert-portal label{display:block;font-size:13px;color:#cfe3ff;margin:8px 0 3px;font-weight:600}
 #sa-cert-portal input{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:#fff;font-size:15px}
+#sa-cert-portal input[type="date"]{color-scheme:dark}
 #sa-cert-portal .cp-card{background:rgba(255,255,255,.06);border:1px solid rgba(0,240,255,.35);border-radius:12px;padding:12px;margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 #sa-cert-portal .cp-badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700;margin-bottom:4px}
 .cp-b-ach{background:#f59e0b;color:#111}
@@ -15453,8 +15454,8 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
     <label for="cp-name">প্রতিযোগীর পুরো নাম (ইংরেজি)</label>
     <input id="cp-name" type="text" placeholder="যেমন: Rahul Sk (বড়/ছোট হাতের অক্ষর বা স্পেসে সমস্যা নেই)" autocomplete="off">
 
-    <label for="cp-dob">জন্ম তারিখ (DD/MM/YYYY)</label>
-    <input id="cp-dob" type="text" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY (যেমন: 15/03/2015)" autocomplete="off">
+    <label for="cp-dob">জন্ম তারিখ (ক্যালেন্ডার থেকে বাছুন)</label>
+    <input id="cp-dob" type="date" autocomplete="off">
 
     <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
       <button type="button" class="b p" style="flex:1" onclick="window.saSearchPublicCert()">🔍 সার্টিফিকেট খুঁজুন</button>
@@ -15475,6 +15476,7 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
 
   function parseDobToISO(raw){
     const s = bn2en(raw).trim();
+    if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
     const m = s.match(/^(\d{1,2})[\/\-\.\s](\d{1,2})[\/\-\.\s](\d{4})$/);
     if(m){
       const dd = m[1].padStart(2,'0'), mm = m[2].padStart(2,'0'), yy = m[3];
@@ -15484,18 +15486,7 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
     if(d8.length === 8){
       return `${d8.slice(4,8)}-${d8.slice(2,4)}-${d8.slice(0,2)}`;
     }
-    if(/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
     return '';
-  }
-
-  const dobEl = document.getElementById('cp-dob');
-  if(dobEl){
-    dobEl.addEventListener('input', function(){
-      let v = bn2en(this.value).replace(/\D/g,'').slice(0,8);
-      if(v.length > 4) v = v.slice(0,2)+'/'+v.slice(2,4)+'/'+v.slice(4);
-      else if(v.length > 2) v = v.slice(0,2)+'/'+v.slice(2);
-      this.value = v;
-    });
   }
 
   function syncCopyBtn(){
@@ -15534,20 +15525,16 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
   window.addEventListener('hashchange', checkHash);
   window.addEventListener('load', () => setTimeout(checkHash, 400));
 
-  function findBestSg(schoolId){
+  // শুধুমাত্র সেট করা পদাধিকারীদের তথ্যই ফিরিয়ে দেবে; কোনো ডিফল্ট বা ফলব্যাক দেবে না
+  function findConfiguredSg(schoolId){
     if(typeof DB === 'undefined' || !DB || !DB.sg) return null;
     if(typeof U === 'function' && schoolId){
       let u = U(schoolId);
       while(u){
         const g = DB.sg[u.id];
-        if(g && ((g.i && Object.values(g.i).some(Boolean)) || (g.t && Object.values(g.t).some(Boolean)))) return g;
+        if(g && ((g.i && Object.values(g.i).some(Boolean)) || (g.t && Object.values(g.t).some(Boolean)) || (g.p && Object.values(g.p).some(Boolean)) || (g.t2 && Object.values(g.t2).some(Boolean)) || (g.p2 && Object.values(g.p2).some(Boolean)))) return g;
         u = u.parent ? U(u.parent) : null;
       }
-    }
-    const keys = Object.keys(DB.sg);
-    for(const k of keys){
-      const g = DB.sg[k];
-      if(g && ((g.i && Object.values(g.i).some(Boolean)) || (g.t && Object.values(g.t).some(Boolean)))) return g;
     }
     return null;
   }
@@ -15560,7 +15547,7 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
     const qDob = parseDobToISO(dobRaw);
 
     if(!qName || !qDob){
-      res.innerHTML = '<div style="color:#fde68a;font-weight:700">⚠️ অনুগ্রহ করে পুরো নাম এবং সঠিক জন্ম তারিখ (DD/MM/YYYY) দিন।</div>';
+      res.innerHTML = '<div style="color:#fde68a;font-weight:700">⚠️ অনুগ্রহ করে পুরো নাম এবং ক্যালেন্ডার থেকে জন্ম তারিখ দিন।</div>';
       return;
     }
     if(typeof DB === 'undefined' || !DB || !DB.a){
@@ -15614,7 +15601,6 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
     const ordN = isAch ? (d.pos===1?'1':d.pos===2?'2':d.pos===3?'3':'★') : '★';
     const ordS = isAch ? (d.pos===1?'st':d.pos===2?'nd':d.pos===3?'rd':'') : '';
 
-    // অ্যাপের সেটিংস থেকে মূল হেডিং, সাব-হেডিং, ভেন্যু ও তারিখ নেওয়া
     const cfg = (typeof DB!=='undefined' && DB && DB.cfg) ? DB.cfg : {};
     let cx = {}, vn = '', dtStr = cfg.d || '';
     if(typeof DB!=='undefined' && DB){
@@ -15645,31 +15631,29 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
     const catEn = d.cat==='boys'?'Boys':d.cat==='girls'?'Girls':d.cat==='cult'?'Cultural':'Teachers';
     const catFull = catEn + (d.sec ? ' ' + d.sec : '');
 
-    // অ্যাপের মূল ১ নম্বর প্রিমিয়াম ব্যাকগ্রাউন্ড (PREM_BG[0]) নেওয়া
     let bgUrl = '';
     try {
       const m = document.documentElement.innerHTML.match(/const PREM_BG\s*=\s*\[\s*"([^"]+)"/);
       if(m) bgUrl = m[1];
     } catch(e){}
 
-    // মাঝখানে বসার ভেরিফিকেশন QR কোড
     const qrTxt = [(isAch ? posEn+' POS' : 'PARTICIPANT')+' [VERIFIED]', d.name, catFull+' - '+d.ev, d.school].filter(Boolean).join('\n');
     const qrUrl = (typeof window.saQR === 'function') ? window.saQR(qrTxt, 720, 44) : '';
 
-    // আপলোড করা সই ও ডুয়াল পদবি
-    const s = findBestSg(d.schoolId);
-    let sigHtml = '<div class="sgn"><div class="sig-pad"></div><span>Secretary</span></div><div class="sgn"><div class="sig-pad"></div><span>Pradhan</span></div>';
+    // শুধুমাত্র সেট করা পদাধিকারীদের তথ্য দেখানো হবে; সেট করা না থাকলে কোনো ডিফল্ট পদবি দেখাবে না
+    const s = findConfiguredSg(d.schoolId);
+    let sigHtml = '';
     if(s){
       const S = [0,1,2].filter(i => (s.i||{})[i] || (s.t||{})[i] || (s.p||{})[i] || (s.t2||{})[i] || (s.p2||{})[i]);
       if(S.length){
-        sigHtml = S.map(i => {
+        sigHtml = '<div class="bt-row">' + S.map(i => {
           const t1 = TEN_PUB[(s.t||{})[i]] || (s.t||{})[i] || '', p1 = (s.p||{})[i] || '';
           const t2 = TEN_PUB[(s.t2||{})[i]] || (s.t2||{})[i] || '', p2 = (s.p2||{})[i] || '';
           const has2 = !!(t2 || p2);
           const l1 = has2 ? ([t1,p1].filter(Boolean).join(', ') || 'Signature') : (t1 || p1 || 'Signature');
           const l2 = has2 ? ('& ' + [t2,p2].filter(Boolean).join(', ')) : ((t1 && p1) ? p1 : '');
           return `<div class="sgn">${(s.i||{})[i] ? `<img src="${s.i[i]}">` : '<div class="sig-pad"></div>'}<span>${esc(l1)}</span>${l2 ? `<small>${esc(l2)}</small>` : ''}</div>`;
-        }).join('');
+        }).join('') + '</div>';
       }
     }
 
@@ -15680,7 +15664,7 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
       ? 'background:linear-gradient(180deg,#581c87,#3b0764);color:#fde68a;border:1.5px solid #d4af37'
       : 'background:linear-gradient(180deg,#0f2a66,#071842);color:#fde68a;border:1.5px solid #d4af37';
 
-    // মূল অ্যাপের প্রিমিয়াম ডিজাইনকে A4 Landscape (297mm x 210mm)-এ স্কেল করা হলো যাতে বর্ডার একদম সরু থাকে এবং সব হেডিং, মাঝখানের QR ও সই ঠিক জায়গায় থাকে
+    // বাইরের বর্ডার আরেকটু সরু করার জন্য inset সামান্য বাড়িয়ে 16.5mm 25mm করা হয়েছে এবং 1.4143x স্কেলে A4 Landscape (297mm x 210mm)-এ ফিট করা হয়েছে
     const certBody = `
       <style>
         @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Great+Vibes&family=Outfit:wght@600;700;800&family=Poppins:wght@500;600;700&display=swap');
@@ -15690,32 +15674,32 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
         .pg{position:relative;width:297mm;height:210mm;overflow:hidden;background:#fff}
         .ct.pct{position:absolute;left:0;top:0;width:210mm;height:148mm;transform:scale(1.4143);transform-origin:0 0;overflow:hidden;color:#111;text-align:center;font-family:Poppins,'Noto Sans Bengali',sans-serif;box-sizing:border-box}
         .ct.pct .pc-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;z-index:0;pointer-events:none}
-        .ct.pct .in{position:absolute;inset:13.5mm 22mm 13mm 22mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;box-sizing:border-box;z-index:2}
-        .ct.pct .cz{display:flex;flex-direction:column;align-items:center;width:100%;max-width:154mm;margin:0 auto;flex:0 0 auto}
-        .ct.pct .hh{font-family:Outfit,'Noto Sans Bengali',sans-serif;font-size:6.6mm;font-weight:800;color:#3b0764;text-transform:uppercase;line-height:1.12;letter-spacing:.35px}
-        .ct.pct .ss{font-size:3.1mm;font-weight:700;color:#1e293b;margin-top:.5mm;text-transform:uppercase;letter-spacing:.4px}
-        .ct.pct .pc-rbn{display:inline-block;margin:1.8mm 0 1.2mm;padding:1.4mm 10mm;border-radius:1.4mm;border:1.5px solid #d4af37;background:${bannerBg};box-shadow:0 1.2mm 3mm rgba(0,0,0,.22)}
-        .ct.pct .pc-rbn span{font-family:Cinzel,'Noto Sans Bengali',serif;font-size:4.5mm;font-weight:800;color:#fde68a;letter-spacing:1.1px}
-        .ct.pct .tx.ld{font-family:'Great Vibes',Georgia,serif;font-size:7.6mm;color:#1e293b;line-height:1.08;margin:.8mm 0 .4mm;font-weight:600}
-        .ct.pct .nm{font-family:Cinzel,'Noto Sans Bengali',serif;font-size:8.4mm;font-weight:800;color:#0b2459;line-height:1.08;border-bottom:.5mm solid #d4af37;padding:0 8mm .8mm;margin:.5mm 0 1mm;text-transform:uppercase;letter-spacing:.6px}
-        .ct.pct .tx{font-size:3.8mm;line-height:1.34;color:#1e293b}
-        .ct.pct .ps{display:inline-block;padding:.5mm 3.6mm;border-radius:10mm;font-weight:800;font-size:3.5mm;letter-spacing:.5px;vertical-align:middle;${pillStyle}}
-        .ct.pct .vd{font-size:3.2mm;margin-top:1mm;color:#0f172a}
-        .ct.pct .m{font-size:2.85mm;color:#334155;margin-top:.6mm}
-        .ct.pct .mid-qr{display:flex;flex-direction:column;align-items:center;margin:.5mm 0}
-        .ct.pct .mid-qr img{width:21mm;height:21mm;image-rendering:pixelated;background:#fff;padding:.9mm;border:.45mm solid #0f172a;border-radius:1.5mm;box-shadow:0 1mm 2.5mm rgba(0,0,0,.15)}
-        .ct.pct .mid-qr span{font-size:2.3mm;font-weight:700;color:#334155;margin-top:.5mm}
-        .ct.pct .bt-row{width:100%;display:flex;justify-content:space-around;align-items:flex-end;gap:8mm;margin-top:.5mm}
+        .ct.pct .in{position:absolute;inset:16.5mm 25mm 15.5mm 25mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;box-sizing:border-box;z-index:2}
+        .ct.pct .cz{display:flex;flex-direction:column;align-items:center;width:100%;max-width:150mm;margin:0 auto;flex:0 0 auto}
+        .ct.pct .hh{font-family:Outfit,'Noto Sans Bengali',sans-serif;font-size:6.4mm;font-weight:800;color:#3b0764;text-transform:uppercase;line-height:1.12;letter-spacing:.35px}
+        .ct.pct .ss{font-size:3mm;font-weight:700;color:#1e293b;margin-top:.5mm;text-transform:uppercase;letter-spacing:.4px}
+        .ct.pct .pc-rbn{display:inline-block;margin:1.6mm 0 1mm;padding:1.3mm 9.5mm;border-radius:1.4mm;border:1.5px solid #d4af37;background:${bannerBg};box-shadow:0 1.2mm 3mm rgba(0,0,0,.22)}
+        .ct.pct .pc-rbn span{font-family:Cinzel,'Noto Sans Bengali',serif;font-size:4.4mm;font-weight:800;color:#fde68a;letter-spacing:1.1px}
+        .ct.pct .tx.ld{font-family:'Great Vibes',Georgia,serif;font-size:7.4mm;color:#1e293b;line-height:1.08;margin:.7mm 0 .3mm;font-weight:600}
+        .ct.pct .nm{font-family:Cinzel,'Noto Sans Bengali',serif;font-size:8.2mm;font-weight:800;color:#0b2459;line-height:1.08;border-bottom:.5mm solid #d4af37;padding:0 8mm .8mm;margin:.4mm 0 .9mm;text-transform:uppercase;letter-spacing:.6px}
+        .ct.pct .tx{font-size:3.7mm;line-height:1.32;color:#1e293b}
+        .ct.pct .ps{display:inline-block;padding:.45mm 3.4mm;border-radius:10mm;font-weight:800;font-size:3.4mm;letter-spacing:.5px;vertical-align:middle;${pillStyle}}
+        .ct.pct .vd{font-size:3.1mm;margin-top:.9mm;color:#0f172a}
+        .ct.pct .m{font-size:2.8mm;color:#334155;margin-top:.5mm}
+        .ct.pct .mid-qr{display:flex;flex-direction:column;align-items:center;margin:.4mm 0}
+        .ct.pct .mid-qr img{width:20.5mm;height:20.5mm;image-rendering:pixelated;background:#fff;padding:.9mm;border:.45mm solid #0f172a;border-radius:1.5mm;box-shadow:0 1mm 2.5mm rgba(0,0,0,.15)}
+        .ct.pct .mid-qr span{font-size:2.25mm;font-weight:700;color:#334155;margin-top:.45mm}
+        .ct.pct .bt-row{width:100%;display:flex;justify-content:space-around;align-items:flex-end;gap:8mm;margin-top:.4mm}
         .ct.pct .sgn{display:flex;flex-direction:column;align-items:center;min-width:34mm}
         .ct.pct .sgn img{height:10mm;max-width:34mm;object-fit:contain;margin-bottom:.5mm;mix-blend-mode:multiply}
         .ct.pct .sgn .sig-pad{height:8mm}
         .ct.pct .sgn span{font-size:3mm;font-weight:700;color:#0f172a;border-top:.35mm dashed #475569;padding-top:.8mm;min-width:32mm;display:inline-block}
         .ct.pct .sgn small{font-size:2.4mm;color:#475569}
-        .ct.pct .pc-side-l{position:absolute;left:15mm;top:52mm;z-index:2;display:flex;align-items:center;gap:2.5mm}
+        .ct.pct .pc-side-l{position:absolute;left:16.5mm;top:52mm;z-index:2;display:flex;align-items:center;gap:2.5mm}
         .ct.pct .pc-med{display:flex;flex-direction:column;align-items:center}
         .ct.pct .pc-med-r{width:6mm;height:5mm;background:#b91c1c;clip-path:polygon(0 0,100% 0,78% 100%,22% 100%)}
         .ct.pct .pc-med-c{width:12mm;height:12mm;border-radius:50%;background:linear-gradient(135deg,#fef08a,#d4af37,#92600a);border:1.2mm solid #fef08a;color:#fff;font-weight:900;font-size:5.5mm;display:flex;align-items:center;justify-content:center;box-shadow:0 1.2mm 2.5mm rgba(0,0,0,.25)}
-        .ct.pct .pc-side-r{position:absolute;right:16mm;top:50mm;z-index:2}
+        .ct.pct .pc-side-r{position:absolute;right:17mm;top:50mm;z-index:2}
         .ct.pct .pc-seal{width:20mm;height:20mm;border-radius:50%;background:linear-gradient(135deg,#fef08a,#d4af37,#855806);padding:1.2mm;box-shadow:0 1.2mm 3mm rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center}
         .ct.pct .pc-seal-in{width:100%;height:100%;border-radius:50%;border:.5mm dashed #fef08a;background:linear-gradient(180deg,#a16207,#713f12);color:#fef08a;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
         .ct.pct .pc-seal-in b{font-size:5.2mm}
@@ -15743,7 +15727,7 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
               ${xb ? `<div class="tx m">${esc(xb)}</div>` : ''}
             </div>
             ${qrUrl ? `<div class="mid-qr"><img src="${qrUrl}"><span>Scan to verify</span></div>` : ''}
-            <div class="bt-row">${sigHtml}</div>
+            ${sigHtml}
           </div>
         </div>
       </div>`;
@@ -15751,7 +15735,6 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
     const prScr = '<' + 'script>window.onload=function(){(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){setTimeout(function(){window.print()},350)})}<' + '/script>';
     const certDoc = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(d.name)} - Certificate</title></head><body>${certBody}${prScr}</body></html>`;
 
-    // আগে পোর্টালের ভেতরেই প্রিভিউ দেখানো + প্রিন্ট/PDF বাটন দেওয়া
     const resEl = document.getElementById('cp-res');
     if(resEl){
       let pvWrap = document.getElementById('cp-pv-wrap');
@@ -15781,6 +15764,5 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
     }
   };
 })();
-</script>
 </script>
 </body></html>
