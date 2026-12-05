@@ -18562,8 +18562,12 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
       const el = document.getElementById(statusId);
       if(el) el.textContent = '🔊 ' + txt;
     }
+    const prof94 = getCerVoice94();
+    if(prof94 && typeof window.saCerSetVoice94 === 'function'){
+      try { window.saCerSetVoice94(prof94); } catch(e){}
+    }
     if(typeof window.saCerSpeakClean === 'function'){
-      try { window.saCerSpeakClean(txt, statusId); return; } catch(e){}
+      try { window.saCerSpeakClean(txt, statusId, 'sa-seq-voice-94'); return; } catch(e){}
     }
     if(typeof speechSynthesis !== 'undefined'){
       try {
@@ -18606,7 +18610,42 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
     }, 1000);
   }
 
+  function getCerVoice94(){
+    try {
+      const el = document.getElementById('paVoiceSel') || document.getElementById('sa-gt-voice');
+      const v = (el && el.value) || window.__saVoiceProfile || localStorage.getItem('sa_vprof_cf') || 'male_bashkar';
+      return v;
+    } catch(e){ return 'male_bashkar'; }
+  }
+
+  function syncSeqVoiceUi94(){
+    const sel = document.getElementById('sa-seq-voice-94');
+    if(!sel) return;
+    const cur = getCerVoice94();
+    if([...sel.options].some(o => o.value === cur)) sel.value = cur;
+  }
+
+  window.saCerSetVoice94 = function(val){
+    const prof = String(val || 'male_bashkar').trim();
+    try {
+      if(typeof window.saSyncAllVoiceSelectors === 'function'){
+        window.saSyncAllVoiceSelectors(prof);
+      } else if(typeof window.paSetVoiceProfile === 'function'){
+        window.paSetVoiceProfile(prof);
+      } else {
+        window.__saVoiceProfile = prof;
+        localStorage.setItem('sa_vprof_cf', prof);
+      }
+      const paSel = document.getElementById('paVoiceSel');
+      if(paSel && [...paSel.options].some(o => o.value === prof)) paSel.value = prof;
+      const gtSel = document.getElementById('sa-gt-voice');
+      if(gtSel && [...gtSel.options].some(o => o.value === prof)) gtSel.value = prof;
+    } catch(e){}
+    syncSeqVoiceUi94();
+  };
+
   function renderSeqList94(){
+    syncSeqVoiceUi94();
     const box = document.getElementById('sa-seq-list-94');
     if(!box) return;
     const st = readSeq94();
@@ -18949,6 +18988,17 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
       </div>
 
       <div id="sa-cer-qr-body-94" style="display:${_isOpen94 ? 'block' : 'none'};margin-top:10px;padding-top:10px;border-top:1px dashed rgba(56,189,248,.45)">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;padding:6px 8px;border-radius:8px;background:rgba(30,41,59,.65);border:1px solid rgba(148,163,184,.3)">
+        <span style="font-size:12.5px;font-weight:700;color:#e2e8f0">🎙️ ভয়েস:</span>
+        <select id="sa-seq-voice-94" style="flex:1;min-width:190px;min-height:34px;margin:0;padding:3px 8px;font-size:13px" onchange="window.saCerSetVoice94(this.value)" title="অনুষ্ঠানসূচি ঘোষণার কণ্ঠ নির্বাচন করুন">
+          <option value="male_bashkar">ভাস্কর (পুরুষ কণ্ঠ — অনলাইন/সার্ভার)</option>
+          <option value="male_pradeep">প্রদীপ (গম্ভীর পুরুষ কণ্ঠ — অনলাইন/সার্ভার)</option>
+          <option value="female_tanishaa">তনিষা (মহিলা কণ্ঠ — অনলাইন/সার্ভার)</option>
+          <option value="female_classic">ক্লাসিক ইকো মহিলা কণ্ঠ (অফলাইন)</option>
+          <option value="male_native">ডিভাইস পুরুষ কণ্ঠ (অফলাইন)</option>
+        </select>
+        <button type="button" class="b s p" style="margin:0;min-height:34px" onclick="if(typeof window.saOpenVoiceCorrection==='function')window.saOpenVoiceCorrection();else if(typeof openVoiceStudio==='function')openVoiceStudio()">🎛️ ভয়েস কারেকশন</button>
+      </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
         <select id="sa-seq-preset-dd-94" style="flex:1;min-width:210px;margin:0" onchange="window.saCerApplyDropdown94()">
           <option value="">— ড্রপডাউন থেকে পর্ব বেছে নিন —</option>
