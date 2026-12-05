@@ -161,7 +161,7 @@ let rows='';for(let i=0;i<20;i++)rows+=`<tr><td>${i+1}</td><td>${tm()}</td><td>$
 return`<style>@page{size:A4 ${o};margin:8mm}</style><div class="pg"><div class="sheet"><h3>${esc(DB.cfg.h)} — মাস্টার শিডিউল</h3><table><tr><th>অর্ডার</th><th>সময়</th><th>ইভেন্ট ১</th><th>ইভেন্ট ২</th></tr>${rows}</table><p style="font-size:11px"><span class="red">লাল</span> = একাধিক ইভেন্টে থাকা কমন চেস্ট</p></div></div>`}
 function sched(){return`<div class="cd"><h2>মাস্টার শিডিউল (ট্র্যাক / ফিল্ড / কালচারাল)</h2>${oriBtns()}</div><div id="pv"></div>`}
 function resEntry(){const c=window.RC||'boys';let s=window.RS||'A';if(!secs(c).includes(s))s=secs(c)[0];const l=evs(c,s),sel=l.includes(window.RE)?window.RE:l[0];
-return`<div class="cd"><div class="top" style="margin-bottom:6px"><h2>ফলাফল এন্ট্রি</h2><div style="display:flex;gap:4px;flex-wrap:wrap"><button class="b s p" onclick="window.saOpenQrScan('event')">📷 ইভেন্ট QR স্ক্যান</button><button class="b s" onclick="window.saOpenQrScan('verify')">🔍 চেস্ট ভেরিফাই</button><button class="b s" onclick="window.saOpenPhotoFinish()">🎬 ফটো-ফিনিশ (স্লো-মো)</button></div></div>${window._saAdmEvConf?`<div style="background:#052e16;color:#bbf7d0;border:1.5px solid #22c55e;border-radius:8px;padding:6px 10px;margin-bottom:8px;font-weight:700;font-size:13px">✅ সক্রিয় ইভেন্ট: ${CN[c]||''} ${SN[s]||''} — ${esc(sel||'')}</div>`:`<div style="background:#451a03;color:#fde68a;border:1.5px solid #f59e0b;border-radius:8px;padding:6px 10px;margin-bottom:8px;font-weight:700;font-size:13px">⚠️ ইভেন্ট নিশ্চিত করা হয়নি — আগে ইভেন্ট শিটের QR স্ক্যান করুন (অথবা নিচে ইভেন্ট সিলেক্ট করুন)</div>`}<select onchange="window.RC=this.value;window.RE=null;window._saAdmEvConf=true;draw()">${Object.keys(CN).map(k=>`<option value="${k}"${k===c?' selected':''}>${CN[k]}</option>`).join('')}</select>${c==='teach'?'':`<select onchange="window.RS=this.value;window.RE=null;window._saAdmEvConf=true;draw()">${secs(c).map(k=>`<option value="${k}"${k===s?' selected':''}>${SN[k]} বিভাগ</option>`).join('')}</select>`}<select id="re" onchange="window.RE=this.value;window._saAdmEvConf=true;if(window.saSyncResLabels)window.saSyncResLabels();draw()">${l.map(e=>`<option${e===sel?' selected':''}>${e}</option>`).join('')}</select>${[1,2,3,4].map(p=>`<div style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:8px;margin-bottom:8px"><div style="display:flex;gap:6px;align-items:center"><input id="w${p}" type="text" placeholder="${p}ম স্থানের চেস্ট নম্বর" oninput="look(${p})" style="flex:1;min-width:0;margin:0;background:#e0f2fe;color:#0b1426;font-weight:700;border:2px solid #0284c7"><button type="button" class="b s" style="flex-shrink:0;margin:0;min-height:44px" onclick="window.saOpenQrScan('pos',${p})" title="QR স্ক্যান করুন">📷 স্ক্যান</button><button type="button" class="b s d" style="flex-shrink:0;margin:0;min-height:44px;padding:0 11px" onclick="var el=document.getElementById('w${p}');if(el){el.value='';look(${p});el.focus()}" title="মুছুন">✕</button></div><div class="mu" id="wn${p}" style="margin:4px 0"></div><input id="wt${p}" type="text" placeholder="${window.saValPh?window.saValPh(p,c,sel):p+'ম স্থানের সময় (ঐচ্ছিক)'}" style="margin:2px 0 0;background:#ffffff;color:#111111;border:1px solid #94a3b8"></div>`).join('')}<button class="b p" onclick="pubR()">Publish Result</button></div><div class="cd"><div class="top" style="margin-bottom:8px"><h2>প্রকাশিত</h2><div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">${window.saAnnPosSelHtml?window.saAnnPosSelHtml():''}<button type="button" class="b s p" style="background:#0369a1;color:#fff;border-color:#7dd3fc" onclick="window.saOpenQrScan('reannounce')">📷 ইভেন্ট QR ফলাফল ঘোষণা</button><button type="button" class="b s" onclick="window.saOpenVoiceCorrection()">🎛️ ভয়েস কারেকশন</button><button type="button" class="b s d" onclick="if(typeof stopVoice==='function')stopVoice()">⏹ থামান</button></div></div>${DB.r.filter(x=>x.gp===ME.id).map(x=>`<div class="res"><b>${CN[x.cat]} ${SN[x.sec]} — ${esc(x.ev)}</b> <button class="b d s" onclick="conf('মুছবেন?',()=>{if(window.saSafeDelRes136){window.saSafeDelRes136('${x.id}')}else{DB.r=DB.r.filter(y=>y.id!=='${x.id}');sv();draw()}})">মুছুন</button>${x.win.map(w=>`<div>${w.pos}ম: ${esc(w.chest)} ${esc(w.name)}</div>`).join('')}</div>`).join('')}</div>`+resPrintCard()}
+return`<div class="cd"><div class="top" style="margin-bottom:6px"><h2>ফলাফল এন্ট্রি</h2><div style="display:flex;gap:4px;flex-wrap:wrap"><button class="b s p" onclick="window.saOpenQrScan('event')">📷 ইভেন্ট QR স্ক্যান</button><button class="b s" onclick="window.saOpenQrScan('verify')">🔍 চেস্ট ভেরিফাই</button><button class="b s" onclick="window.saOpenPhotoFinish()">🎬 ফটো-ফিনিশ (স্লো-মো)</button></div></div>${window._saAdmEvConf?`<div style="background:#052e16;color:#bbf7d0;border:1.5px solid #22c55e;border-radius:8px;padding:6px 10px;margin-bottom:8px;font-weight:700;font-size:13px">✅ সক্রিয় ইভেন্ট: ${CN[c]||''} ${SN[s]||''} — ${esc(sel||'')}</div>`:`<div style="background:#451a03;color:#fde68a;border:1.5px solid #f59e0b;border-radius:8px;padding:6px 10px;margin-bottom:8px;font-weight:700;font-size:13px">⚠️ ইভেন্ট নিশ্চিত করা হয়নি — আগে ইভেন্ট শিটের QR স্ক্যান করুন (অথবা নিচে ইভেন্ট সিলেক্ট করুন)</div>`}<select onchange="window.RC=this.value;window.RE=null;window._saAdmEvConf=true;draw()">${Object.keys(CN).map(k=>`<option value="${k}"${k===c?' selected':''}>${CN[k]}</option>`).join('')}</select>${c==='teach'?'':`<select onchange="window.RS=this.value;window.RE=null;window._saAdmEvConf=true;draw()">${secs(c).map(k=>`<option value="${k}"${k===s?' selected':''}>${SN[k]} বিভাগ</option>`).join('')}</select>`}<select id="re" onchange="window.RE=this.value;window._saAdmEvConf=true;if(window.saSyncResLabels)window.saSyncResLabels();draw()">${l.map(e=>`<option${e===sel?' selected':''}>${e}</option>`).join('')}</select>${[1,2,3,4].map(p=>`<div style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:8px;margin-bottom:8px"><div style="display:flex;gap:6px;align-items:center"><input id="w${p}" type="text" placeholder="${p}ম স্থানের চেস্ট নম্বর" oninput="look(${p})" style="flex:1;min-width:0;margin:0;background:#e0f2fe;color:#0b1426;font-weight:700;border:2px solid #0284c7"><button type="button" class="b s" style="flex-shrink:0;margin:0;min-height:44px" onclick="window.saOpenQrScan('pos',${p})" title="QR স্ক্যান করুন">📷 স্ক্যান</button><button type="button" class="b s d" style="flex-shrink:0;margin:0;min-height:44px;padding:0 11px" onclick="var el=document.getElementById('w${p}');if(el){el.value='';look(${p});el.focus()}" title="মুছুন">✕</button></div><div class="mu" id="wn${p}" style="margin:4px 0"></div><input id="wt${p}" type="text" placeholder="${window.saValPh?window.saValPh(p,c,sel):p+'ম স্থানের সময় (ঐচ্ছিক)'}" style="margin:2px 0 0;background:#ffffff;color:#111111;border:1px solid #94a3b8"></div>`).join('')}<button class="b p" onclick="pubR()">Publish Result</button></div><div class="cd"><div class="top" style="margin-bottom:8px"><h2>প্রকাশিত</h2><div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">${window.saAnnPosSelHtml?window.saAnnPosSelHtml():''}<button type="button" class="b s p" style="background:#0369a1;color:#fff;border-color:#7dd3fc" onclick="window.saOpenQrScan('reannounce')">📷 ইভেন্ট QR ফলাফল ঘোষণা</button><select id="sa-rs-voice-144" class="sa-vprof-sel" style="width:auto;min-width:170px;min-height:34px;margin:0;padding:3px 8px;font-size:13px" onchange="window.saSeqSetVoice142(this.value,'sa-rs-vstatus-144')"><option value="male_bashkar">ভাস্কর (পুরুষ — অনলাইন)</option><option value="male_pradeep">প্রদীপ (গম্ভীর পুরুষ — অনলাইন)</option><option value="female_tanishaa">তনিষা (মহিলা — অনলাইন)</option><option value="female_classic">ক্লাসিক ইকো মহিলা (অফলাইন)</option><option value="male_native">ডিভাইস পুরুষ (অফলাইন)</option></select><button type="button" class="b s" onclick="window.saOpenVoiceCorrection()">🎛️ ভয়েস কারেকশন</button><span id="sa-rs-vstatus-144" class="mu" style="font-size:12px"></span><button type="button" class="b s d" onclick="if(typeof stopVoice==='function')stopVoice()">⏹ থামান</button></div></div>${DB.r.filter(x=>x.gp===ME.id).map(x=>`<div class="res"><b>${CN[x.cat]} ${SN[x.sec]} — ${esc(x.ev)}</b> <button class="b d s" onclick="conf('মুছবেন?',()=>{if(window.saSafeDelRes136){window.saSafeDelRes136('${x.id}')}else{DB.r=DB.r.filter(y=>y.id!=='${x.id}');sv();draw()}})">মুছুন</button>${x.win.map(w=>`<div>${w.pos}ম: ${esc(w.chest)} ${esc(w.name)}</div>`).join('')}</div>`).join('')}</div>`+resPrintCard()}
 function find(ch){const ids=schools(ME.id).map(s=>s.id),c=window.RC||'boys',e=$('re').value;return DB.a.find(x=>ids.includes(x.school)&&x.chest.toUpperCase()===ch.trim().toUpperCase()&&x.cat===c&&x.ev.includes(e))}
 function look(p){const v=$('w'+p).value,x=v&&find(v);$('wn'+p).textContent=x?x.name+' — '+U(x.school).name:v?'এই ইভেন্টে পাওয়া যায়নি':''}
 function pubR(){const w=[];for(let p=1;p<=4;p++){const v=$('w'+p).value;if(v){const x=find(v);if(!x)return info(p+'ম স্থানের চেস্ট ভুল');w.push({pos:p,chest:x.chest,name:x.name,school:U(x.school).name,pid:x.id})}}
@@ -17439,8 +17439,46 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
     }).join('');
   }
 
+  
+  function syncSeqVoiceSelects142(){
+    try {
+      const cur = window.__saVoiceProfile || localStorage.getItem('sa_vprof_cf') || 'male_bashkar';
+      ['sa-owner-seq-voice-142','sa-admin-seq-voice-142','sa-runner-seq-voice-142','sa-cer-center-voice-146','sa-seq-voice-94','sa-rs-voice-144','paVoiceSel','sa-gt-voice'].forEach(id => {
+        const el = document.getElementById(id);
+        if(el && el.tagName === 'SELECT' && [...el.options].some(o => o.value === cur)){
+          el.value = cur;
+        }
+      });
+    } catch(e){}
+  }
+
+  window.saSeqSetVoice142 = function(val, statusId){
+    const prof = String(val || 'male_bashkar').trim();
+    try {
+      if(typeof window.saSyncAllVoiceSelectors === 'function'){
+        window.saSyncAllVoiceSelectors(prof);
+      } else if(typeof window.paSetVoiceProfile === 'function'){
+        window.paSetVoiceProfile(prof);
+      } else {
+        window.__saVoiceProfile = prof;
+        localStorage.setItem('sa_vprof_cf', prof);
+      }
+    } catch(e){}
+    syncSeqVoiceSelects142();
+    const st = statusId ? document.getElementById(statusId) : null;
+    const labels = {
+      male_bashkar: 'ভাস্কর (অনলাইন/সার্ভার)',
+      male_pradeep: 'প্রদীপ (অনলাইন/সার্ভার)',
+      female_tanishaa: 'তনিষা (অনলাইন/সার্ভার)',
+      female_classic: 'ক্লাসিক ইকো মহিলা (অফলাইন)',
+      male_native: 'ডিভাইস পুরুষ (অফলাইন)'
+    };
+    if(st && labels[prof]) st.textContent = '🎙️ কণ্ঠ নির্বাচন করা হয়েছে: ' + labels[prof];
+  };
+
   window.saCerRenderOwnerSeq = function(force){
     if(!force && isTypingInSeqInput()) return;
+    syncSeqVoiceSelects142();
     const box = document.getElementById('sa-owner-seq-box');
     if(!box) return;
     const st = getSeqState();
@@ -17455,6 +17493,7 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
         <button type="button" class="b s p" style="margin:0" onclick="event.stopPropagation();window.__saOwnerSeqOpen134=!window.__saOwnerSeqOpen134;window.saCerRenderOwnerSeq(true)">${_oOpen ? '▴ হাইড করুন' : '▾ খুলুন'}</button>
       </div>
       <div class="sa-seq-body-134" style="display:${_oOpen ? 'block' : 'none'};margin-top:10px;padding-top:10px;border-top:1px dashed #94a3b8">
+        <div class="sa-seq-vbar-142" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0 8px;padding:6px 8px;border-radius:8px;background:rgba(30,41,59,.65);border:1px solid rgba(148,163,184,.35)"><span style="font-size:12.5px;font-weight:700;color:#e2e8f0">🎙️ কণ্ঠ:</span><select id="sa-owner-seq-voice-142" class="sa-vprof-sel" style="flex:1;min-width:190px;min-height:34px;margin:0;padding:3px 8px;font-size:13px" onchange="window.saSeqSetVoice142(this.value,'sa-seq-status')"><option value="male_bashkar">ভাস্কর (পুরুষ কণ্ঠ — অনলাইন/সার্ভার)</option><option value="male_pradeep">প্রদীপ (গম্ভীর পুরুষ কণ্ঠ — অনলাইন/সার্ভার)</option><option value="female_tanishaa">তনিষা (মহিলা কণ্ঠ — অনলাইন/সার্ভার)</option><option value="female_classic">ক্লাসিক ইকো মহিলা কণ্ঠ (অফলাইন)</option><option value="male_native">ডিভাইস পুরুষ কণ্ঠ (অফলাইন)</option></select><button type="button" class="b s p" style="margin:0;min-height:34px" onclick="if(typeof window.saOpenVoiceCorrection==='function')window.saOpenVoiceCorrection();else if(typeof openVoiceStudio==='function')openVoiceStudio()">🎛️ ভয়েস কারেকশন</button></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
           <button type="button" class="b s p" onclick="window.saCerSeqFinishAll()">✅ সব পর্ব শেষ / সম্পন্ন ঘোষণা</button>
           <button type="button" class="b s" onclick="window.saCerSeqReset()">↺ পূর্ণ ডিফল্ট ক্রম (সঙ্গীত, জাতীয় গীত ও জাতীয় সঙ্গীতসহ)</button>
@@ -17474,6 +17513,7 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
 
   window.saCerRenderAdminSeqView = function(force){
     if(!force && isTypingInSeqInput()) return;
+    syncSeqVoiceSelects142();
     const box = document.getElementById('sa-admin-seq-view');
     if(!box) return;
     const st = getSeqState();
@@ -17489,6 +17529,7 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
         <button type="button" class="b s p" style="margin:0" onclick="event.stopPropagation();window.__saAdminSeqOpen134=!window.__saAdminSeqOpen134;window.saCerRenderAdminSeqView(true)">${_aOpen ? '▴ হাইড করুন' : '▾ খুলুন'}</button>
       </div>
       <div class="sa-seq-body-134" style="display:${_aOpen ? 'block' : 'none'};margin-top:10px;padding-top:10px;border-top:1px dashed #94a3b8">
+        <div class="sa-seq-vbar-142" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0 8px;padding:6px 8px;border-radius:8px;background:rgba(30,41,59,.65);border:1px solid rgba(148,163,184,.35)"><span style="font-size:12.5px;font-weight:700;color:#e2e8f0">🎙️ কণ্ঠ:</span><select id="sa-admin-seq-voice-142" class="sa-vprof-sel" style="flex:1;min-width:190px;min-height:34px;margin:0;padding:3px 8px;font-size:13px" onchange="window.saSeqSetVoice142(this.value,'sa-admin-seq-status')"><option value="male_bashkar">ভাস্কর (পুরুষ কণ্ঠ — অনলাইন/সার্ভার)</option><option value="male_pradeep">প্রদীপ (গম্ভীর পুরুষ কণ্ঠ — অনলাইন/সার্ভার)</option><option value="female_tanishaa">তনিষা (মহিলা কণ্ঠ — অনলাইন/সার্ভার)</option><option value="female_classic">ক্লাসিক ইকো মহিলা কণ্ঠ (অফলাইন)</option><option value="male_native">ডিভাইস পুরুষ কণ্ঠ (অফলাইন)</option></select><button type="button" class="b s p" style="margin:0;min-height:34px" onclick="if(typeof window.saOpenVoiceCorrection==='function')window.saOpenVoiceCorrection();else if(typeof openVoiceStudio==='function')openVoiceStudio()">🎛️ ভয়েস কারেকশন</button></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
           <input id="sa-admin-seq-new-title" type="text" placeholder="নতুন পর্ব যোগ করুন..." style="flex:1;min-width:180px;margin:0" onkeydown="if(event.key==='Enter'){event.preventDefault();window.saCerSeqAddByInput('sa-admin-seq-new-title',null,'sa-admin-seq-status')}">
           <button type="button" class="b s p" onclick="window.saCerSeqAddByInput('sa-admin-seq-new-title',null,'sa-admin-seq-status')">+ যোগ করুন</button>
@@ -17500,6 +17541,7 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
   };
 
   window.saCerRenderCerSeq = function(){
+    syncSeqVoiceSelects142();
     const box = document.getElementById('sa-cer-seq-runner');
     if(!box) return;
     const st = getSeqState();
@@ -17513,6 +17555,12 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
           <button type="button" class="b s" onclick="window.saCerSeqFinishAll()">✅ অনুষ্ঠান শেষ ঘোষণা</button>
         </div>
       </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0">
+        <button type="button" class="b s p" onclick="if(typeof window.saSpeakOath==='function')window.saSpeakOath();else if(typeof speakOath==='function')speakOath();else if(typeof window.saCerSeqAnnounceNext==='function')window.saCerSeqAnnounceNext()">🙏 শপথ বাক্য পাঠ</button>
+        <button type="button" class="b s" onclick="if(typeof window.saCerAnthem==='function')window.saCerAnthem('anthem');else if(typeof window.saCerSeqAnnounceNext==='function')window.saCerSeqAnnounceNext()">🎵 জাতীয় সঙ্গীত ঘোষণা</button>
+        <button type="button" class="b s" onclick="if(typeof window.saCerAnthem==='function')window.saCerAnthem('national_song');else if(typeof window.saCerSeqAnnounceNext==='function')window.saCerSeqAnnounceNext()">🎶 জাতীয় গীত ঘোষণা</button>
+      </div>
+      <div class="sa-seq-vbar-142" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0 8px;padding:6px 8px;border-radius:8px;background:rgba(30,41,59,.65);border:1px solid rgba(148,163,184,.35)"><span style="font-size:12.5px;font-weight:700;color:#e2e8f0">🎙️ কণ্ঠ:</span><select id="sa-runner-seq-voice-142" class="sa-vprof-sel" style="flex:1;min-width:190px;min-height:34px;margin:0;padding:3px 8px;font-size:13px" onchange="window.saSeqSetVoice142(this.value,'sa-cer-status')"><option value="male_bashkar">ভাস্কর (পুরুষ কণ্ঠ — অনলাইন/সার্ভার)</option><option value="male_pradeep">প্রদীপ (গম্ভীর পুরুষ কণ্ঠ — অনলাইন/সার্ভার)</option><option value="female_tanishaa">তনিষা (মহিলা কণ্ঠ — অনলাইন/সার্ভার)</option><option value="female_classic">ক্লাসিক ইকো মহিলা কণ্ঠ (অফলাইন)</option><option value="male_native">ডিভাইস পুরুষ কণ্ঠ (অফলাইন)</option></select><button type="button" class="b s p" style="margin:0;min-height:34px" onclick="if(typeof window.saOpenVoiceCorrection==='function')window.saOpenVoiceCorrection();else if(typeof openVoiceStudio==='function')openVoiceStudio()">🎛️ ভয়েস কারেকশন</button></div>
       <div class="mu" style="margin-bottom:6px">সম্পন্ন পর্ব: <b>${doneCount}/${st.items.length}</b>${st.finishedAll ? ' • <b style="display:inline-block;background:#052e16;color:#bbf7d0;border:1px solid #22c55e;border-radius:999px;padding:1px 8px;font-weight:700">সমস্ত পর্ব সম্পন্ন হয়েছে</b>' : ''}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         ${st.items.map((it, i) => {
@@ -18533,7 +18581,15 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
   })();
 
   function qrSvg94(payload, px){
-    const sz = px || 84;
+    const sz = px || 128;
+    try {
+      if(typeof window.saQR === 'function'){
+        const dataUrl = window.saQR(String(payload || ''), Math.max(240, sz * 3), 12);
+        if(dataUrl && dataUrl.startsWith('data:image/')){
+          return `<img src="${dataUrl}" width="${sz}" height="${sz}" alt="QR" style="display:block;width:${sz}px;height:${sz}px;background:#fff;border:1px solid #000;border-radius:6px;image-rendering:pixelated">`;
+        }
+      }
+    } catch(e){}
     const mat = makeQrMatrix94(payload);
     const n = mat.length, pad = 2, tot = n + pad * 2;
     let rects = '';
@@ -18788,13 +18844,13 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
   function buildQrSheetHtml94(){
     const st = readSeq94();
     const gapMm = Math.max(8, Math.min(24, parseInt(document.getElementById('sa-qr-gap-mm-94')?.value || '14', 10) || 14));
-    const qrPx = Math.max(64, Math.min(104, parseInt(document.getElementById('sa-qr-size-px-94')?.value || '84', 10) || 84));
+    const qrPx = Math.max(72, Math.min(168, parseInt(document.getElementById('sa-qr-size-px-94')?.value || '128', 10) || 128));
     const heading = (typeof DB !== 'undefined' && DB && DB.cfg && DB.cfg.h) ? DB.cfg.h : 'বার্ষিক ক্রীড়া ও সাংস্কৃতিক প্রতিযোগিতা';
     const actor = (typeof ME !== 'undefined' && ME && ME.name) ? ME.name : 'অনুষ্ঠানসূচি প্যানেল';
 
     const rows = st.items.map((it, i) => {
       const k = kindOf94(it);
-      const payload = JSON.stringify({ sa_qr: 'cer_v94', kind: k, idx: i, id: it.id, title: it.title });
+      const payload = JSON.stringify({ sa_qr: 'cer_v94', kind: k, idx: i, id: String(it.id || '').slice(0, 24) });
       const tag = k === 'anthem' ? ' [জাতীয় সঙ্গীত + বাজনা]'
         : k === 'national_song' ? ' [জাতীয় গীত + বাজনা]'
         : k === 'oath' ? ' [শপথবাক্য]'
@@ -18986,6 +19042,17 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
         </div>
         <button type="button" id="sa-cer-qr-toggle-btn-94" class="b s p" style="margin:0;min-height:34px" onclick="event.stopPropagation();window.saCerToggleQrPanel94()">${_isOpen94 ? '▴ হাইড করুন' : '▾ খুলুন'}</button>
       </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;padding:6px 8px;border-radius:8px;background:rgba(30,41,59,.75);border:1px solid rgba(148,163,184,.35)" onclick="event.stopPropagation()">
+        <span style="font-size:12.5px;font-weight:700;color:#e2e8f0">🎙️ কণ্ঠ:</span>
+        <select id="sa-seq-voice-94" class="sa-vprof-sel" style="flex:1;min-width:190px;min-height:34px;margin:0;padding:3px 8px;font-size:13px" onchange="window.saSeqSetVoice142(this.value,'sa-cer-status-94')">
+          <option value="male_bashkar">ভাস্কর (পুরুষ কণ্ঠ — অনলাইন/সার্ভার)</option>
+          <option value="male_pradeep">প্রদীপ (গম্ভীর পুরুষ কণ্ঠ — অনলাইন/সার্ভার)</option>
+          <option value="female_tanishaa">তনিষা (মহিলা কণ্ঠ — অনলাইন/সার্ভার)</option>
+          <option value="female_classic">ক্লাসিক ইকো মহিলা কণ্ঠ (অফলাইন)</option>
+          <option value="male_native">ডিভাইস পুরুষ কণ্ঠ (অফলাইন)</option>
+        </select>
+        <button type="button" class="b s p" style="margin:0;min-height:34px" onclick="if(typeof window.saOpenVoiceCorrection==='function')window.saOpenVoiceCorrection();else if(typeof openVoiceStudio==='function')openVoiceStudio()">🎛️ ভয়েস কারেকশন</button>
+      </div>
 
       <div id="sa-cer-qr-body-94" style="display:${_isOpen94 ? 'block' : 'none'};margin-top:10px;padding-top:10px;border-top:1px dashed rgba(56,189,248,.45)">
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;padding:6px 8px;border-radius:8px;background:rgba(30,41,59,.65);border:1px solid rgba(148,163,184,.3)">
@@ -19026,9 +19093,10 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
           <option value="14" selected>সারি ফাঁকা: ১৪ মিমি</option>
           <option value="18">সারি ফাঁকা: ১৮ মিমি</option>
         </select>
-        <select id="sa-qr-size-px-94" style="width:auto;min-width:130px;margin:0">
-          <option value="72">QR আকার: মাঝারি</option>
-          <option value="84" selected>QR আকার: বড়</option>
+        <select id="sa-qr-size-px-94" style="width:auto;min-width:140px;margin:0">
+          <option value="96">QR আকার: মাঝারি (৯৬px)</option>
+          <option value="128" selected>QR আকার: বড় (১২৮px)</option>
+          <option value="156">QR আকার: খুব বড় (১৫৬px)</option>
         </select>
         <select id="sa-qr-anthem-delay-94" style="width:auto;min-width:155px;margin:0">
           <option value="4" selected>বাজনা বিরতি: ৪ সেকেন্ড</option>
@@ -22638,7 +22706,7 @@ else if(tab === 'audio'){
           <textarea id="sa-qm-custom-106" rows="3" placeholder="যেকোনো জরুরি ঘোষণা এখানে লিখুন..." style="width:100%;margin-bottom:8px">${esc4(st.customMicText || '')}</textarea>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
             <button type="button" class="sa-btn sa-btn-pri" onclick="window.saCerCustomMicSpeak106()">🔊 মাইকে ঘোষণা করুন</button>
-            <button type="button" class="sa-btn sa-btn-red" onclick="window.saCerParadeAct104('stop')">⏹ থামান</button>
+            <select id="sa-cer-center-voice-146" class="sa-vprof-sel" style="width:auto;min-width:165px;min-height:34px;margin:0;padding:3px 8px;font-size:12.5px" onchange="window.saSeqSetVoice142(this.value,'sa-cer-center-vstat-146')"><option value="male_bashkar">ভাস্কর (পুরুষ — অনলাইন)</option><option value="male_pradeep">প্রদীপ (গম্ভীর পুরুষ — অনলাইন)</option><option value="female_tanishaa">তনিষা (মহিলা — অনলাইন)</option><option value="female_classic">ক্লাসিক ইকো মহিলা (অফলাইন)</option><option value="male_native">ডিভাইস পুরুষ (অফলাইন)</option></select><button type="button" class="sa-btn sa-btn-pri" style="min-height:34px !important;padding:4px 10px !important;font-size:12.5px !important" onclick="if(typeof window.saOpenVoiceCorrection==='function')window.saOpenVoiceCorrection();else if(typeof openVoiceStudio==='function')openVoiceStudio()">🎛️ ভয়েস কারেকশন</button><span id="sa-cer-center-vstat-146" class="mu" style="font-size:11.5px"></span><button type="button" class="sa-btn sa-btn-red" onclick="window.saCerParadeAct104('stop')">⏹ থামান</button>
           </div>
         </div>
       ` : '';
