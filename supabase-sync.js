@@ -1,4 +1,4 @@
-/* Sports Arena <-> Supabase সিঙ্ক (v6: একাধিক আয়োজন (সারির নম্বর = আয়োজন), মোছা-তালিকা (_tomb), অনুরোধে সময়সীমা, ব্যর্থ পাঠানো আবার চেষ্টা, ব্যাকগ্রাউন্ডে যাওয়ার সময় ফ্লাশ, বিজয়ীর মেলানো আইডি ধরে)
+/* Sports Arena <-> Supabase সিঙ্ক (v7: C() ভিত্তিক নিরাপদ মার্জ, pull/push লক, মোছা আয়োজন পুনরায় যাচাই)
    - পুশ করার আগে সার্ভারে অন্য কেউ বদলেছে কিনা দেখা হয়; বদলালে দুই পক্ষের কাজ মিলিয়ে (মার্জ) তারপর সেভ হয়।
    - যাচাই হয় শুধু "শেষ বদলের সময়" দিয়ে (ছোট অনুরোধ), তাই ৫ সেকেন্ডেও খরচ কম। */
 (function () {
@@ -14,9 +14,9 @@
   function keyOf(it) {
     if (it && typeof it === 'object') {
       if (it.id !== undefined) return 'i:' + it.id;
-      if (it.pid !== undefined && it.pos !== undefined) return 'w:' + it.pos + ':' + it.pid;   // বিজয়ী: স্থান + প্রতিযোগীর আইডি (একই নামের দুজন মিশবে না)
+      if (it.pid !== undefined && it.pos !== undefined) return 'w:' + it.pos + ':' + it.pid;   // বিজয়ী: স্থান + প্রতিযোগীর আইডি
       if (it.name !== undefined) return 'n:' + it.name;
-      return 'j:' + J(it);
+      return 'j:' + C(it);
     }
     return 'p:' + it;
   }
@@ -27,7 +27,7 @@
       if (!Array.isArray(l)) return r;
       if (!Array.isArray(r)) return l;
       if (noBase) return r.some(function (x) { return x; }) ? r : l;
-      return J(l) !== J(b) ? l : r;
+      return C(l) !== C(b) ? l : r;
     }
     b = Array.isArray(b) ? b : []; l = Array.isArray(l) ? l : []; r = Array.isArray(r) ? r : [];
     var mb = {}, ml = {}, mr = {}, out = [], seen = {};
@@ -36,9 +36,9 @@
     r.forEach(function (x) { mr[keyOf(x)] = x; });
     function decide(k) {
       var hb = k in mb, hl = k in ml, hr = k in mr;
-      if (hl && hr) { if (noBase) return mr[k]; return J(ml[k]) !== J(mb[k]) ? ml[k] : mr[k]; }
-      if (hl) { if (hb) return J(ml[k]) !== J(mb[k]) ? ml[k] : undefined; return ml[k]; }  // অন্য পক্ষ মুছেছে
-      if (hr) { if (hb) return J(mr[k]) !== J(mb[k]) ? mr[k] : undefined; return mr[k]; }  // এই পক্ষ মুছেছে
+      if (hl && hr) { if (noBase) return mr[k]; return C(ml[k]) !== C(mb[k]) ? ml[k] : mr[k]; }
+      if (hl) { if (hb) return C(ml[k]) !== C(mb[k]) ? ml[k] : undefined; return ml[k]; }  // অন্য পক্ষ মুছেছে
+      if (hr) { if (hb) return C(mr[k]) !== C(mb[k]) ? mr[k] : undefined; return mr[k]; }  // এই পক্ষ মুছেছে
     }
     r.concat(l).forEach(function (x) {
       var k = keyOf(x); if (seen[k]) return; seen[k] = 1;
@@ -58,10 +58,10 @@
       });
       return out;
     }
-    if (l === undefined) return (b !== undefined && r === b) ? undefined : r;
-    if (r === undefined) return (b !== undefined && l === b) ? undefined : l;
+    if (l === undefined) return (b !== undefined && C(r) === C(b)) ? undefined : r;
+    if (r === undefined) return (b !== undefined && C(l) === C(b)) ? undefined : l;
     if (noBase) return r;
-    return J(l) !== J(b) ? l : r;
+    return C(l) !== C(b) ? l : r;
   }
   window.__saMerge = function (b, l, r, noBase) { return mergeVal(b, l, r, !!noBase); };
 
@@ -70,7 +70,7 @@
   if (!URL_ || !KEY || /YOUR-/.test(URL_) || /YOUR-/.test(KEY)) { console.warn('Supabase সেট করা নেই — শুধু লোকাল মোডে চলছে'); return; }
   var EP = URL_ + '/rest/v1/app_state';
   var H = { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' };
-  var EVN = window.SA_EV || 1, KEYNAME = window.SA_KEY || 'sa2', BASEKEY = KEYNAME + '_base', STAMPKEY = KEYNAME + '_stamp';   // আয়োজন ১-এর নাম আগের মতোই ('sa2'), বাকিগুলো 'sa2_e<নম্বর>'
+  var EVN = window.SA_EV || 1, KEYNAME = window.SA_KEY || 'sa2', BASEKEY = KEYNAME + '_base', STAMPKEY = KEYNAME + '_stamp';
   var orig = Storage.prototype.setItem;
   var remoteStamp = '', base = null, busy = false, applying = false, timer = null;
   try { base = JSON.parse(localStorage.getItem(BASEKEY)); remoteStamp = localStorage.getItem(STAMPKEY) || ''; } catch (e) { base = null; }
@@ -86,20 +86,17 @@
   var busyAt = 0;
   function setBusy(v) { busy = v; busyAt = v ? Date.now() : 0; }
   function isBusy() { if (busy && Date.now() - busyAt > TMO * 2) { busy = false; } return busy; }
-  /* _sid: সার্ভারের সারি প্রথম যে বানায় সে একটা র‍্যান্ডম চিহ্ন বসায়। টেবিল নতুন করে বানালে চিহ্ন বদলায় — তখন ডিভাইস পুরনো base ভুলে সব ডেটা মিলিয়ে নেয় (কিছু 'মুছে গেছে' ভাবে না) */
   function withSid(l) { if (l && base && base._sid && !l._sid) { var o = {}; Object.keys(l).forEach(function (k) { o[k] = l[k]; }); o._sid = base._sid; return o; } return l; }
   function dirty() { var l = localData(); return !!l && !!base && C(withSid(l)) !== C(base); }
   var retryT = null, retryN = 0;
   function retryLater() { if (retryT) return; retryN++; retryT = setTimeout(function () { retryT = null; push(0); }, Math.min(60000, 5000 * retryN)); }
 
   function status(t) { try { window.SYNC_STATUS = t; } catch (e) {} }
-  /* ---------- মোছা-তালিকা (v5) ----------
-     যে ডিভাইস কিছু মোছে সে সার্ভারে আইডি জমা রাখে (_tomb); পুরনো ডেটা নিয়ে ফেরা ডিভাইস সেটা আর ফেরাতে পারে না।
-     মান: [সময়, 1=মোছা | 0=পরে আবার যোগ হয়েছে]; নতুন সময়ই জেতে। */
+  /* ---------- মোছা-তালিকা (_tomb) ---------- */
   var TK = KEYNAME + '_tomb', WL = ['u', 'a', 'r', 'n', 'e', 'vd', 'ctx', 'sg'], tomb = {};
   try { tomb = JSON.parse(localStorage.getItem(TK)) || {}; } catch (e) { tomb = {}; }
   function saveTomb() { try { orig.call(localStorage, TK, J(tomb)); } catch (e) {} }
-  function intake(d) {                   // সার্ভারের ডেটা থেকে _tomb আলাদা করে নেয়; বাকিটা ফেরত দেয়
+  function intake(d) {
     if (!d || !d._tomb) return d;
     var rt = d._tomb, o = {}, ch = false;
     Object.keys(rt).forEach(function (k) { if (!tomb[k] || tomb[k][0] < rt[k][0]) { tomb[k] = rt[k]; ch = true; } });
@@ -113,7 +110,7 @@
     else if (isObj(v)) Object.keys(v).forEach(function (k) { m['o:' + k] = 1; });
     return m;
   }
-  function noteDel(loc) {                // base বনাম লোকাল: কী মুছেছে / আবার যোগ হয়েছে
+  function noteDel(loc) {
     if (!base || !loc) return;
     var now = new Date().toISOString(), ch = false;
     WL.forEach(function (n) {
@@ -126,7 +123,7 @@
     if (ch) saveTomb();
   }
   function withTomb(o) { if (!Object.keys(tomb).length) return o; var x = {}; Object.keys(o).forEach(function (k) { x[k] = o[k]; }); x._tomb = tomb; return x; }
-  function applyTomb(m, loc, noB) {      // মোছা তালিকার জিনিস মার্জের ফল থেকে বাদ; যেটা এই ডিভাইস সদ্য নতুন যোগ করেছে সেটা থাকে
+  function applyTomb(m, loc, noB) {
     if (!m || !Object.keys(tomb).length) return m;
     var o = {}, bch = false;
     Object.keys(m).forEach(function (k) { o[k] = m[k]; });
@@ -161,19 +158,17 @@
       .then(function (rows) { if (!Array.isArray(rows)) throw new Error('bad response'); return rows[0] || null; });
   }
 
-  /* সার্ভারের সঙ্গে মিলিয়ে নেয়; দরকার হলে মার্জ করে লোকালে বসায়। সার্ভারের সারি ফেরত দেয় */
   function reconcile(row) {
     var loc = localData(), rt0 = row.data && row.data._tomb, remote = intake(row.data);
-    var le = (loc && loc.epoch) || 0, re = (remote && remote.epoch) || 0;   // "সব ডিলিট"-এর রিসেট নম্বর
+    var le = (loc && loc.epoch) || 0, re = (remote && remote.epoch) || 0;
     var recreated = !!base && (base._sid || '') !== ((remote && remote._sid) || '');
     var merged = !loc ? remote : re > le ? remote : le > re ? loc : mergeVal(recreated ? null : base, loc, remote, !base || recreated);
     merged = applyTomb(merged, loc, recreated || !base);
     applyLocal(merged);
     saveBase(remote, row.updated_at);
-    return C(merged) !== C(remote) || C(tomb) !== C(rt0 || {});          // true = সার্ভারে পাঠানোর মতো নতুন কিছু আছে
+    return C(merged) !== C(remote) || C(tomb) !== C(rt0 || {});
   }
 
-  /* মোছা আয়োজন: সারি না থাকলে আর events তালিকাতেও না থাকলে এই ডিভাইস নতুন করে সারি বানাবে না — আয়োজন ১-এ ফিরে যাবে */
   var evOk = EVN === 1;
   function leaveEv() {
     try { [KEYNAME, BASEKEY, STAMPKEY, TK].forEach(function (k) { localStorage.removeItem(k); }); localStorage.setItem('sa_ev', '1'); localStorage.setItem('sa_evc', ''); localStorage.setItem('sa_evn', ''); } catch (e) {}
@@ -186,6 +181,7 @@
       .then(function (j) { if (Array.isArray(j) && j.length === 0) { leaveEv(); return false; } evOk = true; return true; })
       .catch(function () { return false; });
   }
+
   function push(tries, keep) {
     tries = tries || 0;
     if (isBusy()) return Promise.resolve();
@@ -209,7 +205,7 @@
       if (!r.ok) { status('সিঙ্ক ব্যর্থ ' + r.status); return 'fail'; }
       return r.json().then(function (rows) {
         if (Array.isArray(rows) && rows.length) { saveBase(rows[0].data, rows[0].updated_at); status('সিঙ্ক ✔'); retryN = 0; return 'ok'; }
-        return 'conflict';                   // অন্য কেউ আগে সেভ করেছে
+        return 'conflict';
       });
     }).catch(function (e) { status('অফলাইন'); console.error(e); return 'fail'; })
       .then(function (res) {
@@ -217,7 +213,7 @@
         if (res === 'fail') { retryLater(); return; }
         if (res !== 'conflict') return;
         return fetchRow(true).then(function (row) {
-          if (!row) { remoteStamp = ''; return push(tries + 1); }
+          if (!row) { evOk = EVN === 1; remoteStamp = ''; return push(tries + 1); }
           reconcile(row);
           return push(tries + 1);
         }).catch(function (e) { status('অফলাইন'); console.error(e); });
@@ -231,20 +227,34 @@
 
   function pull(first) {
     if (isBusy()) return Promise.resolve();
+    setBusy(true);
+    var shouldPush = false;
     return fetchRow(false).then(function (meta) {
-      if (!meta) {                           // সার্ভারে সারি নেই (টেবিল নতুন/ফাঁকা): পুরনো base ভুলে সব ডেটা মিলিয়ে তোলা, যাতে কিছু 'মুছে গেছে' ভাবা না হয়
-        if (localData()) { base = null; remoteStamp = ''; try { localStorage.removeItem(BASEKEY); localStorage.removeItem(STAMPKEY); } catch (e) {} return push(0); }
+      if (!meta) {                           // সার্ভারে সারি নেই: আয়োজনটি মোছা হয়েছে কিনা পুনরায় যাচাই হবে
+        if (localData()) {
+          evOk = EVN === 1;
+          base = null; remoteStamp = '';
+          try { localStorage.removeItem(BASEKEY); localStorage.removeItem(STAMPKEY); } catch (e) {}
+          shouldPush = true;
+        }
         return;
       }
-      if (meta.updated_at === remoteStamp) { if (!timer && !retryT && !appBusy() && dirty()) push(0); return; }   // সার্ভারে যায়নি এমন লোকাল ডেটা থাকলে আবার পাঠাও
-      if (appBusy()) return;                 // অ্যাপ এইমাত্র সেভ করছে, একটু পরে
+      if (meta.updated_at === remoteStamp) {
+        if (!timer && !retryT && !appBusy() && dirty()) shouldPush = true;
+        return;
+      }
+      if (appBusy()) return;
       return fetchRow(true).then(function (row) {
         if (!row) return;
         var needPush = reconcile(row);
         status('আপডেট ✔');
         if (needPush) { clearTimeout(timer); timer = setTimeout(function () { timer = null; push(0); }, 300); }
       });
-    }).catch(function (e) { status('অফলাইন'); console.error('pull', e); });
+    }).catch(function (e) { status('অফলাইন'); console.error('pull', e); })
+      .then(function () {
+        setBusy(false);
+        if (shouldPush) return push(0);
+      });
   }
 
   pull(true);
@@ -253,5 +263,5 @@
   function flush() { if (timer) { clearTimeout(timer); timer = null; push(0, true); } else if (dirty()) push(0, true); }
   document.addEventListener('visibilitychange', function () { if (document.hidden) flush(); else pull(false); });
   window.addEventListener('pagehide', flush);
-  window.addEventListener('online', function () { pull(false); if (dirty()) push(0); });
+  window.addEventListener('online', function () { pull(false); });
 })();

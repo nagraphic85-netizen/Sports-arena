@@ -6945,7 +6945,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     const params = getApiParams();
     const isClassicFem = (params.prof === 'female_classic');
     const isNativeMale = (params.prof === 'male_native');
-    const canCloud = (location.protocol === 'https:' || location.protocol === 'http:') && navigator.onLine && !isClassicFem && !isNativeMale;
+    const canCloud = (typeof navigator === 'undefined' || navigator.onLine !== false) && !isClassicFem && !isNativeMale;
 
     getCtx();
     setupEchoBus(useEcho);
@@ -17454,14 +17454,14 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
 
   window.saSeqSetVoice142 = function(val, statusId){
     const prof = String(val || 'male_bashkar').trim();
+    window.__saVoiceProfile = prof;
+    try { localStorage.setItem('sa_vprof_cf', prof); } catch(e){}
     try {
+      if(typeof window.paSetVoiceProfile === 'function'){
+        window.paSetVoiceProfile(prof);
+      }
       if(typeof window.saSyncAllVoiceSelectors === 'function'){
         window.saSyncAllVoiceSelectors(prof);
-      } else if(typeof window.paSetVoiceProfile === 'function'){
-        window.paSetVoiceProfile(prof);
-      } else {
-        window.__saVoiceProfile = prof;
-        localStorage.setItem('sa_vprof_cf', prof);
       }
     } catch(e){}
     syncSeqVoiceSelects142();
@@ -18600,6 +18600,8 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
     }
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${tot} ${tot}" width="${sz}" height="${sz}" shape-rendering="crispEdges" style="display:block;background:#fff;border:1px solid #000;border-radius:6px"><rect width="${tot}" height="${tot}" fill="#fff"/>${rects}</svg>`;
   }
+  window.qrSvg94 = qrSvg94;
+  window.saMakeQrSvg = qrSvg94;
 
   function kindOf94(it){
     const t = String((it && it.title) || '').toLowerCase();
@@ -18634,6 +18636,7 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
       } catch(e){}
     }
   }
+  window.speak94 = speak94;
 
   function runAnthem94(kind, delaySec){
     const sec = Math.max(1, Math.min(10, parseInt(delaySec || 4, 10) || 4));
@@ -18714,7 +18717,7 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
       return `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;border-radius:10px;border:1px solid ${done ? '#22c55e' : 'rgba(56,189,248,.35)'};background:${done ? 'rgba(34,197,94,.12)' : 'rgba(255,255,255,.04)'}">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <span style="padding:2px 8px;border-radius:999px;background:rgba(56,189,248,.18);border:1px solid #38bdf8;font-weight:700;font-size:12.5px">#${idx + 1}</span>
+            <span style="padding:2px 8px;border-radius:999px;background:rgba(56,189,248,.18);border:1px solid #38bdf8;font-weight:700;font-size:12.5px">#${idx + 1} (SEQ-${String(idx + 1).padStart(2,'0')}-${({anthem:'ANTHEM',national_song:'SONG',oath:'OATH',guest_list:'GUEST'})[kindOf94(it)]||'STEP'})</span>
             <b style="${done ? 'text-decoration:line-through;opacity:.75' : ''}">${esc(it.title)}</b>
             <span class="mu" style="font-size:11.5px">[QR #${idx + 1}]</span>
           </div>
@@ -18850,22 +18853,23 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
 
     const rows = st.items.map((it, i) => {
       const k = kindOf94(it);
-      const payload = JSON.stringify({ sa_qr: 'cer_v94', kind: k, idx: i, id: String(it.id || '').slice(0, 24) });
+      const tagMap = { anthem: 'ANTHEM', national_song: 'SONG', oath: 'OATH', guest_list: 'GUEST' };
+      const engCode = 'SEQ-' + String(i + 1).padStart(2, '0') + '-' + (tagMap[k] || 'STEP');
       const tag = k === 'anthem' ? ' [জাতীয় সঙ্গীত + বাজনা]'
         : k === 'national_song' ? ' [জাতীয় গীত + বাজনা]'
         : k === 'oath' ? ' [শপথবাক্য]'
         : k === 'guest_list' ? ' [অতিথি তালিকা]' : '';
       return `
         <tr>
-          <td style="width:10%;text-align:center;font-weight:700">${i + 1}</td>
-          <td style="width:62%">
+          <td style="width:14%;text-align:center;font-weight:700">#${i + 1}<br><span style="font-size:10px;font-family:monospace">(${engCode})</span></td>
+          <td style="width:58%">
             <div style="font-weight:700;font-size:13.5px">${esc(it.title)}${tag}</div>
-            <div style="font-size:11px;color:#334155;margin-top:2px">কোড: #QR-${i + 1}</div>
+            <div style="font-size:11px;color:#334155;margin-top:2px">কোড: (${engCode})</div>
           </td>
           <td style="width:28%;text-align:center">
             <div style="display:inline-flex;flex-direction:column;align-items:center;gap:3px">
-              ${qrSvg94(payload, qrPx)}
-              <span style="font-size:10px;font-weight:700">#QR-${i + 1}</span>
+              ${qrSvg94(engCode, qrPx)}
+              <span style="font-size:10px;font-weight:700;font-family:monospace">(${engCode})</span>
             </div>
           </td>
         </tr>
@@ -18964,31 +18968,60 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
   };
 
   window.saCerHandleQrScan94 = function(raw){
+    const sRaw = String(raw || '').trim();
+    if(!sRaw) return false;
     let obj = null;
-    try { obj = JSON.parse(String(raw || '').trim()); } catch(e){ obj = null; }
-    if(!obj || obj.sa_qr !== 'cer_v94') return false;
+    try { obj = JSON.parse(sRaw); } catch(e){ obj = null; }
+
+    const seqMatch = sRaw.match(/^SEQ[-_]?0*(\d+)(?:[-_]([A-Za-z]+))?$/i);
+    if(!obj && seqMatch){
+      const idx0 = Math.max(0, (parseInt(seqMatch[1], 10) || 1) - 1);
+      const tagCode = (seqMatch[2] || '').toUpperCase();
+      const kindMap = { ANTHEM: 'anthem', SONG: 'national_song', OATH: 'oath', GUEST: 'guest_list', STEP: 'seq_step' };
+      obj = { sa_qr: 'cer_v94', idx: idx0, kind: kindMap[tagCode] || 'seq_step', engCode: sRaw.toUpperCase() };
+    }
+
+    if(!obj || (obj.sa_qr !== 'cer_v94' && obj.sa_qr !== 'cer_v104')) return false;
 
     if(typeof window.saCloseQrScan === 'function') window.saCloseQrScan();
     if(typeof window.saProOpen === 'function') window.saProOpen('ceremony');
 
     const st = readSeq94();
     const idx = (typeof obj.idx === 'number' && st.items[obj.idx]) ? obj.idx : st.items.findIndex(x => x.id === obj.id);
-    const item = (idx >= 0 ? st.items[idx] : null) || { title: obj.title || 'পর্ব', speech: '' };
+    const item = (idx >= 0 ? st.items[idx] : null) || { title: obj.title || ('পর্ব ' + ((obj.idx || 0) + 1)), speech: '' };
+    const k = obj.kind || kindOf94(item);
     const delaySec = parseInt(document.getElementById('sa-qr-anthem-delay-94')?.value || '4', 10) || 4;
 
-    if(obj.kind === 'guest_list'){
+    setTimeout(() => {
+      try {
+        if(typeof renderSeqList94 === 'function') renderSeqList94();
+        const listEl = document.getElementById('sa-seq-list-94');
+        if(listEl){
+          listEl.style.display = 'block';
+          listEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      } catch(e){}
+    }, 120);
+
+    if(k === 'guest_list'){
       speak94(`${item.title}। ${item.speech || ''}`, 'sa-cer-status-94');
-      if(typeof window.saCerOpenGuestFullPanel === 'function') window.saCerOpenGuestFullPanel();
       return true;
     }
-    if(obj.kind === 'anthem' || obj.kind === 'national_song'){
-      runAnthem94(obj.kind, delaySec);
+    if(k === 'oath'){
+      if(typeof window.saStartOath === 'function'){
+        window.saStartOath();
+      } else {
+        speak94(item.title, 'sa-cer-status-94');
+      }
       return true;
     }
-    speak94(`${(idx >= 0 ? (idx + 1) + ' নম্বর পর্ব— ' : '')}${item.title}। ${item.speech || ''}`, 'sa-cer-status-94');
+    if(k === 'anthem' || k === 'national_song'){
+      runAnthem94(k, delaySec);
+      return true;
+    }
+    speak94(`${(idx >= 0 ? idx + 1 : ((obj.idx || 0) + 1))} নম্বর পর্ব— ${item.title}। ${item.speech || ''}`, 'sa-cer-status-94');
     return true;
   };
-
   window.saCerPromptScan94 = function(){
     const st = readSeq94();
     const hint = st.items.map((x, i) => `${i + 1}. ${x.title}`).join('\n');
@@ -19822,8 +19855,18 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
   function speakLine(txt){
     setStatus('🔊 ' + txt);
     duckBgmForSpeech(Math.max(3, Math.ceil(String(txt || '').length / 14)));
-    if(typeof speak94 === 'function'){
-      speak94(txt, 'sa-cer-status-104');
+    const selEl = document.getElementById('sa-cer-center-voice-146') || document.getElementById('sa-seq-voice-94');
+    const prof = (selEl && selEl.value) || window.__saVoiceProfile || (function(){ try { return localStorage.getItem('sa_vprof_cf'); } catch(e){ return ''; } })() || 'male_bashkar';
+    window.__saVoiceProfile = prof;
+    try {
+      if(typeof window.paSetVoiceProfile === 'function') window.paSetVoiceProfile(prof);
+      if(typeof window.saSyncAllVoiceSelectors === 'function') window.saSyncAllVoiceSelectors(prof);
+    } catch(e){}
+    if(typeof window.saCerSpeakClean === 'function'){
+      try { window.saCerSpeakClean(txt, 'sa-cer-status-104', selEl ? selEl.id : 'sa-cer-center-voice-146'); return; } catch(e){}
+    }
+    if(typeof window.speak94 === 'function'){
+      window.speak94(txt, 'sa-cer-status-104');
     } else if(typeof speechSynthesis !== 'undefined'){
       try {
         speechSynthesis.cancel();
@@ -20011,11 +20054,35 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
     setStatus('⏹ সব অডিও, ব্যাকগ্রাউন্ড মিউজিক ও ঘোষণা বন্ধ করা হয়েছে।');
   }
 
+  function stageEngCode104(s, i){
+    const t = String((s && s.title) || '').toLowerCase();
+    const tab = String((s && s.tab) || '').toLowerCase();
+    let tag = 'STEP';
+    if(t.includes('জাতীয় সঙ্গীত') || t.includes('জাতীয় সঙ্গীত') || t.includes('anthem')) tag = 'ANTHEM';
+    else if(t.includes('জাতীয় গীত') || t.includes('বন্দে')) tag = 'SONG';
+    else if(t.includes('শপথ')) tag = 'OATH';
+    else if(t.includes('বিচারক') || tab === 'judges') tag = 'JUDGE';
+    else if(t.includes('অতিথি') || t.includes('বরণ') || t.includes('উদ্বোধন') || tab === 'guests') tag = 'GUEST';
+    else if(t.includes('পতাকা')) tag = 'FLAG';
+    else if(t.includes('মশাল')) tag = 'TORCH';
+    else if(t.includes('মার্চ')) tag = 'MARCH';
+    return 'SEQ-' + String(i + 1).padStart(2, '0') + '-' + tag;
+  }
+
   function qrSvg(payloadObj, px){
-    const s = JSON.stringify(payloadObj);
-    if(typeof window.saMakeQrSvg === 'function') return window.saMakeQrSvg(s, px);
-    if(typeof qrSvg94 === 'function') return qrSvg94(s, px);
-    return `<div style="width:${px}px;height:${px}px;border:1px solid #000;display:inline-flex;align-items:center;justify-content:center;font-size:10px">QR</div>`;
+    const sz = px || 120;
+    const s = (typeof payloadObj === 'string') ? payloadObj : JSON.stringify(payloadObj);
+    try {
+      if(typeof window.saQR === 'function'){
+        const dataUrl = window.saQR(s, Math.max(280, sz * 3), 14);
+        if(dataUrl && dataUrl.startsWith('data:image/')){
+          return `<img src="${dataUrl}" width="${sz}" height="${sz}" alt="QR" style="display:block;width:${sz}px;height:${sz}px;background:#fff;border:1px solid #000;border-radius:6px;image-rendering:pixelated">`;
+        }
+      }
+    } catch(e){}
+    if(typeof window.saMakeQrSvg === 'function') return window.saMakeQrSvg(s, sz);
+    if(typeof window.qrSvg94 === 'function') return window.qrSvg94(s, sz);
+    return `<div style="width:${sz}px;height:${sz}px;border:1px solid #000;display:inline-flex;align-items:center;justify-content:center;font-size:10px">QR</div>`;
   }
 
   function enrichedStageDetails(st, stage){
@@ -20066,14 +20133,14 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
           title: g.role || 'সম্মানীয় অতিথি',
           sub: [g.name && g.name.trim() ? g.name.trim() : '(নাম লেখার ঘর)', g.org].filter(Boolean).join(' • '),
           foot: g.item ? `🎁 বরণ/উপহার: ${g.item}` : '🎁 অতিথিবরণ ও উপহার কার্ড',
-          payload: { sa_qr: 'cer_v104', tab: 'guests', guestId: g.id, title: `${g.role}${g.name ? ' — ' + g.name : ''}` }
+          payload: 'GST-' + String(i + 1).padStart(2, '0')
         }))
       : st.stages.map((s, i) => ({
           badge: `পর্ব #${i + 1}${s.time ? ' • ' + s.time : ''}`,
           title: s.title || 'অনুষ্ঠান পর্ব',
           sub: (s.speech || '').slice(0, 72) + ((s.speech || '').length > 72 ? '…' : ''),
-          foot: `স্টেশন QR #${i + 1} (স্ক্যান করুন)`,
-          payload: { sa_qr: 'cer_v104', tab: s.tab || 'script', stageId: s.id, idx: i, title: s.title }
+          foot: `স্টেশন QR #${i + 1} (${stageEngCode104(s, i)})`,
+          payload: stageEngCode104(s, i)
         }));
 
     if(!items.length){
@@ -20125,21 +20192,21 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
   // === মূল স্ক্রিপ্ট ও তালিকা প্রিন্ট/PDF ===
   function buildMasterScriptHtml(withQr){
     const st = readState();
-    const qrPx = 64;
+    const qrPx = 116;
     const rows = st.stages.map((s, i) => {
       const details = enrichedStageDetails(st, s).replace(/\n/g, '<br>');
-      const payload = { sa_qr: 'cer_v104', tab: s.tab || 'script', stageId: s.id, idx: i, title: s.title };
+      const engCode = stageEngCode104(s, i);
       const qrCell = withQr ? `
-        <td style="width:19%;text-align:center">
-          <div style="display:inline-flex;flex-direction:column;align-items:center;gap:2px">
-            ${qrSvg(payload, qrPx)}
-            <span style="font-size:9px;font-weight:700">#QR-${i + 1}</span>
+        <td style="width:24%;text-align:center">
+          <div style="display:inline-flex;flex-direction:column;align-items:center;gap:3px">
+            ${qrSvg(engCode, qrPx)}
+            <span style="font-size:10px;font-weight:700;font-family:monospace">(${engCode})</span>
           </div>
         </td>
       ` : '';
       return `
         <tr>
-          <td style="width:6%;text-align:center;font-weight:700">${i + 1}</td>
+          <td style="width:11%;text-align:center;font-weight:700">${i + 1}<br><span style="font-size:9px;font-family:monospace">(${engCode})</span></td>
           <td style="width:11%;text-align:center;font-weight:700">${esc4(s.time || '—')}</td>
           <td style="${withQr ? 'width:64%' : 'width:83%'}">
             <div style="font-weight:700;font-size:13.5px">${esc4(s.title)}</div>
@@ -20184,7 +20251,7 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
     const isGuest = type === 'guests';
     const list = isGuest ? st.guests : st.judges;
     const title = isGuest ? 'সম্মানীয় অতিথি তালিকা' : 'সম্মানীয় বিচারকমণ্ডলীর তালিকা';
-    const payload = { sa_qr: 'cer_v104', tab: isGuest ? 'guests' : 'judges', title };
+    const payload = isGuest ? 'TAB-GUESTS' : 'TAB-JUDGES';
 
     const rows = list.map((p, i) => `
       <tr>
@@ -20205,7 +20272,7 @@ html body:not(#gl) .b[style*="background"]{-webkit-backdrop-filter:blur(var(--gl
               <div style="font-size:13px;font-weight:700;margin-top:2px">${title} ${withQr ? '(QR যুক্ত)' : '(QR ছাড়া)'}</div>
               <div style="font-size:11.5px;color:#334155">${esc4(getSubHeading())} • ${esc4(getActor())}</div>
             </div>
-            ${withQr ? `<div style="text-align:center">${qrSvg(payload, 64)}<div style="font-size:9.5px;font-weight:700">ট্যাব QR</div></div>` : ''}
+            ${withQr ? `<div style="text-align:center">${qrSvg(payload, 96)}<div style="font-size:10px;font-weight:700;font-family:monospace">(${payload})</div></div>` : ''}
           </div>
           <table class="tbl-104">
             <thead>
@@ -22809,8 +22876,27 @@ else if(tab === 'audio'){
   // QR স্ক্যান হ্যান্ডলার: সরাসরি সঠিক ট্যাব, পর্ব বা নির্দিষ্ট অতিথিকে খুলবে
   const prevQr = window.saCerHandleQrScan94;
   window.saCerHandleQrScan94 = function(raw){
+    const sRaw = String(raw || '').trim();
     let obj = null;
-    try { obj = JSON.parse(String(raw || '').trim()); } catch(e){ obj = null; }
+    try { obj = JSON.parse(sRaw); } catch(e){ obj = null; }
+    if(!obj && sRaw){
+      const mSeq = sRaw.match(/^SEQ[-_]?0*(\d+)(?:[-_]([A-Za-z]+))?$/i);
+      const mGst = sRaw.match(/^GST[-_]?0*(\d+)$/i);
+      const mTab = sRaw.match(/^TAB[-_](GUESTS|JUDGES)$/i);
+      const st0 = readState();
+      if(mSeq){
+        const i0 = Math.max(0, (parseInt(mSeq[1], 10) || 1) - 1);
+        const stg = (st0.stages && st0.stages[i0]) || null;
+        obj = { sa_qr: 'cer_v104', idx: i0, tab: (stg && stg.tab) || '', title: (stg && stg.title) || ('পর্ব ' + (i0 + 1)), engCode: sRaw.toUpperCase() };
+      } else if(mGst){
+        const gIdx = Math.max(0, (parseInt(mGst[1], 10) || 1) - 1);
+        const g = (st0.guests && st0.guests[gIdx]) || null;
+        obj = { sa_qr: 'cer_v104', tab: 'guests', guestId: g ? g.id : '', title: g ? ((g.role || '') + (g.name ? ' — ' + g.name : '')) : ('অতিথি #' + (gIdx + 1)) };
+      } else if(mTab){
+        const tb = mTab[1].toLowerCase();
+        obj = { sa_qr: 'cer_v104', tab: tb, title: tb === 'guests' ? 'সম্মানীয় অতিথি তালিকা' : 'সম্মানীয় বিচারকমণ্ডলীর তালিকা' };
+      }
+    }
     if(obj && (obj.sa_qr === 'cer_v104' || obj.sa_qr === 'cer_v94')){
       if(typeof window.saCloseQrScan === 'function') window.saCloseQrScan();
       if(typeof window.saProOpen === 'function') window.saProOpen('ceremony');

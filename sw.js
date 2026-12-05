@@ -1,5 +1,5 @@
-/* Sports Arena service worker — অফলাইনে অ্যাপ খোলার জন্য (v4) */
-const CACHE = 'sports-arena-v4';
+/* Sports Arena service worker — অফলাইনে অ্যাপ খোলার জন্য (v5) */
+const CACHE = 'sports-arena-v5';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './supabase-config.js', './supabase-sync.js'];
 /* বাইরের লাইব্রেরি/ফন্ট: একবার অনলাইনে লোড হলে ক্যাশে থাকবে */
 const EXT = ['https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap',
@@ -39,13 +39,14 @@ self.addEventListener('fetch', e => {
       if (res && (res.status === 200 || res.type === 'opaque')) cache.put(r, res.clone());
       return res;
     });
+    net.catch(() => {});                                    // ব্যাকগ্রাউন্ডে ফেচ ব্যর্থ হলে এরর ঠেকানো
     const timer = new Promise(ok => setTimeout(ok, WAIT, null));
     try {
       const first = await Promise.race([net, timer]);
       if (first) return first;
-      return (await fromCache()) || net;                     // ধীর নেটওয়ার্ক: ক্যাশ থাকলে সেটা, নইলে অপেক্ষা
+      return (await fromCache()) || net;                    // ধীর নেটওয়ার্ক: ক্যাশ থাকলে সেটা, নইলে অপেক্ষা
     } catch (err) {
-      return (await fromCache()) || Response.error();        // অফলাইন: ক্যাশ, নইলে ফাঁকা ব্যর্থতা (HTML নয়)
+      return (await fromCache()) || Response.error();       // অফলাইন: ক্যাশ, নইলে ফাঁকা ব্যর্থতা (HTML নয়)
     }
   })());
 });
