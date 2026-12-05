@@ -614,7 +614,7 @@ const bi=e=>EN[e]?e+' / '+EN[e]:e;
 const POS=['১ম','২য়','৩য়','৪র্থ'];
 /* অংশগ্রহণকারীর ইউনিট ও স্কুল: স্কুল-অ্যাডমিন হলে শুধু স্কুল, নইলে ইউনিট (জিপি/সার্কেল) + স্কুলের নাম */
 const loc=a=>{const u=U(a.school)||{};return(u.lvl||u.role)==='school'?{u:'',s:u.name||''}:{u:u.name||'',s:a.sch||''}};
-const byChest=(c,cat)=>DB.a.find(a=>String(a.chest)===String(c)&&(!cat||a.cat===cat));
+const byChest=(c,cat,pid,sid)=>{if(pid!=null&&pid!==''){const z=DB.a.find(a=>String(a.id)===String(pid));if(z)return z}const sc=sid||(typeof ME!=='undefined'&&ME&&ME.role!=='owner'?ME.id:'');if(sc&&typeof schools==='function'){const ids=schools(sc).map(s=>s.id),z=DB.a.find(a=>ids.includes(a.school)&&String(a.chest)===String(c)&&(!cat||a.cat===cat));if(z)return z}return DB.a.find(a=>String(a.chest)===String(c)&&(!cat||a.cat===cat))};
 const cmpC=(x,y)=>String(x.chest).replace('T','')-String(y.chest).replace('T','');
 const sch=ids=>DB.a.filter(a=>ids.includes(a.school));
 const tabs=(L)=>{const tb=document.querySelector('.tabs');if(!tb)return;L.forEach(([k,l])=>{if(![...tb.children].some(b=>b.textContent===l)){const b=document.createElement('button');b.className='b'+(TAB===k?' on':'');b.textContent=l;b.onclick=()=>setT(k);tb.insertBefore(b,tb.lastElementChild)}})};
@@ -676,14 +676,14 @@ function chart(kind){const cats=kind==='cult'?['cult']:['boys','girls'],rs=RK().
 function byEvent(){const rs=RK();if(!rs.length)return null;let b='',n=0;
  ordEv().forEach(([c,s,e])=>{const x=rs.find(r=>r.cat===c&&r.sec===s&&r.ev===e);if(!x)return;
   const evQr=(typeof window.saMakeResEvQr==='function')?window.saMakeResEvQr(c,s,e,96):'';
-  b+=`<div style="break-inside:avoid;margin-bottom:6px"><table style="table-layout:fixed;width:100%">${ME.role==='gp'?`<colgroup><col style="width:9%"><col style="width:11%"><col style="width:34%"><col style="width:36%"><col style="width:10%"></colgroup>`:`<colgroup><col style="width:8%"><col style="width:10%"><col style="width:28%"><col style="width:26%"><col style="width:18%"><col style="width:10%"></colgroup>`}<tr><th colspan="${ME.role==='gp'?5:6}" style="padding:3px 6px"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><span>ইভেন্ট ${++n}: ${CN[c]}${s?' '+SN[s]:''} — ${esc(e)}</span>${evQr?`<img src="${evQr}" style="width:12mm;height:12mm;background:#fff;padding:0.4mm;border:1px solid #94a3b8;flex-shrink:0" alt="Event QR">`:''}</div></th></tr><tr><th>স্থান</th><th>চেস্ট</th><th>নাম</th><th>বিদ্যালয়</th>${ME.role==='gp'?'':'<th>'+UL[ME.role]+'</th>'}<th>পয়েন্ট</th></tr>${x.win.map(w=>{const a=byChest(w.chest,c),l=a?loc(a):{u:'',s:''};return`<tr><td>${POS[w.pos-1]}</td><td>${esc(w.chest)}</td><td>${esc(w.name)}${a&&a.bn?'<br>('+esc(a.bn)+')':''}</td><td>${esc(l.s||w.school)}</td>${ME.role==='gp'?'':'<td>'+esc(l.u||w.school)+'</td>'}<td>${pt(w.pos)}</td></tr>`}).join('')}</table></div>`});
+  b+=`<div style="break-inside:avoid;margin-bottom:6px"><table style="table-layout:fixed;width:100%">${ME.role==='gp'?`<colgroup><col style="width:9%"><col style="width:11%"><col style="width:34%"><col style="width:36%"><col style="width:10%"></colgroup>`:`<colgroup><col style="width:8%"><col style="width:10%"><col style="width:28%"><col style="width:26%"><col style="width:18%"><col style="width:10%"></colgroup>`}<tr><th colspan="${ME.role==='gp'?5:6}" style="padding:3px 6px"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><span>ইভেন্ট ${++n}: ${CN[c]}${s?' '+SN[s]:''} — ${esc(e)}</span>${evQr?`<img src="${evQr}" style="width:12mm;height:12mm;background:#fff;padding:0.4mm;border:1px solid #94a3b8;flex-shrink:0" alt="Event QR">`:''}</div></th></tr><tr><th>স্থান</th><th>চেস্ট</th><th>নাম</th><th>বিদ্যালয়</th>${ME.role==='gp'?'':'<th>'+UL[ME.role]+'</th>'}<th>পয়েন্ট</th></tr>${x.win.map(w=>{const a=byChest(w.chest,c,w.pid,x.gp),l=a?loc(a):{u:'',s:''};return`<tr><td>${POS[w.pos-1]}</td><td>${esc(w.chest)}</td><td>${esc(w.name)}${a&&a.bn?'<br>('+esc(a.bn)+')':''}</td><td>${esc(l.s||w.school)}</td>${ME.role==='gp'?'':'<td>'+esc(l.u||w.school)+'</td>'}<td>${pt(w.pos)}</td></tr>`}).join('')}</table></div>`});
  return`<style>@page{size:A4 portrait;margin:8mm}</style><div class="pg">${hdr(ME,'ফলাফল — ইভেন্ট অনুযায়ী')}${b}${sigBox(ME)}</div>`}
 function byUnit(){const rs=RK();if(!rs.length)return null;const M={};rs.forEach(x=>x.win.forEach(w=>{(M[unitOf(x,w)]=M[unitOf(x,w)]||[]).push({x,w})}));
  let h='<style>@page{size:A4 portrait;margin:8mm}</style>',b='';
  Object.keys(M).sort().forEach(u=>{const tp=M[u].reduce((s,r)=>s+pt(r.w.pos),0);
-  b+=`<div style="break-inside:avoid;margin-bottom:8px"><h3>${esc(u)} — মোট ${tp} পয়েন্ট</h3><table style="table-layout:fixed;width:100%"><colgroup><col style="width:5%"><col style="width:14%"><col style="width:20%"><col style="width:7%"><col style="width:8%"><col style="width:20%"><col style="width:18%"><col style="width:8%"></colgroup><tr><th>ক্রম</th><th>বিভাগ</th><th>ইভেন্ট</th><th>স্থান</th><th>চেস্ট</th><th>নাম</th><th>বিদ্যালয়</th><th>পয়েন্ট</th></tr>${M[u].map((r,i)=>{const a=byChest(r.w.chest,r.x.cat);return`<tr><td>${i+1}</td><td>${CN[r.x.cat]} ${SN[r.x.sec]}</td><td>${esc(r.x.ev)}</td><td>${POS[r.w.pos-1]}</td><td>${esc(r.w.chest)}</td><td>${esc(r.w.name)}${a&&a.bn?'<br>('+esc(a.bn)+')':''}</td><td>${esc(a&&a.sch||(ME.role==='gp'?u:''))}</td><td>${pt(r.w.pos)}</td></tr>`}).join('')}</table></div>`});
+  b+=`<div style="break-inside:avoid;margin-bottom:8px"><h3>${esc(u)} — মোট ${tp} পয়েন্ট</h3><table style="table-layout:fixed;width:100%"><colgroup><col style="width:5%"><col style="width:14%"><col style="width:20%"><col style="width:7%"><col style="width:8%"><col style="width:20%"><col style="width:18%"><col style="width:8%"></colgroup><tr><th>ক্রম</th><th>বিভাগ</th><th>ইভেন্ট</th><th>স্থান</th><th>চেস্ট</th><th>নাম</th><th>বিদ্যালয়</th><th>পয়েন্ট</th></tr>${M[u].map((r,i)=>{const a=byChest(r.w.chest,r.x.cat,r.w.pid,r.x.gp),l=a?loc(a):{u:'',s:''};return`<tr><td>${i+1}</td><td>${CN[r.x.cat]} ${SN[r.x.sec]}</td><td>${esc(r.x.ev)}</td><td>${POS[r.w.pos-1]}</td><td>${esc(r.w.chest)}</td><td>${esc(r.w.name)}${a&&a.bn?'<br>('+esc(a.bn)+')':''}</td><td>${esc(l.s||(a&&a.sch)||(ME.role==='gp'?u:''))}</td><td>${pt(r.w.pos)}</td></tr>`}).join('')}</table></div>`});
  return h+`<div class="pg">${hdr(ME,'ফলাফল — '+UL[ME.role]+' অনুযায়ী')}${b}${sigBox(ME)}</div>`}
-window.rcH=wc(function(){const A=[];RK().forEach(x=>x.win.forEach(w=>{const a=byChest(w.chest,x.cat);if(a)A.push({a:{...a,ev:[x.ev]},pos:w.pos})}));if(!A.length)return null;
+window.rcH=wc(function(){const A=[];RK().forEach(x=>x.win.forEach(w=>{const a=byChest(w.chest,x.cat,w.pid,x.gp);if(a)A.push({a:{...a,ev:[x.ev]},pos:w.pos})}));if(!A.length)return null;
  A.sort((p,q)=>ei({cat:p.a.cat,sec:p.a.sec,ev:p.a.ev[0]})-ei({cat:q.a.cat,sec:q.a.sec,ev:q.a.ev[0]})||p.pos-q.pos);
  return cardPages(A.map(r=>({a:r.a,mark:POSW[r.pos-1]})),'portrait')});
 window.resH=wc(function(){if(RPM==='pc1')return chart('bg');if(RPM==='pc2')return chart('cult');if(RPM==='ev')return byEvent();if(RPM==='cc')return rcH();if(RPM==='cp')return certH('pos');if(RPM==='cq')return certH('par');return byUnit()});
@@ -728,7 +728,7 @@ const awd=t=>{const y=58,mr=14,f='position:absolute;width:24mm;height:24mm;top:'
  return`<svg viewBox="0 0 60 60" style="${f};left:14mm;right:auto"><defs><linearGradient id="gt${t}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".45" stop-color="#f7c52b"/><stop offset="1" stop-color="#b9780a"/></linearGradient></defs><path d="M19 8H41V25C41 33 35 38 30 38C25 38 19 33 19 25Z" fill="url(#gt${t})"/><path d="M19 13H10C10 23 14 27 20 28M41 13H50C50 23 46 27 40 28" fill="none" stroke="#e0a21a" stroke-width="3" stroke-linecap="round"/><rect x="27" y="38" width="6" height="8" fill="#d99a14"/><rect x="20" y="46" width="20" height="7" rx="1.5" fill="url(#gt${t})"/><path d="M24 12V25" stroke="#fffbe0" stroke-width="2.2" stroke-linecap="round" opacity=".9"/><path d="M30 17L32 21.5L37 22L33.3 25L34.5 30L30 27.3L25.5 30L26.7 25L23 22L28 21.5Z" fill="#fff6c8" opacity=".9"/></svg><svg viewBox="0 0 60 60" style="${f};left:auto;right:${mr}mm"><defs><radialGradient id="gm${t}" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#fff6c0"/><stop offset=".5" stop-color="#f7c52b"/><stop offset="1" stop-color="#b9780a"/></radialGradient></defs><path d="M17 2H28L33 24H24Z" fill="#e11d48"/><path d="M43 2H32L27 24H36Z" fill="#1d4ed8"/><circle cx="30" cy="38" r="15" fill="url(#gm${t})"/><circle cx="30" cy="38" r="11" fill="none" stroke="#fff2a8" stroke-width="1.4" opacity=".9"/><path d="M30 29L32.6 35.4L39.5 35.9L34.2 40.4L35.9 47L30 43.4L24.1 47L25.8 40.4L20.5 35.9L27.4 35.4Z" fill="#fff6c8" stroke="#c98a10" stroke-width=".8"/></svg>`};
 function certItems(k){const L=[],rs=ME.role==='school'?DB.r.slice().sort((a,b)=>ei(a)-ei(b)):RK(),sc=ME.role,uen=UE[sc]||'';
  const mk=(a,o)=>{const l=loc(a),hc=[],gi=[];let hu=U(a.school);while(hu&&hu.role!=='owner'){hc.push(hu.name);gi.push(hu.id);hu=U(hu.parent)}if(l.s&&!hc.includes(l.s))hc.unshift(l.s);return{gi,h:hc.join(' / '),n:a.name,s:l.s||'',u:l.u,ue:uen,ev:o.ev,c:CE2[a.cat]+(a.sec?' '+a.sec:''),p:o.p,code:o.code}};
- if(k==='pos')rs.forEach(x=>x.win.forEach(w=>{const a=ME.role==='school'?DB.a.find(z=>z.school===ME.id&&String(z.chest)===String(w.chest)&&z.cat===x.cat):byChest(w.chest,x.cat);if(a&&w.pos<=3)L.push(mk(a,{ev:EN[x.ev]||x.ev,p:POSW[w.pos-1],code:[ME.id,'A',w.chest,ei(x),w.pos,x.cat].join('|')}))}));
+ if(k==='pos')rs.forEach(x=>x.win.forEach(w=>{const a=ME.role==='school'?DB.a.find(z=>z.school===ME.id&&((w.pid!=null&&String(z.id)===String(w.pid))||(String(z.chest)===String(w.chest)&&z.cat===x.cat))):byChest(w.chest,x.cat,w.pid,x.gp);if(a&&w.pos<=3)L.push(mk(a,{ev:EN[x.ev]||x.ev,p:POSW[w.pos-1],code:[ME.id,'A',w.chest,ei(x),w.pos,x.cat].join('|')}))}));
  else sch(schools(ME.id).map(s=>s.id)).forEach(a=>L.push(mk(a,{ev:a.ev.map(e=>EN[e]||e).join(' & '),p:'',code:[ME.id,'P',a.chest||a.id,'',0,a.cat].join('|')})));
  return L}
 window.certItems=certItems;
@@ -746,7 +746,7 @@ window.certH=wc(function(k){let L=certItems(k);if(window.CG)L=L.filter(window.CG
 window.docOf=(o=>function(i,t,z){let d=o(i,t,z);if(/class="ct[" ]/.test(i))d=d.replace(/body:before\{[^}]*\}/,'body:before{display:none}').replace(/\.pg:before\{[^}]*\}/,'.pg:before{display:none}');return d})(window.docOf);
 /* QR যাচাই পাতা: #verify=... লিংকে খুললে */
 const vf=()=>{const m=/^#verify=(.+)$/.exec(location.hash);if(!m)return'';const[aid,ty,ch,ev,pos,cat]=decodeURIComponent(m[1]).replace(/~/g,'|').split('|');let a=null,r=null,ok=false;
- if(ty==='A'){r=DB.r.find(x=>String(ei(x))===ev&&(!cat||x.cat===cat)&&x.win.some(w=>String(w.chest)===ch&&String(w.pos)===pos));if(r)a=byChest(ch,r.cat)}else a=cat?byChest(ch,cat):byChest(ch);
+ if(ty==='A'){r=DB.r.find(x=>String(ei(x))===ev&&(!cat||x.cat===cat)&&x.win.some(w=>String(w.chest)===ch&&String(w.pos)===pos));if(r){const mw=r.win.find(w=>String(w.chest)===ch&&String(w.pos)===pos);a=byChest(ch,r.cat,mw&&mw.pid,r.gp)}}else a=cat?byChest(ch,cat):byChest(ch);
  ok=!!a&&(ty!=='A'||!!r);let rows='';
  if(ok){const sc=U(a.school)||{},chain=[],ls=loc(a).s;let u=sc;while(u){chain.push(u);u=U(u.parent)}
   let d='',v='';for(const c of [U(aid)].concat(chain)){if(!c)continue;const x=(DB.ctx||{})[c.id]||{},y=(DB.vd||{})[c.id]||{};d=d||x.d||y.d||'';v=v||x.v||y.v||''}
@@ -3004,7 +3004,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
   const POS = ['১ম','২য়','৩য়','৪র্থ'], POSW = ['FIRST','SECOND','THIRD','FOURTH'];
   const TEN={'প্রধান':'Pradhan','পঞ্চায়েত সমিতির সভাপতি':'Sabhapati, Panchayat Samity','বিডিও':'BDO','এসআই অফ স্কুলস':'Sub-Inspector of Schools','অবর বিদ্যালয় পরিদর্শক (S.I.S.)':'Sub-Inspector of Schools','মহকুমা শাসক':'SDO','মহকুমা পরিদর্শক':'Sub-Divisional Inspector of Schools','সভাপতি':'President','সম্পাদক':'Secretary','ক্রীড়া সম্পাদক':'Sports Secretary','আহ্বায়ক':'Convener','প্রধান শিক্ষক':'Head Teacher'};
   const getSg = () => { const s = (DB.sg=DB.sg||{}), e = s[ME.id] || {i:{},t:{},p:{},t2:{},p2:{}}; return {i:e.i||{}, t:e.t||{}, p:e.p||{}, t2:e.t2||{}, p2:e.p2||{}}; };
-  const byChest = (c,cat) => DB.a.find(a=>String(a.chest)===String(c)&&(!cat||a.cat===cat));
+  const byChest=(c,cat,pid,sid)=>{if(pid!=null&&pid!==''){const z=DB.a.find(a=>String(a.id)===String(pid));if(z)return z}const sc=sid||(typeof ME!=='undefined'&&ME&&ME.role!=='owner'?ME.id:'');if(sc&&typeof schools==='function'){const ids=schools(sc).map(s=>s.id),z=DB.a.find(a=>ids.includes(a.school)&&String(a.chest)===String(c)&&(!cat||a.cat===cat));if(z)return z}return DB.a.find(a=>String(a.chest)===String(c)&&(!cat||a.cat===cat))};
   const loc = a => { const u = U(a.school)||{}; return (u.lvl||u.role)==='school' ? {u:'',s:u.name||''} : {u:u.name||'',s:a.sch||''}; };
   const cmpC = (x,y) => String(x.chest).replace('T','') - String(y.chest).replace('T','');
 
@@ -3637,7 +3637,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       const evStr = toPureBanglaScript(x.ev);
       segs.push({ text: `${catStr}-এর ${evStr} প্রতিযোগিতা—` });
       (x.win||[]).sort((a,b)=>a.pos-b.pos).forEach(w=>{
-        const a = byChest(w.chest, x.cat);
+        const a = byChest(w.chest, x.cat, w.pid, x.gp);
         const pName = toPureBanglaScript((a&&a.bn) ? a.bn : w.name);
         const uName = toPureBanglaScript(w.school);
         segs.push({ text: `${pWords[w.pos-1]}, চেস্ট নম্বর ${toPureBanglaScript(w.chest)}, ${pName}, ${uName}।` });
@@ -4077,7 +4077,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
         if(!w3.length) return;
         const evQr = (typeof window.saMakeResEvQr === 'function') ? window.saMakeResEvQr(x.cat, x.sec||'', x.ev, 96) : '';
         w3.forEach((w,i)=>{
-          const a = byChest(w.chest, x.cat), l = a ? loc(a) : {u:'',s:w.school};
+          const a = byChest(w.chest, x.cat, w.pid, x.gp), l = a ? loc(a) : {u:'',s:w.school};
           const pKey = `${x.id}_${w.pos}_${w.chest}`;
           const isDone = !!pMap[pKey];
           rows += `<tr style="${isDone?'background:#dcfce7':''}">${i===0?`<td rowspan="${w3.length}" style="text-align:center;font-weight:800;background:#fff">${++n}</td><td rowspan="${w3.length}" style="background:#fff;vertical-align:middle"><div style="display:flex;justify-content:space-between;align-items:center;gap:4px"><div style="line-height:1.25"><b>${CN[x.cat]}${x.sec?' '+SN[x.sec]:''}</b><br>${esc(x.ev)}</div>${evQr?`<img src="${evQr}" style="width:12.5mm;height:12.5mm;background:#fff;padding:0.4mm;border:1px solid #94a3b8;flex-shrink:0" alt="Event QR">`:''}</div></td>`:''}<td style="text-align:center;font-weight:800">${POS[w.pos-1]}</td><td style="text-align:center;font-weight:800">${esc(w.chest)}</td><td><b>${esc(w.name)}</b>${a&&a.bn?' ('+esc(a.bn)+')':''}${w.rec?' <small>['+esc(w.rec)+']</small>':''}</td><td>${esc(l.s||w.school)}${ME.role!=='gp'&&l.u?'<br><small>'+esc(l.u)+'</small>':''}</td><td class="pz-cell" onclick="const c=this.querySelector('input');if(event.target!==c){c.checked=!c.checked;c.dispatchEvent(new Event('change'))}"><input type="checkbox" class="pz-cb" data-pzk="${esc(pKey)}" ${isDone?'checked':''} onchange="if(window.parent&&window.parent.togglePrizeTick)window.parent.togglePrizeTick('${esc(pKey)}',this);else{const r=this.closest('tr');if(r)r.style.background=this.checked?'#dcfce7':''}"></td></tr>`;
@@ -4100,7 +4100,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       const rs = rsScope(), wins = [];
       let totPt = 0;
       rs.forEach(x=>(x.win||[]).forEach(w=>{
-        const a = byChest(w.chest, x.cat), l = a ? loc(a) : {u:'',s:w.school};
+        const a = byChest(w.chest, x.cat, w.pid, x.gp), l = a ? loc(a) : {u:'',s:w.school};
         if(w.school===uName || l.u===uName || l.s===uName){
           const pt = [5,3,1,0][w.pos-1]||0; totPt += pt; wins.push({x,w,a,l,pt});
         }
@@ -4358,7 +4358,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
   window.rcH = function(){
     const A = [];
     rsScope().forEach(x=>x.win.forEach(w=>{
-      const a = byChest(w.chest, x.cat);
+      const a = byChest(w.chest, x.cat, w.pid, x.gp);
       if(a) A.push({a:{...a, ev:[x.ev]}, pos:w.pos, mark:POSW[w.pos-1]});
     }));
     if(!A.length) return null;
@@ -6370,7 +6370,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
   }
   setTimeout(injectPermanentVoiceSelectors, 300);
 
-  const byChest = (c,cat) => DB.a.find(a=>String(a.chest)===String(c)&&(!cat||a.cat===cat));
+  const byChest=(c,cat,pid,sid)=>{if(pid!=null&&pid!==''){const z=DB.a.find(a=>String(a.id)===String(pid));if(z)return z}const sc=sid||(typeof ME!=='undefined'&&ME&&ME.role!=='owner'?ME.id:'');if(sc&&typeof schools==='function'){const ids=schools(sc).map(s=>s.id),z=DB.a.find(a=>ids.includes(a.school)&&String(a.chest)===String(c)&&(!cat||a.cat===cat));if(z)return z}return DB.a.find(a=>String(a.chest)===String(c)&&(!cat||a.cat===cat))};
   const loc = a => { const u = U(a.school)||{}; return (u.lvl||u.role)==='school' ? {u:'',s:u.name||''} : {u:u.name||'',s:a.sch||''}; };
   const cmpC = (x,y) => String(x.chest).replace('T','') - String(y.chest).replace('T','');
   const getCustomAudio = k => (DB.vaudio||{})[String(k||'').trim().toUpperCase()] || null;
