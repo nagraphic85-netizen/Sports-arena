@@ -24609,9 +24609,11 @@ else if(tab === 'audio'){
     padding: 3px 8px !important; font-size: 12px !important; min-height: 30px !important;
   }
 </style>
-<script id="sa-v166-enhancements">
+<script id="sa-v168-enhancements">
 (function(){
   if(window.__saV160Loaded) return;
+  window.__saV168Loaded = true;
+  window.__saV167Loaded = true;
   window.__saV166Loaded = true;
   window.__saV165Loaded = true;
   window.__saV164Loaded = true;
@@ -24867,7 +24869,251 @@ else if(tab === 'audio'){
     }
   }
 
-  window.saGetCeremonyGuests120 = function(){ return []; };
+  /* ===== v168: একমুখী (One-Way) অতিথি সিঙ্ক: অনুষ্ঠান সঞ্চালনা -> পুরস্কার বিতরণী ===== */
+  function getPrizeExtraGuests168(){
+    const uid = uidNow();
+    if(typeof DB !== 'undefined' && DB){
+      DB.cfg = DB.cfg || {};
+      DB.cfg.prizeExtraGuestMap = DB.cfg.prizeExtraGuestMap || {};
+      if(!Array.isArray(DB.cfg.prizeExtraGuestMap[uid])){
+        try {
+          const ls = JSON.parse(localStorage.getItem('sa_prize_extra_guests_' + uid) || '[]');
+          DB.cfg.prizeExtraGuestMap[uid] = Array.isArray(ls) ? ls : [];
+        } catch(e){ DB.cfg.prizeExtraGuestMap[uid] = []; }
+      }
+      return DB.cfg.prizeExtraGuestMap[uid];
+    }
+    return [];
+  }
+
+  function savePrizeExtraGuests168(arr, skipRunner){
+    const uid = uidNow();
+    try { localStorage.setItem('sa_prize_extra_guests_' + uid, JSON.stringify(arr)); } catch(e){}
+    if(typeof DB !== 'undefined' && DB){
+      DB.cfg = DB.cfg || {};
+      DB.cfg.prizeExtraGuestMap = DB.cfg.prizeExtraGuestMap || {};
+      DB.cfg.prizeExtraGuestMap[uid] = arr;
+      saveDb();
+    }
+    try { if(typeof window.saProRenderPrizeGuests === 'function') window.saProRenderPrizeGuests(); } catch(e){}
+    if(!skipRunner){
+      try { if(document.getElementById('sa-cer-runner-157')) renderCerRunner159(); } catch(e){}
+    }
+  }
+
+  function getPrizeHiddenGuests168(){
+    const uid = uidNow();
+    if(typeof DB !== 'undefined' && DB){
+      DB.cfg = DB.cfg || {};
+      DB.cfg.prizeHiddenGuestMap = DB.cfg.prizeHiddenGuestMap || {};
+      if(!Array.isArray(DB.cfg.prizeHiddenGuestMap[uid])){
+        try {
+          const ls = JSON.parse(localStorage.getItem('sa_prize_hidden_guests_' + uid) || '[]');
+          DB.cfg.prizeHiddenGuestMap[uid] = Array.isArray(ls) ? ls : [];
+        } catch(e){ DB.cfg.prizeHiddenGuestMap[uid] = []; }
+      }
+      return DB.cfg.prizeHiddenGuestMap[uid];
+    }
+    return [];
+  }
+
+  function savePrizeHiddenGuests168(arr, skipRunner){
+    const uid = uidNow();
+    try { localStorage.setItem('sa_prize_hidden_guests_' + uid, JSON.stringify(arr)); } catch(e){}
+    if(typeof DB !== 'undefined' && DB){
+      DB.cfg = DB.cfg || {};
+      DB.cfg.prizeHiddenGuestMap = DB.cfg.prizeHiddenGuestMap || {};
+      DB.cfg.prizeHiddenGuestMap[uid] = arr;
+      saveDb();
+    }
+    try { if(typeof window.saProRenderPrizeGuests === 'function') window.saProRenderPrizeGuests(); } catch(e){}
+    if(!skipRunner){
+      try { if(document.getElementById('sa-cer-runner-157')) renderCerRunner159(); } catch(e){}
+    }
+  }
+
+  function getCeremonyGuestCopy168(){
+    const raw = getSharedGuests159();
+    return raw.map(g => {
+      const roles = (typeof guestFullRoles161 === 'function')
+        ? guestFullRoles161(g)
+        : [[g.role || g.post || '', g.org1 || ''].filter(Boolean).join(', '), [g.role2 || '', g.org2 || ''].filter(Boolean).join(', ')].filter(Boolean).join(' এবং ');
+      return {
+        id: g.id || ('cer_' + String(g.name || '').trim().toLowerCase()),
+        name: String(g.name || '').trim(),
+        role: g.role || g.post || '',
+        org1: g.org1 || '',
+        role2: g.role2 || '',
+        org2: g.org2 || '',
+        desig: roles || g.desig || '',
+        gen: String(g.gen || '').toLowerCase() === 'f' ? 'F' : 'M',
+        fromCer: true,
+        source: 'ceremony'
+      };
+    }).filter(g => g.name);
+  }
+
+  window.saGetCeremonyGuests120 = getCeremonyGuestCopy168;
+
+  window.saGetOneWayPrizeGuests168 = function(){
+    const hidden = new Set(getPrizeHiddenGuests168().map(String));
+    const extras = getPrizeExtraGuests168().map((g, idx) => Object.assign({}, g, {
+      gen: String(g.gen || '').toLowerCase() === 'f' ? 'F' : 'M',
+      fromCer: false,
+      source: 'prize_only',
+      _extraIdx: idx
+    }));
+    const extraNames = new Set(extras.map(g => String(g.name || '').trim().toLowerCase()).filter(Boolean));
+    const cer = getCeremonyGuestCopy168().filter(g =>
+      !hidden.has(String(g.id)) && !extraNames.has(g.name.toLowerCase())
+    );
+    return cer.concat(extras);
+  };
+
+  window.saCer168AddPrizeExtraGuest = function(prefix){
+    const p = prefix || 'sa-gp159';
+    const nm = (document.getElementById(p+'-name')||{}).value || '';
+    if(!nm.trim()) return (typeof info==='function'?info('পুরস্কারদাতার নাম দিন।'):alert('পুরস্কারদাতার নাম দিন।'));
+    const r1 = (document.getElementById(p+'-r1')||{}).value || '';
+    const o1 = (document.getElementById(p+'-o1')||{}).value || '';
+    const r2 = (document.getElementById(p+'-r2')||{}).value || '';
+    const gen = (document.getElementById(p+'-gen')||{}).value || 'm';
+    const desig = [[r1.trim(), o1.trim()].filter(Boolean).join(', '), r2.trim()].filter(Boolean).join(' এবং ');
+    const arr = getPrizeExtraGuests168().slice();
+    arr.push({
+      id: 'px_' + Date.now() + '_' + Math.random().toString(36).slice(2,5),
+      name: nm.trim(), role: r1.trim(), org1: o1.trim(), role2: r2.trim(), org2: '',
+      desig: desig, gen: (String(gen).toLowerCase()==='f'?'F':'M')
+    });
+    ['name','r1','o1','r2'].forEach(k => { const el = document.getElementById(p+'-'+k); if(el) el.value=''; });
+    savePrizeExtraGuests168(arr, false);
+  };
+
+  window.saCer168DelPrizeExtraGuest = function(extraIdx){
+    const arr = getPrizeExtraGuests168().slice();
+    if(extraIdx < 0 || extraIdx >= arr.length) return;
+    arr.splice(extraIdx, 1);
+    savePrizeExtraGuests168(arr, false);
+  };
+
+  window.saCer168SpeakOneWayPrize = function(idx, isCert){
+    const g = window.saGetOneWayPrizeGuests168()[idx];
+    if(!g) return;
+    const item = isCert ? 'শংসাপত্র' : 'পুরস্কার';
+    const gObj = { name: g.name, role: g.role || g.desig || '', org1: g.org1 || '', role2: g.role2 || '', org2: g.org2 || '', gen: String(g.gen||'').toLowerCase()==='f'?'f':'m' };
+    speak159(`এখন বিজয়ী প্রতিযোগীদের হাতে ${item} তুলে দেওয়ার জন্য ${guestTitleStr(gObj)}-কে সসম্মানে অনুরোধ জানাচ্ছি।`);
+  };
+
+  window.saProRestoreHidden168 = function(){
+    savePrizeHiddenGuests168([], false);
+    const st = document.getElementById('sa-pr-status');
+    if(st) st.textContent = '✅ লুকানো মঞ্চের অতিথিদের আবার পুরস্কার বিতরণী তালিকায় ফেরানো হয়েছে।';
+  };
+
+  window.saProRenderPrizeGuests = function(selId){
+    const sel = document.getElementById('sa-pr-guest-sel');
+    if(!sel) return;
+    const list = window.saGetOneWayPrizeGuests168();
+    const hiddenCount = getPrizeHiddenGuests168().length;
+    if(!list.length){
+      sel.innerHTML = '<option value="">— কোনো অতিথি নেই (অনুষ্ঠান ট্যাবে বা নিচে লিখে সেভ করুন) —</option>';
+    } else {
+      sel.innerHTML = '<option value="">— পুরস্কার প্রদানকারী অতিথি বেছে নিন (' + list.length + ' জন) —</option>' +
+        list.map((g, i) => {
+          const gLbl = g.gen === 'F' ? 'মহিলা' : 'পুরুষ';
+          const dTxt = g.desig ? ' — ' + g.desig : '';
+          const tag = g.fromCer ? ' [🎤 মঞ্চের অতিথি]' : ' [🏆 অতিরিক্ত]';
+          return `<option value="${i}">${eFn(g.name)}${eFn(dTxt)} (${gLbl})${tag}</option>`;
+        }).join('');
+    }
+    if(selId != null){
+      const idx = list.findIndex(g => String(g.id) === String(selId));
+      if(idx >= 0) sel.value = String(idx);
+    }
+    const wrap = sel.parentElement && sel.parentElement.parentElement;
+    if(wrap){
+      let note = document.getElementById('sa-pr-oneway-note-168');
+      if(!note){
+        note = document.createElement('div');
+        note.id = 'sa-pr-oneway-note-168';
+        note.style.cssText = 'font-size:11.5px;color:#bae6fd;margin-top:5px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap';
+        wrap.appendChild(note);
+      }
+      note.innerHTML = `<span>🔗 একমুখী সিঙ্ক: অনুষ্ঠান সঞ্চালনা → পুরস্কার বিতরণী (এখানে যোগ/বাদ দিলে মূল অতিথি তালিকা বদলাবে না)</span>` +
+        (hiddenCount ? `<button type="button" class="b s" style="min-height:26px;padding:1px 8px;font-size:11.5px" onclick="window.saProRestoreHidden168()">👁️ লুকানো ফেরান (${bnNum(hiddenCount)})</button>` : '');
+    }
+  };
+
+  window.saProPickPrizeGuest = function(val){
+    if(val === '' || val == null) return;
+    const g = window.saGetOneWayPrizeGuests168()[Number(val)];
+    if(!g) return;
+    const nEl = document.getElementById('sa-pr-giver');
+    const dEl = document.getElementById('sa-pr-desig');
+    const gEl = document.getElementById('sa-pr-gen');
+    if(nEl) nEl.value = g.name || '';
+    if(dEl) dEl.value = g.desig || '';
+    if(gEl) gEl.value = g.gen === 'F' ? 'F' : 'M';
+    const st = document.getElementById('sa-pr-status');
+    if(st) st.textContent = `✅ পুরস্কারদাতা নির্বাচিত: ${g.name}${g.desig ? ' (' + g.desig + ')' : ''} [${g.fromCer ? 'মঞ্চের অতিথি' : 'অতিরিক্ত'}]`;
+    if(typeof window.saProSyncPrizeScript === 'function') window.saProSyncPrizeScript();
+  };
+
+  window.saProSavePrizeGuest = function(){
+    const nEl = document.getElementById('sa-pr-giver');
+    const dEl = document.getElementById('sa-pr-desig');
+    const gEl = document.getElementById('sa-pr-gen');
+    const st = document.getElementById('sa-pr-status');
+    const name = nEl ? nEl.value.trim() : '';
+    const desig = dEl ? dEl.value.trim() : '';
+    const gen = (gEl && gEl.value === 'F') ? 'F' : 'M';
+    if(!name){
+      if(st) st.textContent = '⚠️ তালিকায় সেভ করতে আগে পুরস্কারদাতার নাম লিখুন।';
+      if(nEl) nEl.focus();
+      return;
+    }
+    const list = getPrizeExtraGuests168().slice();
+    const existing = list.find(x => String(x.name || '').trim().toLowerCase() === name.toLowerCase());
+    let savedId;
+    if(existing){
+      existing.name = name;
+      existing.desig = desig;
+      existing.gen = gen;
+      savedId = existing.id;
+    } else {
+      savedId = 'px_' + Date.now();
+      list.push({ id: savedId, name, desig, gen });
+    }
+    savePrizeExtraGuests168(list, true);
+    window.saProRenderPrizeGuests(savedId);
+    if(st) st.textContent = `✅ "${name}" শুধু পুরস্কার বিতরণীর তালিকায় সেভ হয়েছে (মূল অতিথি তালিকায় যায়নি)।`;
+  };
+
+  window.saProDelPrizeGuest = function(){
+    const sel = document.getElementById('sa-pr-guest-sel');
+    const st = document.getElementById('sa-pr-status');
+    if(!sel || sel.value === ''){
+      if(st) st.textContent = '⚠️ বাদ দিতে আগে ড্রপডাউন থেকে একজন অতিথিকে বেছে নিন।';
+      return;
+    }
+    const picked = window.saGetOneWayPrizeGuests168()[Number(sel.value)];
+    if(!picked) return;
+    if(picked.fromCer){
+      const hidden = getPrizeHiddenGuests168().slice();
+      if(!hidden.includes(String(picked.id))) hidden.push(String(picked.id));
+      savePrizeHiddenGuests168(hidden, true);
+      window.saProRenderPrizeGuests();
+      if(st) st.textContent = `👁️ "${picked.name}" শুধু পুরস্কার বিতরণী থেকে লুকানো হয়েছে (মূল অতিথি তালিকায় অক্ষত আছে)।`;
+      return;
+    }
+    const list = getPrizeExtraGuests168().slice();
+    const sIdx = (typeof picked._extraIdx === 'number') ? picked._extraIdx : list.findIndex(x => String(x.id) === String(picked.id));
+    if(sIdx < 0) return;
+    list.splice(sIdx, 1);
+    savePrizeExtraGuests168(list, true);
+    window.saProRenderPrizeGuests();
+    if(st) st.textContent = `🗑️ অতিরিক্ত পুরস্কারদাতা "${picked.name}" মুছে ফেলা হয়েছে।`;
+  };
 
   window.saCer159AddGuest = function(prefix){
     const p = prefix || 'sa-g159';
@@ -27279,26 +27525,29 @@ else if(tab === 'audio'){
     if(k === 'prize_dist' || k === 'cert_dist'){
       const isCert = (k === 'cert_dist');
       const px = 'sa-gp159-' + i;
+      const owList = window.saGetOneWayPrizeGuests168();
+      const extraOnly = getPrizeExtraGuests168();
       if(isSetup){
         return mp3ControlHtml('prize_fanfare', 'করতালি / ফ্যানফেয়ার MP3 (ঐচ্ছিক)', '', true)
           + `<div class="c159-sub">
-          <div style="font-size:12px;color:#0369a1;font-weight:700">🔗 অতিথি তালিকা (অতিথিবরণ ও পুরস্কার বিতরণী ট্যাবের সাথে দুই-মুখী সিঙ্ক — মোট ${bnNum(guests.length)} জন)</div>
+          <div style="font-size:12px;color:#0369a1;font-weight:700">🔗 একমুখী সিঙ্ক: অতিথিবরণ → পুরস্কার বিতরণী (মোট ${bnNum(owList.length)} জন; এখানে নতুন নাম যোগ করলে মূল অতিথি তালিকায় যাবে না)</div>
+          ${extraOnly.length ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin:5px 0">${extraOnly.map((eg, ei) => `<span style="font-size:11.5px;background:#fef3c7;color:#78350f;border:1px solid #f59e0b;border-radius:999px;padding:2px 8px;display:inline-flex;align-items:center;gap:4px">🏆 ${eFn(eg.name)}${eg.desig?` (${eFn(eg.desig)})`:''} <button type="button" style="border:none;background:transparent;color:#b91c1c;font-weight:800;cursor:pointer;padding:0 2px" onclick="window.saCer168DelPrizeExtraGuest(${ei})" title="অতিরিক্ত তালিকা থেকে মুছুন">✕</button></span>`).join('')}</div>` : ''}
           <div class="c159-row">
             <select id="${px}-gen" style="width:auto;min-width:98px"><option value="m">মাননীয় (পু.)</option><option value="f">মাননীয়া (ম.)</option></select>
-            <input id="${px}-name" placeholder="নতুন অতিথির নাম" style="flex:1.2">
+            <input id="${px}-name" placeholder="অতিরিক্ত পুরস্কারদাতার নাম" style="flex:1.2">
             <input list="sa-c161-roles" id="${px}-r1" placeholder="১ম পদবি" style="flex:1">
             <input id="${px}-o1" placeholder="প্রতিষ্ঠান/এলাকা" style="flex:1">
             <input list="sa-c161-roles" id="${px}-r2" placeholder="২য় পদবি" style="flex:1">
-            <button type="button" class="sa-btn c159-mini sa-btn-ok" onclick="window.saCer159AddGuest('${px}')">+ নতুন অতিথি যোগ</button>
+            <button type="button" class="sa-btn c159-mini sa-btn-ok" onclick="window.saCer168AddPrizeExtraGuest('${px}')">+ শুধু পুরস্কারে যোগ</button>
           </div>
         </div>`;
       }
       return `<div class="c159-sub">
         <div class="c159-row" style="margin:0 0 5px;justify-content:space-between">
-          <span style="font-size:12px;font-weight:700">অতিথি বেছে ${isCert?'শংসাপত্র':'পুরস্কার'} প্রদানের ঘোষণা দিন:</span>
+          <span style="font-size:12px;font-weight:700">অতিথি বেছে ${isCert?'শংসাপত্র':'পুরস্কার'} প্রদানের ঘোষণা দিন (একমুখী তালিকা):</span>
           ${!isCert ? `<button type="button" class="sa-btn c159-mini sa-btn-ok" onclick="window.saCer159GoPrizeTab()">🏆 পুরস্কার বিতরণী ট্যাবে যান</button>` : ''}
         </div>
-        <div class="c159-row">${guests.length ? guests.map((g, gi) => `<button type="button" class="sa-btn c159-mini" onclick="window.saCer159SpeakGuestPrize(${gi},${isCert})">${isCert?'📜':'🏆'} ${eFn(g.name)}</button>`).join('') : '<span style="font-size:12px;color:#64748b">কোনো অতিথি নেই।</span>'}</div>
+        <div class="c159-row">${owList.length ? owList.map((g, gi) => `<button type="button" class="sa-btn c159-mini" onclick="window.saCer168SpeakOneWayPrize(${gi},${isCert})">${g.fromCer?'🎤':'🏆'} ${eFn(g.name)}${g.desig?` <span style="font-size:10.5px;opacity:.8">(${eFn(g.desig)})</span>`:''}</button>`).join('') : '<span style="font-size:12px;color:#64748b">কোনো অতিথি নেই।</span>'}</div>
       </div>`;
     }
 
@@ -27478,7 +27727,7 @@ else if(tab === 'audio'){
     if(!pubAllowed && isLive){
       const msg = document.createElement('div');
       msg.id = 'sa-live-home-bar-157';
-      msg.style.cssText = 'background:#451a03;color:#fde68a;border:1.5px solid #f59e0b;border-radius:10px;padding:10px 12px;margin:8px 0;font-weight:700;font-size:14px';
+      msg.style.cssText = 'background:#fef3c7;color:#78350f;border:2px solid #d97706;border-radius:10px;padding:10px 12px;margin:8px 0;font-weight:800;font-size:14px;text-shadow:none';
       msg.textContent = '🔒 অ্যাডমিন এখনও সবার জন্য লাইভ ফলাফল প্রকাশ চালু করেননি। কিছুক্ষণ পর আবার চেষ্টা করুন।';
       const h2 = card.querySelector('h2');
       if(h2) h2.insertAdjacentElement('afterend', msg);
@@ -27488,11 +27737,11 @@ else if(tab === 'audio'){
     if(pubAllowed && (liveOnHome || isLive)){
       const bar = document.createElement('div');
       bar.id = 'sa-live-home-bar-157';
-      bar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:rgba(2,132,199,.18);border:1.5px solid #38bdf8;border-radius:10px;padding:8px 12px;margin:8px 0 10px';
-      bar.innerHTML = `<span style="font-size:13.5px;font-weight:700;color:#e0f2fe">📺 লাইভ স্কোরবোর্ড (ফলাফল • পয়েন্ট • চ্যাম্পিয়ন • সূচি • মঞ্চ অনুষ্ঠান)</span>
+      bar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:linear-gradient(135deg,#e0f2fe 0%,#f8fafc 100%);color:#0f172a;border:2px solid #0284c7;border-radius:10px;padding:9px 13px;margin:8px 0 10px;box-shadow:0 2px 8px rgba(15,23,42,.12)';
+      bar.innerHTML = `<span style="font-size:13.5px;font-weight:800;color:#0f172a;text-shadow:none;letter-spacing:.01em">📺 লাইভ স্কোরবোর্ড <span style="font-weight:600;color:#0c4a6e">(ফলাফল • পয়েন্ট • চ্যাম্পিয়ন • সূচি • মঞ্চ অনুষ্ঠান)</span></span>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button type="button" class="b s p" style="background:#0284c7;border-color:#7dd3fc;color:#fff" onclick="window.saOpenLiveBoard && window.saOpenLiveBoard()">📺 লাইভ স্কোরবোর্ড (স্লাইড)</button>
-          ${isLive ? `<button type="button" class="b s" onclick="window.saRefreshLive157 && window.saRefreshLive157()">🔄 রিফ্রেশ</button>` : ''}
+          <button type="button" class="b s p" style="background:#0369a1;border:1.5px solid #075985;color:#ffffff;text-shadow:none;box-shadow:0 2px 6px rgba(3,105,161,.35)" onclick="window.saOpenLiveBoard && window.saOpenLiveBoard()">📺 লাইভ স্কোরবোর্ড (স্লাইড)</button>
+          ${isLive ? `<button type="button" class="b s" style="background:#ffffff;border:1.5px solid #0284c7;color:#0f172a;text-shadow:none;box-shadow:0 1px 4px rgba(15,23,42,.15)" onclick="window.saRefreshLive157 && window.saRefreshLive157()">🔄 রিফ্রেশ</button>` : ''}
         </div>`;
       const h2 = card.querySelector('h2');
       if(h2) h2.insertAdjacentElement('afterend', bar);
@@ -27505,7 +27754,7 @@ else if(tab === 'audio'){
     if(card && !ld){
       ld = document.createElement('div');
       ld.id = 'sa-live-loading-157';
-      ld.style.cssText = 'background:#0c4a6e;color:#e0f2fe;border:1px solid #38bdf8;border-radius:8px;padding:6px 10px;margin:6px 0;font-size:13px;font-weight:700';
+      ld.style.cssText = 'background:#0c4a6e;color:#ffffff;border:1.5px solid #38bdf8;border-radius:8px;padding:7px 12px;margin:6px 0;font-size:13px;font-weight:800;text-shadow:none';
       ld.textContent = '⏳ লাইভ ফলাফল লোড হচ্ছে...';
       card.insertBefore(ld, card.firstChild);
     }
@@ -27529,14 +27778,7 @@ else if(tab === 'audio'){
     if(c2) c2.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const _origPrizeRender = window.saProRenderPrizeGuests;
-  if(typeof _origPrizeRender === 'function'){
-    window.saProRenderPrizeGuests = function(){
-      const r = _origPrizeRender.apply(this, arguments);
-      try { if(document.getElementById('sa-cer-runner-157')) renderCerRunner159(); } catch(e){}
-      return r;
-    };
-  }
+  /* v168: removed two-way saProRenderPrizeGuests -> renderCerRunner159 wrapper */
 
   const _origAfterDraw160 = window.afterDraw;
   window.afterDraw = function(){
