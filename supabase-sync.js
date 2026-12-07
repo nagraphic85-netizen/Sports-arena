@@ -1,5 +1,6 @@
-/* Sports Arena <-> Supabase সিঙ্ক (v7: C() ভিত্তিক নিরাপদ মার্জ, pull/push লক, মোছা আয়োজন পুনরায় যাচাই)
+/* Sports Arena <-> Supabase সিঙ্ক (v8: C() ভিত্তিক নিরাপদ মার্জ, ts-ভিত্তিক রেজাল্ট দ্বন্দ্ব সমাধান, att টুম্বস্টোন, pull/push লক)
    - পুশ করার আগে সার্ভারে অন্য কেউ বদলেছে কিনা দেখা হয়; বদলালে দুই পক্ষের কাজ মিলিয়ে (মার্জ) তারপর সেভ হয়।
+   - একই ইভেন্টের রেজাল্ট দুটি ডিভাইস একসাথে বদলালে সর্বশেষ সময় (ts) অনুযায়ী নতুনটি রাখা হয়।
    - যাচাই হয় শুধু "শেষ বদলের সময়" দিয়ে (ছোট অনুরোধ), তাই ৫ সেকেন্ডেও খরচ কম। */
 (function () {
   /* ---------- মার্জ ---------- */
@@ -20,6 +21,12 @@
     }
     return 'p:' + it;
   }
+  function newerByTs(lv, rv, fallback) {
+    var lt = (lv && typeof lv === 'object') ? (Number(lv.ts) || 0) : 0;
+    var rt = (rv && typeof rv === 'object') ? (Number(rv.ts) || 0) : 0;
+    if (lt && rt && lt !== rt) return lt > rt ? lv : rv;
+    return fallback;
+  }
   function mergeArr(b, l, r, noBase) {
     /* ফাঁকা ('') ঘরযুক্ত তালিকা (যেমন সইয়ের ৩টা ঘর) জায়গা ধরে মেলে — একসঙ্গে একটা মান হিসেবে */
     function hasEmpty(a) { return Array.isArray(a) && a.some(function (x) { return x === '' || x === null; }); }
@@ -36,7 +43,13 @@
     r.forEach(function (x) { mr[keyOf(x)] = x; });
     function decide(k) {
       var hb = k in mb, hl = k in ml, hr = k in mr;
-      if (hl && hr) { if (noBase) return mr[k]; return C(ml[k]) !== C(mb[k]) ? ml[k] : mr[k]; }
+      if (hl && hr) {
+        if (noBase) return newerByTs(ml[k], mr[k], mr[k]);
+        var lCh = C(ml[k]) !== C(mb[k]);
+        var rCh = C(mr[k]) !== C(mb[k]);
+        if (lCh && rCh) return newerByTs(ml[k], mr[k], ml[k]); // দু'পক্ষই বদলালে সর্বশেষ ts জিতবে
+        return lCh ? ml[k] : mr[k];
+      }
       if (hl) { if (hb) return C(ml[k]) !== C(mb[k]) ? ml[k] : undefined; return ml[k]; }  // অন্য পক্ষ মুছেছে
       if (hr) { if (hb) return C(mr[k]) !== C(mb[k]) ? mr[k] : undefined; return mr[k]; }  // এই পক্ষ মুছেছে
     }
@@ -92,8 +105,8 @@
   function retryLater() { if (retryT) return; retryN++; retryT = setTimeout(function () { retryT = null; push(0); }, Math.min(60000, 5000 * retryN)); }
 
   function status(t) { try { window.SYNC_STATUS = t; } catch (e) {} }
-  /* ---------- মোছা-তালিকা (_tomb) ---------- */
-  var TK = KEYNAME + '_tomb', WL = ['u', 'a', 'r', 'n', 'e', 'vd', 'ctx', 'sg'], tomb = {};
+  /* ---------- মোছা-তালিকা (_tomb) — v8: att যুক্ত ---------- */
+  var TK = KEYNAME + '_tomb', WL = ['u', 'a', 'r', 'n', 'e', 'vd', 'ctx', 'sg', 'att'], tomb = {};
   try { tomb = JSON.parse(localStorage.getItem(TK)) || {}; } catch (e) { tomb = {}; }
   function saveTomb() { try { orig.call(localStorage, TK, J(tomb)); } catch (e) {} }
   function intake(d) {
@@ -256,6 +269,13 @@
         if (shouldPush) return push(0);
       });
   }
+
+  /* v8: তাৎক্ষণিক ম্যানুয়াল সিঙ্কের জন্য হুক এক্সপোজ */
+  window.saPush = function () { return push(0); };
+  window.saPull = function () { return pull(false); };
+  window.syncNow = function () {
+    return pull(false).then(function () { return dirty() ? push(0) : undefined; });
+  };
 
   pull(true);
   var tk = 0;

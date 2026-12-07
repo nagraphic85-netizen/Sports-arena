@@ -1,5 +1,5 @@
-/* Sports Arena service worker — অফলাইনে অ্যাপ খোলার জন্য (v5) */
-const CACHE = 'sports-arena-v5';
+/* Sports Arena service worker — অফলাইনে অ্যাপ খোলার জন্য (v6 / v170) */
+const CACHE = 'sports-arena-v6';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './supabase-config.js', './supabase-sync.js'];
 /* বাইরের লাইব্রেরি/ফন্ট: একবার অনলাইনে লোড হলে ক্যাশে থাকবে */
 const EXT = ['https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap',
@@ -15,7 +15,7 @@ const WAIT = 4000;   // নেটওয়ার্ক ধীর হলে এ�
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(
-    CORE.map(u => fetch(u).then(clean).then(r => r && r.ok && c.put(u, r)).catch(() => {})).concat(
+    CORE.map(u => fetch(u, { cache: 'no-cache' }).then(clean).then(r => r && r.ok && c.put(u, r)).catch(() => {})).concat(
       EXT.map(u => fetch(u, { mode: 'no-cors' }).then(r => c.put(u, r)).catch(() => {}))
     )
   )).then(() => self.skipWaiting()));
@@ -30,6 +30,7 @@ self.addEventListener('fetch', e => {
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
   if (u.hostname.endsWith('supabase.co')) return;           // ডেটা সবসময় নেটওয়ার্ক থেকে
+  if (u.pathname.startsWith('/api/tts')) return;            // TTS অডিও IndexedDB (v170)-তে ক্যাশ হয়
   const same = u.origin === location.origin;
   if (!same && !EXT_HOSTS.includes(u.hostname)) return;     // অন্য সাইট: ব্রাউজারের নিজের নিয়মে
   e.respondWith((async () => {

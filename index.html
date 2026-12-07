@@ -5480,7 +5480,8 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     if(voiceMaster){ try { voiceMaster.disconnect(); } catch(e){} }
 
     voiceMaster = ctx.createGain();
-    voiceMaster.gain.value = 1.05;
+    voiceMaster.gain.value = 1.05 * (window.saGetVoiceVol ? window.saGetVoiceVol() : 1.0);
+    window.__saResVoiceMaster171 = voiceMaster;
     voiceMaster.connect(ctx.destination);
 
     const delay = ctx.createDelay(1.0);
@@ -5759,7 +5760,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
         const setupAud = (a, vol) => {
           a.referrerPolicy = 'no-referrer';
           a.src = url;
-          a.volume = vol;
+          a.volume = Math.max(0.05, Math.min(1, vol * (window.saGetVoiceVol ? window.saGetVoiceVol() : 1.0)));
           a.preservesPitch = true;
           a.mozPreservesPitch = true;
           a.webkitPreservesPitch = true;
@@ -6052,20 +6053,23 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
 
   function fetchCloudflareAudio(text, prof, speedPct){
     const clean = (typeof window.saPhoneticBangla === 'function' ? window.saPhoneticBangla(text) : String(text || '').trim());
-    if(!clean || !canUseCloudflareTTS()) return Promise.reject(new Error('Offline'));
+    if(!clean) return Promise.reject(new Error('Empty'));
+    if(!canUseCloudflareTTS() && !window.saTtsCache169) return Promise.reject(new Error('Offline'));
     const { voice, rate, pitch } = getCloudflareApiParams(prof, speedPct);
     const key = `${voice}|${rate}|${pitch}|${clean}`;
-    if(prefetchMap.has(key)){ const _c = prefetchMap.get(key); prefetchMap.delete(key); prefetchMap.set(key, _c); return _c; }
+    if(prefetchMap.has(key)){ const _c = prefetchMap.get(key); prefetchMap.delete(key); prefetchMap.set(key, _c); return _c.then(ab => ab.slice(0)); }
 
     const url = `https://sports-91ejc48vm-nagraphic85-netizen.vercel.app/api/tts?voice=${encodeURIComponent(voice)}&rate=${encodeURIComponent(rate)}&pitch=${encodeURIComponent(pitch)}&text=${encodeURIComponent(clean)}`;
-    const req = fetch(url).then(async r => {
-      if(!r.ok) throw new Error('HTTP ' + r.status);
-      const ct = r.headers.get('content-type') || '';
-      if(!ct.includes('audio')) throw new Error('Not audio');
-      const ab = await r.arrayBuffer();
-      if(!ab || ab.byteLength < 600) throw new Error('Incomplete audio');
-      return ab;
-    });
+    const req = (window.saTtsCache169 && typeof window.saTtsCache169.fetchWithCache === 'function')
+      ? window.saTtsCache169.fetchWithCache(key, url)
+      : fetch(url).then(async r => {
+          if(!r.ok) throw new Error('HTTP ' + r.status);
+          const ct = r.headers.get('content-type') || '';
+          if(!ct.includes('audio')) throw new Error('Not audio');
+          const ab = await r.arrayBuffer();
+          if(!ab || ab.byteLength < 600) throw new Error('Incomplete audio');
+          return ab;
+        });
     req.catch(() => { if(prefetchMap.get(key) === req) prefetchMap.delete(key); });
     if(prefetchMap.size >= 40){ prefetchMap.delete(prefetchMap.keys().next().value); }
     prefetchMap.set(key, req);
@@ -6159,7 +6163,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
           u.lang = (voice && voice.lang) ? voice.lang : 'bn-IN';
           u.rate = Math.min(1.85, Math.max(0.5, speedNum));
           u.pitch = 0.94;
-          u.volume = 1.0;
+          u.volume = Math.max(0.05, Math.min(1, window.saGetVoiceVol ? window.saGetVoiceVol() : 1.0));
 
           let started = false, done = false;
           const finishOnce = () => {
@@ -6294,8 +6298,8 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       return;
     }
 
-    /* ৩. Cloudflare Neural (/api/tts — ভাস্কর / প্রদীপ / তনিষা) */
-    if(canUseCloudflareTTS()){
+    /* ৩. Cloudflare Neural (/api/tts — ভাস্কর / প্রদীপ / তনিষা + v169 অফলাইন ক্যাশ) */
+    if(canUseCloudflareTTS() || window.saTtsCache169){
       fetchCloudflareAudio(clean, prof, spd.pct)
         .then(arrBuf => playArrayBufferWithEcho(arrBuf, runId, proceed, spd.playRate))
         .catch(() => {
@@ -6609,7 +6613,8 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     if(paVoiceMaster){ try { paVoiceMaster.disconnect(); } catch(e){} }
 
     paVoiceMaster = ctx.createGain();
-    paVoiceMaster.gain.value = 1.08;
+    paVoiceMaster.gain.value = 1.08 * (window.saGetVoiceVol ? window.saGetVoiceVol() : 1.0);
+    window.__saPaVoiceMaster171 = paVoiceMaster;
     paVoiceMaster.connect(ctx.destination);
 
     paEchoIn = ctx.createGain();
@@ -6808,7 +6813,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
         const setupAud = (a, vol) => {
           a.referrerPolicy = 'no-referrer';
           a.src = url;
-          a.volume = vol;
+          a.volume = Math.max(0.05, Math.min(1, vol * (window.saGetVoiceVol ? window.saGetVoiceVol() : 1.0)));
           a.preservesPitch = true;
           a.mozPreservesPitch = true;
           a.webkitPreservesPitch = true;
@@ -6894,15 +6899,17 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
   /* ২. Cloudflare /api/tts ক্লায়েন্ট */
   function fetchTtsChunk(text, params){
     const key = `${params.voice}|${params.rate}|${params.pitch}|${text}`;
-    if(paPrefetch.has(key)){ const _c = paPrefetch.get(key); paPrefetch.delete(key); paPrefetch.set(key, _c); return _c; }
+    if(paPrefetch.has(key)){ const _c = paPrefetch.get(key); paPrefetch.delete(key); paPrefetch.set(key, _c); return _c.then(ab => ab.slice(0)); }
     const url = `https://sports-91ejc48vm-nagraphic85-netizen.vercel.app/api/tts?voice=${encodeURIComponent(params.voice)}&rate=${encodeURIComponent(params.rate)}&pitch=${encodeURIComponent(params.pitch)}&text=${encodeURIComponent(text)}`;
-    const req = fetch(url).then(async r => {
-      if(!r.ok) throw new Error('HTTP ' + r.status);
-      if(!(r.headers.get('content-type')||'').includes('audio')) throw new Error('Not audio');
-      const ab = await r.arrayBuffer();
-      if(!ab || ab.byteLength < 600) throw new Error('Incomplete audio');
-      return ab;
-    });
+    const req = (window.saTtsCache169 && typeof window.saTtsCache169.fetchWithCache === 'function')
+      ? window.saTtsCache169.fetchWithCache(key, url)
+      : fetch(url).then(async r => {
+          if(!r.ok) throw new Error('HTTP ' + r.status);
+          if(!(r.headers.get('content-type')||'').includes('audio')) throw new Error('Not audio');
+          const ab = await r.arrayBuffer();
+          if(!ab || ab.byteLength < 600) throw new Error('Incomplete audio');
+          return ab;
+        });
     req.catch(() => { if(paPrefetch.get(key) === req) paPrefetch.delete(key); });
     if(paPrefetch.size >= 40){ paPrefetch.delete(paPrefetch.keys().next().value); }
     paPrefetch.set(key, req);
@@ -6928,7 +6935,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
           u.lang = (v && v.lang) ? v.lang : 'bn-IN';
           u.rate = Math.min(1.85, Math.max(0.5, params.numSpd));
           u.pitch = 0.94;
-          u.volume = 1.0;
+          u.volume = Math.max(0.05, Math.min(1, window.saGetVoiceVol ? window.saGetVoiceVol() : 1.0));
 
           let started = false, done = false;
           const fin = () => {
@@ -6974,7 +6981,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     const params = getApiParams();
     const isClassicFem = (params.prof === 'female_classic');
     const isNativeMale = (params.prof === 'male_native');
-    const canCloud = (typeof navigator === 'undefined' || navigator.onLine !== false) && !isClassicFem && !isNativeMale;
+    const canCloud = ((typeof navigator === 'undefined' || navigator.onLine !== false) || !!window.saTtsCache169) && !isClassicFem && !isNativeMale;
 
     getCtx();
     setupEchoBus(useEcho);
@@ -8461,22 +8468,30 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
           </div>
         </div>
         <div id="sa-pr-win-box" class="sa-pro-note">ফলাফল নির্বাচন করুন।</div>
-        <div class="sa-pro-row" style="margin-top:10px">
-          <button class="b p" style="flex:2" onclick="window.saProAnnouncePrizeAll()">🔊 ৩য় ➔ ২য় ➔ ১ম ডাকুন ও একসঙ্গে পুরস্কার</button>
-          <button class="b d" style="flex:0.7" onclick="window.saProStop()">⏹ থামান</button>
+        <div class="sa-pro-row" style="margin-top:10px;align-items:center">
+          <select id="sa-pr-order" style="width:auto;min-width:142px;min-height:38px;margin:0;padding:4px 8px;font-size:13px" onchange="window._saPrScriptDirty171=false;window.saProSyncPrizeScript()" title="বিজয়ীদের ডাকার ক্রম">
+            <option value="321">ক্রম: ৩য় ➔ ২য় ➔ ১ম</option>
+            <option value="123">ক্রম: ১ম ➔ ২য় ➔ ৩য়</option>
+          </select>
+          <button class="b p" style="flex:1.6" onclick="window.saProCallAllStand()">📢 ৩ জনকে একসঙ্গে ডাকুন</button>
+          <button class="b d" style="flex:0.6" onclick="window.saProStop()">⏹ থামান</button>
         </div>
         <div class="sa-pro-row" style="margin-top:6px">
           <button class="b s" onclick="window.saProCallStand(3)">৩য় ডাকুন</button>
           <button class="b s" onclick="window.saProCallStand(2)">২য় ডাকুন</button>
           <button class="b s" onclick="window.saProCallStand(1)">১ম ডাকুন</button>
-          <button class="b s p" onclick="window.saProHandoverOnce()">🎁 একসঙ্গে পুরস্কার তুলে দিন</button>
+        </div>
+        <div class="sa-pro-row" style="margin-top:6px">
+          <button class="b s p" style="flex:1" onclick="window.saProHandoverOnce()">🎁 পুরস্কার দেওয়ার অনুরোধ</button>
+          <button class="b s" style="flex:1;background:#0f766e;border-color:#5eead4;color:#fff" onclick="window.saProHandoverLive()">🏅 পুরস্কার তুলে দিচ্ছেন</button>
+          <button class="b s" style="flex:0.9" onclick="window.saProAnnouncePrizeAll()">🔊 সব একটানা (ডাকা + পুরস্কার)</button>
         </div>
         <div style="margin-top:10px;background:rgba(15,23,42,.75);border:1px solid rgba(56,189,248,.4);border-radius:10px;padding:8px 10px">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px">
             <label class="mu" style="color:#7dd3fc;font-weight:700;margin:0">📝 ঘোষণার স্ক্রিপ্ট (প্রয়োজনে কমা / দাঁড়ি । বসিয়ে এডিট করুন)</label>
             <button type="button" class="b s" style="margin:0;min-height:28px;padding:2px 8px;font-size:12px" onclick="window.saProSyncPrizeScript(true)">🔄 অটো-রিসেট</button>
           </div>
-          <textarea id="sa-pr-script" rows="4" style="width:100%;background:#020617;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:8px;font:inherit;font-size:13.5px;line-height:1.5;resize:vertical" placeholder="ইভেন্ট ও অতিথি সিলেক্ট করলে এখানে ঘোষণার স্ক্রিপ্ট চলে আসবে..."></textarea>
+          <textarea id="sa-pr-script" rows="4" oninput="window._saPrScriptDirty171=true" style="width:100%;background:#020617;color:#f8fafc;border:1px solid #334155;border-radius:8px;padding:8px;font:inherit;font-size:13.5px;line-height:1.5;resize:vertical" placeholder="ইভেন্ট ও অতিথি সিলেক্ট করলে এখানে ঘোষণার স্ক্রিপ্ট চলে আসবে..."></textarea>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
             <button type="button" class="b s p" style="flex:1;margin:0" onclick="window.saProSpeakCustomPrizeScript()">🔊 এই স্ক্রিপ্টটি ঘোষণা করুন</button>
           </div>
@@ -8955,6 +8970,36 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     }).join('') || 'কোনো বিজয়ী পাওয়া যায়নি।';
   };
 
+  function giverPhraseNom171(){
+    const giver = ((document.getElementById('sa-pr-giver') || {}).value || '').trim();
+    const desig = ((document.getElementById('sa-pr-desig') || {}).value || '').trim();
+    const gen = (document.getElementById('sa-pr-gen') || {}).value || 'M';
+    const hon = gen === 'F' ? 'মাননীয়া' : 'মাননীয়';
+    const suf = gen === 'F' ? 'মহাশয়া' : 'মহাশয়';
+    if(!giver && !desig) return '';
+    return `আমাদের ${hon} ${desig ? desig + ', ' : ''}${giver || 'বিশিষ্ট অতিথি'} ${suf}`;
+  }
+
+  function getPrizeOrderArr171(){
+    const el = document.getElementById('sa-pr-order');
+    return (el && el.value === '123') ? [1, 2, 3] : [3, 2, 1];
+  }
+
+  function buildPrizeCallOnlyText171(item){
+    if(!item) return '';
+    const evLabel = (typeof window.saFormatEventLabel === 'function')
+      ? window.saFormatEventLabel(item.cat, item.sec, item.ev, item.win)
+      : `${(typeof CN !== 'undefined' && CN[item.cat]) ? CN[item.cat] : item.cat}${(typeof SN !== 'undefined' && item.sec && SN[item.sec]) ? ', ' + SN[item.sec] + '-বিভাগ' : ''}, ${item.ev}`;
+    const posTxt = { 1: 'প্রথম', 2: 'দ্বিতীয়', 3: 'তৃতীয়' };
+    const ordered = getPrizeOrderArr171().map(p => (item.win || []).find(w => Number(w.pos) === p)).filter(Boolean);
+    const callLines = ordered.map(w => {
+      const chPart = w.chest ? `চেস্ট নম্বর ${String(w.chest).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[+d])}। ` : '';
+      const unitPart = window.saFormatWinnerUnit(item, w);
+      return `${posTxt[w.pos]} স্থানাধিকারী, ${chPart}${winnerDisplayName(w)}${unitPart ? ', ' + unitPart : ''}`;
+    }).join('। ');
+    return `মনোযোগ দিন। ${evLabel} প্রতিযোগিতার বিজয়ীদের ভিক্টরি স্ট্যান্ডে আসার জন্য অনুরোধ জানাচ্ছি। ${callLines}। তোমরা দ্রুত ভিক্টরি স্ট্যান্ডে এসে নিজেদের স্থান গ্রহণ করো।`;
+  }
+
   window.saProBuildPrizeAllText = function(){
     const item = getSelectedPrizeItem();
     if(!item) return '';
@@ -8963,7 +9008,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       : `${(typeof CN !== 'undefined' && CN[item.cat]) ? CN[item.cat] : item.cat}${(typeof SN !== 'undefined' && item.sec && SN[item.sec]) ? ', ' + SN[item.sec] + '-বিভাগ' : ''}, ${item.ev}`;
     const posTxt = { 1: 'প্রথম', 2: 'দ্বিতীয়', 3: 'তৃতীয়' };
 
-    const ordered = [3, 2, 1].map(p => (item.win || []).find(w => Number(w.pos) === p)).filter(Boolean);
+    const ordered = getPrizeOrderArr171().map(p => (item.win || []).find(w => Number(w.pos) === p)).filter(Boolean);
     const callLines = ordered.map(w => {
       const chPart = w.chest ? `চেস্ট নম্বর ${String(w.chest).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[+d])}। ` : '';
       const unitPart = window.saFormatWinnerUnit(item, w);
@@ -8985,6 +9030,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     const ta = document.getElementById('sa-pr-script');
     if(!ta) return;
     ta.value = window.saProBuildPrizeAllText();
+    window._saPrScriptDirty171 = false;
     if(forceMsg){
       const st = document.getElementById('sa-pr-status');
       if(st) st.textContent = '🔄 স্ক্রিপ্টটি নতুন করে রিসেট করা হয়েছে।';
@@ -8999,13 +9045,25 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     speakViaExistingEngine(txt, prof, 'sa-pr-status');
   };
 
+  /* v171: বাগ ফিক্স — সিঙ্গেল বাটন চাপলেও পূর্ণাঙ্গ স্ক্রিপ্ট ওভাররাইট হবে না */
   window.saProAnnouncePrizeAll = function(){
     const item = getSelectedPrizeItem();
     if(!item){ document.getElementById('sa-pr-status').textContent = '⚠️ আগে ফলাফল প্রকাশ করুন।'; return; }
     const prof = document.getElementById('sa-pr-voice').value;
     const ta = document.getElementById('sa-pr-script');
-    const txt = (ta && ta.value.trim()) ? ta.value.trim() : window.saProBuildPrizeAllText();
-    if(ta && !ta.value.trim()) ta.value = txt;
+    const txt = (window._saPrScriptDirty171 && ta && ta.value.trim())
+      ? ta.value.trim()
+      : window.saProBuildPrizeAllText();
+    if(ta && !window._saPrScriptDirty171) ta.value = txt;
+    speakViaExistingEngine(txt, prof, 'sa-pr-status');
+  };
+
+  /* v171: শুধু ৩ জনকে একসঙ্গে ভিক্টরি স্ট্যান্ডে ডাকা (পুরস্কারের লাইন ছাড়া) */
+  window.saProCallAllStand = function(){
+    const item = getSelectedPrizeItem();
+    if(!item){ document.getElementById('sa-pr-status').textContent = '⚠️ আগে ফলাফল প্রকাশ করুন।'; return; }
+    const prof = document.getElementById('sa-pr-voice').value;
+    const txt = buildPrizeCallOnlyText171(item);
     speakViaExistingEngine(txt, prof, 'sa-pr-status');
   };
 
@@ -9022,11 +9080,10 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     const chPart = w.chest ? `চেস্ট নম্বর ${String(w.chest).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[+d])}। ` : '';
     const unitPart = window.saFormatWinnerUnit(item, w);
     const txt = `${evLabel} প্রতিযোগিতায় ${posTxt} স্থানাধিকারী, ${chPart}${winnerDisplayName(w)}${unitPart ? ', ' + unitPart : ''}— তোমাকে ভিক্টরি স্ট্যান্ডে আসার জন্য অনুরোধ করা হচ্ছে।`;
-    const ta = document.getElementById('sa-pr-script');
-    if(ta) ta.value = txt;
     speakViaExistingEngine(txt, prof, 'sa-pr-status');
   };
 
+  /* v171: পুরস্কার দেওয়ার অনুরোধ (ডাকা ছাড়া আলাদা অংশ) */
   window.saProHandoverOnce = function(){
     const item = getSelectedPrizeItem();
     const prof = document.getElementById('sa-pr-voice').value;
@@ -9035,8 +9092,18 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     const txt = gp
       ? `এখন ভিক্টরি স্ট্যান্ডে উপস্থিত ${evPart}সকল বিজয়ীর হাতে একসঙ্গে পুরস্কারগুলি তুলে দেওয়ার জন্য, ${gp}— সাদর অনুরোধ জানাচ্ছি। করতালির মাধ্যমে সকলকে অভিনন্দন জানাই।`
       : `এখন ভিক্টরি স্ট্যান্ডে উপস্থিত ${evPart}সকল বিজয়ীর হাতে একসঙ্গে পুরস্কারগুলি তুলে দেওয়া হচ্ছে। করতালির মাধ্যমে সকলকে অভিনন্দন জানাই।`;
-    const ta = document.getElementById('sa-pr-script');
-    if(ta) ta.value = txt;
+    speakViaExistingEngine(txt, prof, 'sa-pr-status');
+  };
+
+  /* v171: লাইভ ধারাভাষ্য — এখন অতিথি পুরস্কার তুলে দিচ্ছেন */
+  window.saProHandoverLive = function(){
+    const item = getSelectedPrizeItem();
+    const prof = document.getElementById('sa-pr-voice').value;
+    const gpNom = giverPhraseNom171();
+    const evPart = item ? `${(typeof window.saFormatEventLabel === 'function') ? window.saFormatEventLabel(item.cat, item.sec, item.ev, item.win) : ((CN[item.cat]||item.cat)+(item.sec&&SN[item.sec]?', '+SN[item.sec]+'-বিভাগ':'')+', '+item.ev)} প্রতিযোগিতার ` : '';
+    const txt = gpNom
+      ? `এখন ভিক্টরি স্ট্যান্ডে উপস্থিত ${evPart}বিজয়ীদের হাতে পুরস্কার তুলে দিচ্ছেন ${gpNom}। সকলকে জোরালো করতালির মাধ্যমে বিজয়ীদের অভিনন্দন ও উৎসাহিত করার অনুরোধ জানাচ্ছি।`
+      : `এখন ভিক্টরি স্ট্যান্ডে উপস্থিত ${evPart}বিজয়ীদের হাতে পুরস্কার তুলে দেওয়া হচ্ছে। সকলকে জোরালো করতালির মাধ্যমে বিজয়ীদের অভিনন্দন ও উৎসাহিত করার অনুরোধ জানাচ্ছি।`;
     speakViaExistingEngine(txt, prof, 'sa-pr-status');
   };
 
@@ -11027,7 +11094,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     window.saCloseQrScan();
     const title = (mode === 'reannounce')
       ? '🔊 ফলাফল ঘোষণা — ইভেন্ট বা রেজাল্ট শিটের QR স্ক্যান করুন'
-      : (mode === 'event' || mode === 'jevent' || mode === 'cevent' || mode === 'shevent' || mode === 'sbevent' || mode === 'mevent' || mode === 'pevent')
+      : (mode === 'event' || mode === 'jevent' || mode === 'cevent' || mode === 'shevent' || mode === 'sbevent' || mode === 'mevent' || mode === 'pevent' || mode === 'micevent')
       ? '📷 ইভেন্ট শিটের ওপরের QR স্ক্যান করুন'
       : (mode === 'pos' || mode === 'jpos')
         ? `📷 ${pos}ম স্থানের প্রতিযোগীর QR স্ক্যান করুন`
@@ -11746,6 +11813,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     const attCount = Object.keys(DB.att || {}).length;
 
     return `
+      <div id="sa-mic-center-171">${typeof window.saRenderMicCenter171Html === 'function' ? window.saRenderMicCenter171Html() : ''}</div>
       <div class="cd">
         <h2>📊 অফিশিয়াল সামারি রিপোর্ট ও লাইভ সেন্টার</h2>
         <div class="g" style="margin:10px 0">
@@ -12810,7 +12878,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
 
   // --- QR Handler for both Judge & Calling Room ---
   window.saHandleJudgeQr = function(raw, mode, pos){
-    if(!['jevent','jpos','jatt','cevent','catt','mevent','matt','pevent','pprize','reannounce'].includes(mode)) return false;
+    if(!['jevent','jpos','jatt','cevent','catt','mevent','matt','pevent','pprize','reannounce','micevent'].includes(mode)) return false;
     const parts = String(raw || '').trim().split('|');
     if(parts[0] !== 'SA') return false;
 
@@ -12911,6 +12979,16 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       setAttRec(x.id, cur[2], 1, 'calling');
       draw();
       info(`✅ উপস্থিতি নিশ্চিত করা হয়েছে:<br><b>${esc(x.name)} (চেস্ট: ${esc(x.chest)})</b><br><span class="mu">${CN[cur[0]]||''} ${SN[cur[1]]||''} — ${esc(cur[2])}</span>`);
+      return true;
+    }
+    if(mode === 'micevent' && parts[1] === 'E'){
+      window.saCloseQrScan();
+      const evObj = resolveEvQr(parts);
+      if(evObj && evObj.idx >= 0){
+        if(typeof window.saMic171SelectEvent === 'function') window.saMic171SelectEvent(evObj.idx, true);
+      } else if(typeof info === 'function'){
+        info('⚠️ এই QR-এর ইভেন্টটি বর্তমান তালিকায় পাওয়া যায়নি।');
+      }
       return true;
     }
     if(mode === 'reannounce' && parts[1] === 'E'){
@@ -13035,7 +13113,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       if(st) st.textContent = '⚠️ এটি ইভেন্ট QR — অনুগ্রহ করে প্রতিযোগীর চেস্ট কার্ডের QR দেখান।';
       return false;
     }
-    if((mode === 'jevent' || mode === 'cevent' || mode === 'mevent' || mode === 'pevent' || mode === 'reannounce') && parts[1] === 'A'){
+    if((mode === 'jevent' || mode === 'cevent' || mode === 'mevent' || mode === 'pevent' || mode === 'reannounce' || mode === 'micevent') && parts[1] === 'A'){
       const st = document.getElementById('sa-qr-st');
       if(st) st.textContent = '⚠️ এটি চেস্ট কার্ড QR — ইভেন্ট সিলেক্ট করতে শিটের ওপরের ডানদিকের QR দেখান।';
       return false;
@@ -24609,9 +24687,12 @@ else if(tab === 'audio'){
     padding: 3px 8px !important; font-size: 12px !important; min-height: 30px !important;
   }
 </style>
-<script id="sa-v168-enhancements">
+<script id="sa-v171-enhancements">
 (function(){
   if(window.__saV160Loaded) return;
+  window.__saV171Loaded = true;
+  window.__saV170Loaded = true;
+  window.__saV169Loaded = true;
   window.__saV168Loaded = true;
   window.__saV167Loaded = true;
   window.__saV166Loaded = true;
@@ -26424,6 +26505,7 @@ else if(tab === 'audio'){
     else if(typeof speechSynthesis !== 'undefined'){
       const u = new SpeechSynthesisUtterance(fixed);
       u.lang = 'bn-IN';
+      u.volume = Math.max(0.05, Math.min(1, window.saGetVoiceVol ? window.saGetVoiceVol() : 1.0));
       u.onend = () => { _mp3Ducked = false; applyMp3Volume(); };
       speechSynthesis.cancel();
       speechSynthesis.speak(u);
@@ -26444,6 +26526,616 @@ else if(tab === 'audio'){
   window.saCer159SetMode = m => { _mode = m; renderCerRunner159(); };
   window.saCer159SetView = v => { _view = v; renderCerRunner159(); };
   window.saCer159Select = i => { _curIdx = i; renderCerRunner159(); };
+  /* =========================================================
+     v169: IndexedDB অনলাইন TTS অডিও ক্যাশ + প্রি-ক্যাশ + ক্লিয়ার
+     ========================================================= */
+  const TTS_DB_NAME = 'sa_tts_cache_v169';
+  const TTS_STORE = 'chunks';
+  const TTS_MAX_CHUNKS = 3000;
+  const TTS_MAX_BYTES = 500 * 1024 * 1024; // ~500 MB soft limit (v170)
+  let _ttsPersistState170 = 'unknown'; // 'granted' | 'denied' | 'unsupported' | 'unknown'
+  const TTS_ENDPOINT = 'https://sports-91ejc48vm-nagraphic85-netizen.vercel.app/api/tts';
+  let _ttsDbProm = null;
+  let _cacheBarOpen169 = false;
+  let _cacheStats169 = { count: 0, bytes: 0, ready: false };
+  let _precacheState169 = { running: false, cancel: false, total: 0, done: 0, added: 0, skipped: 0, failed: 0, msg: '' };
+
+  function openTtsDb169(){
+    if(_ttsDbProm) return _ttsDbProm;
+    _ttsDbProm = new Promise((res, rej) => {
+      if(!window.indexedDB) return rej(new Error('IndexedDB নেই'));
+      const req = indexedDB.open(TTS_DB_NAME, 1);
+      req.onupgradeneeded = e => {
+        const db = e.target.result;
+        if(!db.objectStoreNames.contains(TTS_STORE)){
+          const os = db.createObjectStore(TTS_STORE, { keyPath: 'key' });
+          os.createIndex('ts', 'ts', { unique: false });
+        }
+      };
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => { _ttsDbProm = null; rej(req.error); };
+    });
+    return _ttsDbProm;
+  }
+
+  async function ttsCacheGet169(key){
+    try {
+      const db = await openTtsDb169();
+      return await new Promise(res => {
+        const tx = db.transaction(TTS_STORE, 'readonly');
+        const rq = tx.objectStore(TTS_STORE).get(key);
+        rq.onsuccess = async () => {
+          const rec = rq.result;
+          if(!rec) return res(null);
+          try {
+            if(rec.ab instanceof ArrayBuffer && rec.ab.byteLength >= 600) return res(rec.ab.slice(0));
+            if(rec.blob && typeof rec.blob.arrayBuffer === 'function'){
+              const b = await rec.blob.arrayBuffer();
+              return res(b && b.byteLength >= 600 ? b : null);
+            }
+          } catch(e){}
+          res(null);
+        };
+        rq.onerror = () => res(null);
+      });
+    } catch(e){ return null; }
+  }
+
+  async function ttsCacheHas169(key){
+    try {
+      const db = await openTtsDb169();
+      return await new Promise(res => {
+        const tx = db.transaction(TTS_STORE, 'readonly');
+        const rq = tx.objectStore(TTS_STORE).getKey(key);
+        rq.onsuccess = () => res(rq.result !== undefined);
+        rq.onerror = () => res(false);
+      });
+    } catch(e){ return false; }
+  }
+
+  async function ttsCachePrune169(db){
+    try {
+      const metas = await new Promise(res => {
+        const out = [];
+        const tx = db.transaction(TTS_STORE, 'readonly');
+        const cur = tx.objectStore(TTS_STORE).openCursor();
+        cur.onsuccess = e => {
+          const c = e.target.result;
+          if(c){
+            out.push({ key: c.value.key, ts: c.value.ts || 0, bytes: c.value.bytes || 0 });
+            c.continue();
+          } else res(out);
+        };
+        cur.onerror = () => res(out);
+      });
+      let totalBytes = metas.reduce((s, x) => s + x.bytes, 0);
+      let count = metas.length;
+      if(count <= TTS_MAX_CHUNKS && totalBytes <= TTS_MAX_BYTES){
+        _cacheStats169 = { count, bytes: totalBytes, ready: true };
+        return;
+      }
+      metas.sort((a, b) => a.ts - b.ts);
+      const toDel = [];
+      for(const m of metas){
+        if(count <= Math.floor(TTS_MAX_CHUNKS * 0.85) && totalBytes <= Math.floor(TTS_MAX_BYTES * 0.85)) break;
+        toDel.push(m.key);
+        count--;
+        totalBytes -= m.bytes;
+      }
+      if(toDel.length){
+        await new Promise(res => {
+          const tx = db.transaction(TTS_STORE, 'readwrite');
+          const os = tx.objectStore(TTS_STORE);
+          toDel.forEach(k => os.delete(k));
+          tx.oncomplete = () => res();
+          tx.onerror = () => res();
+        });
+      }
+      _cacheStats169 = { count: Math.max(0, count), bytes: Math.max(0, totalBytes), ready: true };
+    } catch(e){}
+  }
+
+  async function ttsCachePut169(key, ab){
+    if(!ab || !(ab instanceof ArrayBuffer) || ab.byteLength < 600) return false;
+    try {
+      const db = await openTtsDb169();
+      const copy = ab.slice(0);
+      const rec = { key, ab: copy, bytes: copy.byteLength, ts: Date.now() };
+      await new Promise((res, rej) => {
+        const tx = db.transaction(TTS_STORE, 'readwrite');
+        tx.objectStore(TTS_STORE).put(rec);
+        tx.oncomplete = () => res();
+        tx.onerror = () => rej(tx.error);
+      });
+      await ttsCachePrune169(db);
+      updateTtsCacheBadge169();
+      return true;
+    } catch(e){ return false; }
+  }
+
+  async function ttsCacheStats169(){
+    try {
+      const db = await openTtsDb169();
+      const st = await new Promise(res => {
+        let count = 0, bytes = 0;
+        const tx = db.transaction(TTS_STORE, 'readonly');
+        const cur = tx.objectStore(TTS_STORE).openCursor();
+        cur.onsuccess = e => {
+          const c = e.target.result;
+          if(c){
+            count++;
+            bytes += Number(c.value && c.value.bytes) || 0;
+            c.continue();
+          } else res({ count, bytes, ready: true });
+        };
+        cur.onerror = () => res({ count: 0, bytes: 0, ready: true });
+      });
+      _cacheStats169 = st;
+      return st;
+    } catch(e){
+      _cacheStats169 = { count: 0, bytes: 0, ready: true };
+      return _cacheStats169;
+    }
+  }
+
+  async function ttsCacheClear169(){
+    try {
+      const db = await openTtsDb169();
+      await new Promise((res, rej) => {
+        const tx = db.transaction(TTS_STORE, 'readwrite');
+        tx.objectStore(TTS_STORE).clear();
+        tx.oncomplete = () => res();
+        tx.onerror = () => rej(tx.error);
+      });
+      _cacheStats169 = { count: 0, bytes: 0, ready: true };
+      updateTtsCacheBadge169();
+      return true;
+    } catch(e){ return false; }
+  }
+
+  async function ttsFetchWithCache169(key, url){
+    const hit = await ttsCacheGet169(key);
+    if(hit) return hit;
+    if(typeof navigator !== 'undefined' && navigator.onLine === false){
+      throw new Error('Offline (not in cache)');
+    }
+    const r = await fetch(url);
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    const ct = r.headers.get('content-type') || '';
+    if(!ct.includes('audio')) throw new Error('Not audio');
+    const ab = await r.arrayBuffer();
+    if(!ab || ab.byteLength < 600) throw new Error('Incomplete audio');
+    ttsCachePut169(key, ab).catch(()=>{});
+    return ab.slice(0);
+  }
+
+  window.saTtsCache169 = {
+    get: ttsCacheGet169,
+    put: ttsCachePut169,
+    has: ttsCacheHas169,
+    stats: ttsCacheStats169,
+    clear: ttsCacheClear169,
+    fetchWithCache: ttsFetchWithCache169
+  };
+
+  function fmtMb169(bytes){
+    const mb = (Number(bytes) || 0) / (1024 * 1024);
+    if(mb < 0.1 && bytes > 0) return (bytes / 1024).toFixed(0) + ' KB';
+    return mb.toFixed(2) + ' MB';
+  }
+
+  function updateTtsCacheBadge169(){
+    const b = document.getElementById('sa-tts-cache-cnt-169');
+    if(b) b.textContent = bnNum(_cacheStats169.count);
+    const s = document.getElementById('sa-tts-cache-stats-169');
+    if(s) s.textContent = `ক্যাশ করা অডিও অংশ: ${bnNum(_cacheStats169.count)} / ৩,০০০টি • মোট আকার: ${fmtMb169(_cacheStats169.bytes)} / ৫০০ MB`;
+  }
+
+  function getActiveOnlineVoiceParams169(){
+    let prof = '';
+    try {
+      prof = window.__saVoiceProf || localStorage.getItem('sa_vprof') || localStorage.getItem('sa_voice_profile') || 'male_bashkar';
+    } catch(e){ prof = 'male_bashkar'; }
+    const isOffline = (prof === 'female_classic' || prof === 'male_native');
+    const effProf = isOffline ? 'male_bashkar' : prof;
+    let spdRaw = 'auto';
+    try { spdRaw = window.__saVoiceSpeed || localStorage.getItem('sa_vspd') || 'auto'; } catch(e){}
+    const numSpd = Math.max(0.5, Math.min(2.0, spdRaw === 'auto' ? 1.05 : (parseFloat(spdRaw) || 1.05)));
+    const srvNum = Math.min(1.75, numSpd);
+    const diff = Math.round((srvNum - 1.0) * 100);
+    const rate = (diff >= 0 ? '+' : '') + diff + '%';
+    if(effProf === 'male_pradeep') return { prof: effProf, label: 'প্রদীপ (গম্ভীর পুরুষ)', voice: 'bn-BD-PradeepNeural', rate, pitch: '-2Hz', isOffline };
+    if(effProf === 'female_tanishaa') return { prof: effProf, label: 'তনিষা (মহিলা)', voice: 'bn-IN-TanishaaNeural', rate, pitch: '+0Hz', isOffline };
+    return { prof: 'male_bashkar', label: 'ভাস্কর (পুরুষ)', voice: 'bn-IN-BashkarNeural', rate, pitch: '-1Hz', isOffline };
+  }
+
+  function splitSafely169(txt, maxLen){
+    const raw = String(txt || '').trim().replace(/\s+/g, ' ');
+    if(!raw) return [];
+    if(raw.length <= maxLen) return [raw];
+    const chunks = [];
+    const clauses = raw.split(/(?<=[।!?,—])\s+/).filter(Boolean);
+    let cur = '';
+    for(const cl of clauses){
+      if((cur ? cur + ' ' + cl : cl).length <= maxLen){
+        cur = cur ? cur + ' ' + cl : cl;
+      } else {
+        if(cur) chunks.push(cur);
+        if(cl.length <= maxLen){
+          cur = cl;
+        } else {
+          const words = cl.split(' ');
+          cur = '';
+          for(const w of words){
+            if((cur ? cur + ' ' + w : w).length <= maxLen){
+              cur = cur ? cur + ' ' + w : w;
+            } else {
+              if(cur) chunks.push(cur);
+              cur = w;
+            }
+          }
+        }
+      }
+    }
+    if(cur) chunks.push(cur);
+    return chunks;
+  }
+
+  function collectCeremonyTexts169(){
+    const texts = [];
+    const addT = t => {
+      const s = String(t || '').trim();
+      if(s.length >= 4) texts.push(s);
+    };
+    // ১) বর্তমানে রেন্ডার হওয়া সব মঞ্চ বাটনের স্ক্রিপ্ট (_spkBuf)
+    if(Array.isArray(_spkBuf)) _spkBuf.forEach(addT);
+
+    // ২) সব সক্রিয় পর্বের মূল স্ক্রিপ্ট, ফিরতি লাইন, শপথ ও মশাল দৌড়ের লাইন
+    try {
+      const seq = (typeof window.saGetActiveCerSeq159 === 'function') ? window.saGetActiveCerSeq159() : [];
+      seq.forEach(it => {
+        if(!it || it.hidden) return;
+        addT(it.script);
+        addT(it.text);
+        addT(it.returnText);
+        addT(it.returnStage);
+        addT(it.returnTent);
+        const d = it.data || {};
+        ['openLine','customText','oathText','note','closingLine','welcomeLine','inaugCustom'].forEach(k => addT(d[k]));
+        ['runLines','lines','extraLines'].forEach(k => {
+          if(Array.isArray(d[k])) d[k].forEach(x => addT(typeof x === 'string' ? x : (x && x.text)));
+        });
+      });
+    } catch(e){}
+
+    // ৩) পুরস্কার/শংসাপত্র প্রদানের একমুখী অতিথি ঘোষণা
+    try {
+      const ow = (typeof window.saGetOneWayPrizeGuests168 === 'function') ? window.saGetOneWayPrizeGuests168() : [];
+      ow.forEach(g => {
+        const gObj = { name: g.name, role: g.role || g.desig || '', org1: g.org1 || '', role2: g.role2 || '', org2: g.org2 || '', gen: String(g.gen||'').toLowerCase()==='f'?'f':'m' };
+        addT(`এখন বিজয়ী প্রতিযোগীদের হাতে পুরস্কার তুলে দেওয়ার জন্য ${guestTitleStr(gObj)}-কে সসম্মানে অনুরোধ জানাচ্ছি।`);
+      });
+    } catch(e){}
+
+    // ৪) উচ্চারণ ফিল্টার + ফোনেটিক রূপান্তর + ১৮০ অক্ষরের চাঙ্কে ভাগ করে ইউনিক তালিকা
+    const chunkSet = new Set();
+    const outChunks = [];
+    texts.forEach(t => {
+      const fixed = (typeof applyVoiceDict163 === 'function') ? applyVoiceDict163(t) : t;
+      const spoken = (typeof window.saPhoneticBangla === 'function') ? window.saPhoneticBangla(fixed) : fixed;
+      splitSafely169(spoken, 180).forEach(ch => {
+        if(ch && !chunkSet.has(ch)){
+          chunkSet.add(ch);
+          outChunks.push(ch);
+        }
+      });
+    });
+    return outChunks;
+  }
+
+  function updatePrecacheUi169(){
+    const st = _precacheState169;
+    const pEl = document.getElementById('sa-tts-precache-prog-169');
+    if(pEl){
+      const pct = st.total > 0 ? Math.round((st.done / st.total) * 100) : 0;
+      pEl.innerHTML = st.total > 0
+        ? `<div style="margin-top:6px"><div style="height:8px;background:#cbd5e1;border-radius:999px;overflow:hidden"><div style="height:100%;width:${pct}%;background:#0284c7;transition:width .2s"></div></div><div style="font-size:11.5px;color:#0f172a;margin-top:3px;font-weight:600">${eFn(st.msg || '')} (${bnNum(st.done)}/${bnNum(st.total)} • নতুন: ${bnNum(st.added)}, আগে ছিল: ${bnNum(st.skipped)}${st.failed ? `, ব্যর্থ: ${bnNum(st.failed)}` : ''})</div></div>`
+        : (st.msg ? `<div style="font-size:11.5px;color:#0f172a;margin-top:4px;font-weight:600">${eFn(st.msg)}</div>` : '');
+    }
+    updateTtsCacheBadge169();
+  }
+
+  window.saCer169ToggleCacheBar = function(){
+    _cacheBarOpen169 = !_cacheBarOpen169;
+    renderCerRunner159();
+    ttsCacheStats169().then(updateTtsCacheBadge169);
+  };
+
+  window.saCer169StopPrecache = function(){
+    if(_precacheState169.running){
+      _precacheState169.cancel = true;
+      _precacheState169.msg = '⏹ থামানো হচ্ছে... (আগের সেভ করা অডিও অক্ষত থাকবে)';
+      updatePrecacheUi169();
+    }
+  };
+
+  window.saCer169StartPrecache = async function(){
+    if(_precacheState169.running) return;
+    if(typeof navigator !== 'undefined' && navigator.onLine === false){
+      return (typeof info === 'function' ? info('⚠️ প্রি-ক্যাশ করার জন্য ইন্টারনেট সংযোগ চালু থাকা দরকার।') : alert('ইন্টারনেট চালু করুন।'));
+    }
+    checkPersistStorage170(true).catch(()=>{});
+    const params = getActiveOnlineVoiceParams169();
+    const chunks = collectCeremonyTexts169();
+    if(!chunks.length){
+      _precacheState169 = { running: false, cancel: false, total: 0, done: 0, added: 0, skipped: 0, failed: 0, msg: '⚠️ ক্যাশ করার মতো কোনো ঘোষণা পাওয়া যায়নি।' };
+      updatePrecacheUi169();
+      return;
+    }
+    _precacheState169 = {
+      running: true, cancel: false, total: chunks.length, done: 0, added: 0, skipped: 0, failed: 0,
+      msg: `⏳ "${params.label}" ভয়েসে প্রি-ক্যাশ চলছে...`
+    };
+    renderCerRunner159();
+    updatePrecacheUi169();
+
+    for(const ch of chunks){
+      if(_precacheState169.cancel) break;
+      const key = `${params.voice}|${params.rate}|${params.pitch}|${ch}`;
+      const exists = await ttsCacheHas169(key);
+      if(exists){
+        _precacheState169.skipped++;
+        _precacheState169.done++;
+        updatePrecacheUi169();
+        continue;
+      }
+      const url = `${TTS_ENDPOINT}?voice=${encodeURIComponent(params.voice)}&rate=${encodeURIComponent(params.rate)}&pitch=${encodeURIComponent(params.pitch)}&text=${encodeURIComponent(ch)}`;
+      try {
+        const r = await fetch(url);
+        if(!r.ok) throw new Error('HTTP ' + r.status);
+        const ct = r.headers.get('content-type') || '';
+        if(!ct.includes('audio')) throw new Error('Not audio');
+        const ab = await r.arrayBuffer();
+        if(!ab || ab.byteLength < 600) throw new Error('Incomplete');
+        await ttsCachePut169(key, ab);
+        _precacheState169.added++;
+      } catch(e){
+        _precacheState169.failed++;
+      }
+      _precacheState169.done++;
+      updatePrecacheUi169();
+      // সার্ভার রেট-লিমিট এড়াতে সামান্য বিরতি
+      await new Promise(r => setTimeout(r, 120));
+    }
+
+    const wasCancelled = _precacheState169.cancel;
+    _precacheState169.running = false;
+    _precacheState169.cancel = false;
+    _precacheState169.msg = wasCancelled
+      ? '⏹ প্রি-ক্যাশ থামানো হয়েছে (ডাউনলোড হওয়া অংশ সেভ আছে)।'
+      : (_precacheState169.failed
+          ? `✅ প্রি-ক্যাশ শেষ (${bnNum(_precacheState169.failed)}টি অংশ ব্যর্থ — পরে আবার ক্লিক করলে শুধু বাকিগুলোই হবে)।`
+          : '✅ সব স্থির ঘোষণা সফলভাবে ক্যাশে জমা হয়েছে! অফলাইনেও বাজবে।');
+    await ttsCacheStats169();
+    renderCerRunner159();
+    updatePrecacheUi169();
+  };
+
+  /* ===== v170: Persistent Storage + লোকাল ফাইল (.sacache) এক্সপোর্ট / ইম্পোর্ট ===== */
+  async function checkPersistStorage170(requestNow){
+    try {
+      if(!navigator.storage || typeof navigator.storage.persisted !== 'function'){
+        _ttsPersistState170 = 'unsupported';
+        return _ttsPersistState170;
+      }
+      let ok = await navigator.storage.persisted();
+      if(!ok && requestNow && typeof navigator.storage.persist === 'function'){
+        ok = await navigator.storage.persist();
+      }
+      _ttsPersistState170 = ok ? 'granted' : 'denied';
+      const el = document.getElementById('sa-tts-persist-170');
+      if(el){
+        el.textContent = ok ? '🔒 সুরক্ষিত (Persistent)' : '🔓 সাধারণ (মুছতে পারে)';
+        el.style.color = ok ? '#15803d' : '#b45309';
+      }
+      return _ttsPersistState170;
+    } catch(e){
+      _ttsPersistState170 = 'unsupported';
+      return _ttsPersistState170;
+    }
+  }
+
+  window.saCer170RequestPersist = async function(){
+    const st = await checkPersistStorage170(true);
+    _precacheState169.msg = st === 'granted'
+      ? '🔒 Persistent Storage চালু হয়েছে! ব্রাউজার নিজে থেকে এই ক্যাশ সহজে মুছবে না।'
+      : 'ℹ️ এই ব্রাউজার সরাসরি Persistent অনুমতি দেয়নি; তবে নিরাপদে রাখতে "📤 ক্যাশ এক্সপোর্ট" করে লোকাল ফাইলে ব্যাকআপ রাখতে পারেন।';
+    renderCerRunner159();
+    updatePrecacheUi169();
+  };
+
+  async function ttsGetAllRecords170(){
+    const db = await openTtsDb169();
+    return await new Promise((res, rej) => {
+      const out = [];
+      const tx = db.transaction(TTS_STORE, 'readonly');
+      const cur = tx.objectStore(TTS_STORE).openCursor();
+      cur.onsuccess = e => {
+        const c = e.target.result;
+        if(c){
+          const v = c.value;
+          if(v && v.key && v.ab instanceof ArrayBuffer && v.ab.byteLength >= 600){
+            out.push({ key: String(v.key), ts: Number(v.ts) || Date.now(), ab: v.ab });
+          }
+          c.continue();
+        } else res(out);
+      };
+      cur.onerror = () => rej(cur.error);
+    });
+  }
+
+  window.saCer170ExportCache = async function(){
+    if(_precacheState169.running) return;
+    try {
+      _precacheState169.msg = '⏳ লোকাল ফাইল তৈরি হচ্ছে...';
+      updatePrecacheUi169();
+      const recs = await ttsGetAllRecords170();
+      if(!recs.length){
+        _precacheState169.msg = '⚠️ এক্সপোর্ট করার মতো কোনো ক্যাশ অডিও নেই। আগে প্রি-ক্যাশ করুন।';
+        updatePrecacheUi169();
+        return;
+      }
+      const enc = new TextEncoder();
+      const parts = [];
+      const hdr = new ArrayBuffer(8);
+      const hv = new DataView(hdr);
+      hv.setUint8(0, 0x53); hv.setUint8(1, 0x41); hv.setUint8(2, 0x43); hv.setUint8(3, 0x31); // "SAC1"
+      hv.setUint32(4, recs.length, true);
+      parts.push(hdr);
+
+      let totalBytes = 8;
+      for(const r of recs){
+        const kb = enc.encode(r.key);
+        const meta = new ArrayBuffer(4 + 8 + 4);
+        const mv = new DataView(meta);
+        mv.setUint32(0, kb.byteLength, true);
+        mv.setFloat64(4, r.ts, true);
+        mv.setUint32(12, r.ab.byteLength, true);
+        parts.push(meta, kb, r.ab);
+        totalBytes += meta.byteLength + kb.byteLength + r.ab.byteLength;
+      }
+
+      const blob = new Blob(parts, { type: 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const d = new Date();
+      const stamp = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+      a.href = url;
+      a.download = `sports-tts-cache-${stamp}.sacache`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => { try { URL.revokeObjectURL(url); } catch(e){} }, 15000);
+
+      _precacheState169.msg = `✅ ${bnNum(recs.length)}টি অডিও অংশ (${fmtMb169(totalBytes)}) লোকাল ফাইলে এক্সপোর্ট হয়েছে!`;
+      updatePrecacheUi169();
+    } catch(e){
+      _precacheState169.msg = '⚠️ এক্সপোর্ট করতে সমস্যা হয়েছে: ' + (e && e.message ? e.message : e);
+      updatePrecacheUi169();
+    }
+  };
+
+  window.saCer170TriggerImport = function(){
+    if(_precacheState169.running) return;
+    let inp = document.getElementById('sa-tts-import-file-170');
+    if(!inp){
+      inp = document.createElement('input');
+      inp.type = 'file';
+      inp.id = 'sa-tts-import-file-170';
+      inp.accept = '.sacache,.bin,application/octet-stream';
+      inp.style.display = 'none';
+      inp.onchange = function(){
+        const f = inp.files && inp.files[0];
+        inp.value = '';
+        if(f) window.saCer170ImportFile(f);
+      };
+      document.body.appendChild(inp);
+    }
+    inp.click();
+  };
+
+  window.saCer170ImportFile = async function(file){
+    if(!file || _precacheState169.running) return;
+    try {
+      await checkPersistStorage170(true);
+      _precacheState169 = { running: true, cancel: false, total: 0, done: 0, added: 0, skipped: 0, failed: 0, msg: `⏳ "${file.name}" পড়া হচ্ছে...` };
+      renderCerRunner159();
+      updatePrecacheUi169();
+
+      const buf = await file.arrayBuffer();
+      if(buf.byteLength < 8) throw new Error('ফাইলটি খালি বা নষ্ট');
+      const dv = new DataView(buf);
+      const magic = String.fromCharCode(dv.getUint8(0), dv.getUint8(1), dv.getUint8(2), dv.getUint8(3));
+      if(magic !== 'SAC1') throw new Error('সঠিক .sacache ব্যাকআপ ফাইল নয়');
+
+      const count = dv.getUint32(4, true);
+      _precacheState169.total = count;
+      _precacheState169.msg = `⏳ ${bnNum(count)}টি অডিও অংশ ইম্পোর্ট হচ্ছে...`;
+      updatePrecacheUi169();
+
+      const dec = new TextDecoder();
+      const db = await openTtsDb169();
+      let off = 8;
+
+      for(let i = 0; i < count; i++){
+        if(_precacheState169.cancel) break;
+        if(off + 16 > buf.byteLength){ _precacheState169.failed++; break; }
+        const kLen = dv.getUint32(off, true);
+        const ts = dv.getFloat64(off + 4, true);
+        const aLen = dv.getUint32(off + 12, true);
+        off += 16;
+        if(off + kLen + aLen > buf.byteLength){ _precacheState169.failed++; break; }
+        const key = dec.decode(new Uint8Array(buf, off, kLen));
+        off += kLen;
+        const ab = buf.slice(off, off + aLen);
+        off += aLen;
+
+        if(!key || ab.byteLength < 600){
+          _precacheState169.failed++;
+          _precacheState169.done++;
+          continue;
+        }
+        const exists = await ttsCacheHas169(key);
+        if(exists){
+          _precacheState169.skipped++;
+        } else {
+          await new Promise((res, rej) => {
+            const tx = db.transaction(TTS_STORE, 'readwrite');
+            tx.objectStore(TTS_STORE).put({ key, ab, bytes: ab.byteLength, ts: ts || Date.now() });
+            tx.oncomplete = () => res();
+            tx.onerror = () => rej(tx.error);
+          });
+          _precacheState169.added++;
+        }
+        _precacheState169.done++;
+        if(i % 15 === 0 || i === count - 1) updatePrecacheUi169();
+      }
+
+      await ttsCachePrune169(db);
+      await ttsCacheStats169();
+      _precacheState169.running = false;
+      _precacheState169.cancel = false;
+      _precacheState169.msg = `✅ ইম্পোর্ট সম্পন্ন! নতুন যোগ: ${bnNum(_precacheState169.added)}টি, আগে ছিল: ${bnNum(_precacheState169.skipped)}টি${_precacheState169.failed ? `, বাদ: ${bnNum(_precacheState169.failed)}টি` : ''}।`;
+      renderCerRunner159();
+      updatePrecacheUi169();
+    } catch(e){
+      _precacheState169.running = false;
+      _precacheState169.cancel = false;
+      _precacheState169.msg = '⚠️ ইম্পোর্ট ব্যর্থ: ' + (e && e.message ? e.message : e);
+      renderCerRunner159();
+      updatePrecacheUi169();
+    }
+  };
+
+  checkPersistStorage170(false).catch(()=>{});
+
+  window.saCer169ClearCache = function(){
+    const go = async () => {
+      await ttsCacheClear169();
+      _precacheState169 = { running: false, cancel: false, total: 0, done: 0, added: 0, skipped: 0, failed: 0, msg: '🗑️ সব ক্যাশ করা TTS অডিও মুছে ফেলা হয়েছে।' };
+      renderCerRunner159();
+      updatePrecacheUi169();
+    };
+    if(typeof conf === 'function'){
+      conf('সব ক্যাশ করা অনলাইন ঘোষণার অডিও (TTS Cache) মুছতে চান? (মূল MP3 মিউজিক ও স্ক্রিপ্ট অক্ষত থাকবে)', go);
+    } else if(confirm('সব ক্যাশ করা TTS অডিও মুছতে চান?')){
+      go();
+    }
+  };
+
+  // শুরুতে ব্যাকগ্রাউন্ডে ক্যাশ সংখ্যা লোড
+  ttsCacheStats169().then(updateTtsCacheBadge169).catch(()=>{});
+
   window.saCer159ToggleBgm = () => { _bgmBarOpen = !_bgmBarOpen; renderCerRunner159(); };
   const _oathRead = {};
   const _oathSavedFlash = {};
@@ -26513,6 +27205,9 @@ else if(tab === 'audio'){
         it.done = false;
         if(it.data && Array.isArray(it.data.volunteers)){
           it.data.volunteers.forEach(v => v.done = false);
+        }
+        if(it.data && Array.isArray(it.data.extraLines)){
+          it.data.extraLines.forEach(xl => { if(xl && typeof xl === 'object') xl.done = false; });
         }
       });
       const gs = getSharedGuests159();
@@ -26725,6 +27420,12 @@ else if(tab === 'audio'){
       if(it.key === 'closing' && (d.announcer||d.flagLowerer)){
         parts.push(`<div>${d.announcer?'<b>ঘোষণা:</b> '+eFn(d.announcer)+' ':''}${d.flagLowerer?'<b>পতাকা অবনমন:</b> '+eFn(d.flagLowerer):''}</div>`);
       }
+      if(Array.isArray(d.extraLines) && d.extraLines.length){
+        const xlHtml = d.extraLines.filter(x => x && (x.text || x.label)).map((x, xi) =>
+          `<div style="margin-top:2px">• ${x.label ? `<b>${eFn(x.label)}:</b> ` : `<b>অতিরিক্ত ${bnNum(xi+1)}:</b> `}${eFn(x.text || '')}</div>`
+        ).join('');
+        if(xlHtml) parts.push(`<div style="margin-top:4px;padding-left:6px;border-left:2px solid #334155;font-size:11.5px">${xlHtml}</div>`);
+      }
       return parts.join('');
     }
 
@@ -26876,10 +27577,10 @@ else if(tab === 'audio'){
       if(!entries.length) return '';
       const aMap = _attRead[i] || {};
       const readCnt = entries.filter((_, eIdx) => aMap[eIdx]).length;
-      const allSpeech = [it.speech||'', ...entries.map(buildAttEntrySpeech165)].filter(Boolean).join(' ');
+      const allSpeech = entries.map(buildAttEntrySpeech165).filter(Boolean).join(' ');
       return `<div class="c159-sub">
         <div class="c159-row" style="margin:0 0 5px">
-          <button type="button" class="sa-btn c159-mini sa-btn-pri" onclick="window.saCer159SayBuf(${regSpk(allSpeech)})">🔊 সব একটানা ঘোষণা</button>
+          ${allSpeech ? `<button type="button" class="sa-btn c159-mini sa-btn-pri" onclick="window.saCer159SayBuf(${regSpk(allSpeech)})">🔊 সব তালিকা একটানা</button>` : ''}
           ${readCnt ? `<button type="button" class="sa-btn c159-mini" onclick="window.saCer165ResetAttRead(${i})">🔄 রঙ রিসেট</button>` : ''}
         </div>
         ${entries.map((en, eIdx) => {
@@ -26928,12 +27629,12 @@ else if(tab === 'audio'){
           <div class="c159-row"><input value="${eFn(retTxt)}" onchange="window.saCer159UpdData(${i},'returnStageText',this.value)" placeholder="মঞ্চে ফিরে যাওয়ার আহ্বান" style="flex:1"></div>
         </div>`;
       }
-      const fTxt = `${it.speech||''}${hs.length ? ` পতাকা উত্তোলনের জন্য সসম্মানে অনুরোধ করছি ${hs.join(', ')}-কে।` : ''}${hp.length ? ` এবং পতাকা উত্তোলনে সহযোগিতা করার জন্য অনুরোধ করছি ${hp.join(', ')}-কে।` : ''}`;
+      const fTxt = `${hs.length ? `পতাকা উত্তোলনের জন্য সসম্মানে অনুরোধ করছি ${hs.join(', ')}-কে।` : ''}${hp.length ? `${hs.length?' এবং ':''}পতাকা উত্তোলনে সহযোগিতা করার জন্য অনুরোধ করছি ${hp.join(', ')}-কে।` : ''}`.trim();
       return `<div class="c159-sub" style="font-size:12.5px">
         ${hs.length?`<div><b>উত্তোলনকারী:</b> ${eFn(hs.join(', '))}</div>`:''}
         ${hp.length?`<div><b>সহযোগী:</b> ${eFn(hp.join(', '))}</div>`:''}
         <div class="c159-row">
-          ${(hs.length||hp.length)?`<button type="button" class="sa-btn c159-mini sa-btn-pri" onclick="window.saCer159SayBuf(${regSpk(fTxt)})">🔊 নামসহ ঘোষণা</button>`:''}
+          ${fTxt?`<button type="button" class="sa-btn c159-mini sa-btn-pri" onclick="window.saCer159SayBuf(${regSpk(fTxt)})">🔊 উত্তোলনকারীকে ডাকুন</button>`:''}
           <button type="button" class="sa-btn c159-mini" onclick="window.saCer159SayBuf(${regSpk(salCmd)})">🫡 স্যালুট নির্দেশনা</button>
           ${mp3ControlHtml('anthem', '🇮🇳 জাতীয় সঙ্গীত', 'anthem', false, true)}
           <button type="button" class="sa-btn c159-mini sa-btn-ok" onclick="window.saCer159SayBuf(${regSpk(retTxt)})">↩️ মঞ্চে ফেরার আহ্বান</button>
@@ -26963,7 +27664,7 @@ else if(tab === 'audio'){
           <div class="c159-row"><input value="${eFn(retTxt)}" onchange="window.saCer159UpdData(${i},'returnStageText',this.value)" placeholder="মঞ্চে ফিরে যাওয়ার আহ্বান" style="flex:1"></div>
         </div>` + mp3ControlHtml('lamp_bgm', 'মঙ্গলধ্বনি / শঙ্খ / সানাই MP3 (ঐচ্ছিক)', '', true);
       }
-      const namesTxt = ls.length ? `মঙ্গলপ্রদীপ প্রজ্জ্বলন করার জন্য মঞ্চে সসম্মানে আহ্বান জানাচ্ছি ${ls.join(', ')}-কে।` : (it.speech||'');
+      const namesTxt = ls.length ? `মঙ্গলপ্রদীপ প্রজ্জ্বলন করার জন্য মঞ্চে সসম্মানে আহ্বান জানাচ্ছি ${ls.join(', ')}-কে।` : '';
       const allLamp = [openScr, namesTxt, closeScr].filter(Boolean).join(' ');
       return `<div class="c159-sub" style="font-size:12.5px">
         ${ls.length?`<div style="margin-bottom:4px"><b>প্রজ্জ্বলনকারী:</b> ${eFn(ls.join(', '))}</div>`:''}
@@ -27518,8 +28219,8 @@ else if(tab === 'audio'){
           <input value="${eFn(d.firstEvent||'')}" onchange="window.saCer159UpdData(${i},'firstEvent',this.value)" placeholder="প্রথম ইভেন্টের নাম (যেমন: ৭৫ মি. দৌড় — বালক ক)" style="flex:1">
         </div></div>`;
       }
-      const gTxt = `${it.speech||''}${d.firstEvent ? ` আমাদের প্রথম ইভেন্ট হলো ${d.firstEvent}। উক্ত ইভেন্টের সকল প্রতিযোগীকে দ্রুত কলিং রুমে রিপোর্ট করার অনুরোধ করছি।` : ''}`;
-      return d.firstEvent ? `<div class="c159-sub" style="font-size:12.5px"><b>১ম ইভেন্ট:</b> ${eFn(d.firstEvent)} <button type="button" class="sa-btn c159-mini sa-btn-ok" style="margin-left:6px" onclick="window.saCer159SayBuf(${regSpk(gTxt)})">🏁 ১ম ইভেন্টসহ খেলা শুরুর ঘোষণা</button></div>` : '';
+      const gTxt = d.firstEvent ? `আমাদের প্রথম ইভেন্ট হলো ${d.firstEvent}। উক্ত ইভেন্টের সকল প্রতিযোগীকে দ্রুত কলিং রুমে রিপোর্ট করার অনুরোধ করছি।` : '';
+      return d.firstEvent ? `<div class="c159-sub" style="font-size:12.5px"><b>১ম ইভেন্ট:</b> ${eFn(d.firstEvent)} <button type="button" class="sa-btn c159-mini sa-btn-ok" style="margin-left:6px" onclick="window.saCer159SayBuf(${regSpk(gTxt)})">🏁 শুধু ১ম ইভেন্ট ঘোষণা</button></div>` : '';
     }
 
     if(k === 'prize_dist' || k === 'cert_dist'){
@@ -27569,6 +28270,547 @@ else if(tab === 'audio'){
     return '';
   }
 
+
+  /* =========================================================
+     v171: মাস্টার ভয়েস ভলিউম (20%–150%) + extraLines + লাইভ মাইকিং কেন্দ্র
+     ========================================================= */
+
+  /* --- ১. মাস্টার ভয়েস ভলিউম (sa_vvol) --- */
+  window.saGetVoiceVol = function(){
+    try {
+      const raw = (window.__saVoiceVol171 !== undefined) ? window.__saVoiceVol171 : localStorage.getItem('sa_vvol');
+      const v = parseFloat(raw);
+      if(!isNaN(v) && v >= 0.2 && v <= 1.5) return v;
+    } catch(e){}
+    return 1.0;
+  };
+
+  window.saSetVoiceVol = function(val){
+    const v = Math.max(0.2, Math.min(1.5, parseFloat(val) || 1.0));
+    window.__saVoiceVol171 = v;
+    try { localStorage.setItem('sa_vvol', String(v)); } catch(e){}
+    try {
+      if(window.__saPaVoiceMaster171) window.__saPaVoiceMaster171.gain.value = 1.08 * v;
+    } catch(e){}
+    try {
+      if(window.__saResVoiceMaster171) window.__saResVoiceMaster171.gain.value = 1.05 * v;
+    } catch(e){}
+    const pct = Math.round(v * 100);
+    document.querySelectorAll('.sa-vvol-rng-171').forEach(el => { if(Math.abs(parseFloat(el.value) - v) > 0.005) el.value = String(v); });
+    document.querySelectorAll('.sa-vvol-pct-171').forEach(el => { el.textContent = bnNum(pct) + '%'; });
+  };
+
+  window.saVolControlHtml = function(theme){
+    const v = window.saGetVoiceVol();
+    const pct = Math.round(v * 100);
+    const isLight = (theme === 'light');
+    return `<label title="ঘোষণার সাউন্ড / ভলিউম (২০%–১৫০%)" style="display:inline-flex;align-items:center;gap:4px;background:${isLight?'#ffffff':'rgba(255,255,255,.12)'};border:1px solid ${isLight?'#7dd3fc':'rgba(125,211,252,.45)'};border-radius:8px;padding:2px 7px;min-height:30px;font-size:11.5px;font-weight:700;color:${isLight?'#0c4a6e':'#e0f2fe'};margin:0">
+      <span>🔊</span>
+      <input type="range" class="sa-vvol-rng-171" min="0.2" max="1.5" step="0.05" value="${v.toFixed(2)}" oninput="window.saSetVoiceVol(this.value)" style="width:66px;min-height:auto !important;height:18px;margin:0;padding:0;accent-color:#0284c7;cursor:pointer">
+      <span class="sa-vvol-pct-171" style="min-width:34px;text-align:right">${bnNum(pct)}%</span>
+    </label>`;
+  };
+
+  /* --- ২. প্রতিটি পর্বে অতিরিক্ত ফাঁকা ঘোষণা (extraLines) --- */
+  const _xlQuickOpen171 = {};
+  const _xlFlash171 = {};
+
+  function ensureExtraLines171(stepIdx){
+    const list = getEditSeq159();
+    const it = list && list[stepIdx];
+    if(!it) return null;
+    if(!it.data || typeof it.data !== 'object') it.data = {};
+    if(!Array.isArray(it.data.extraLines)) it.data.extraLines = [];
+    // পুরোনো স্ট্রিং থাকলে অবজেক্ট + ইউনিক id-তে রূপান্তর
+    it.data.extraLines = it.data.extraLines.map((x, idx) => {
+      if(typeof x === 'string') return { id: 'xl_' + Date.now() + '_' + idx, label: '', text: x, done: false };
+      if(!x || typeof x !== 'object') return { id: 'xl_' + Date.now() + '_' + idx, label: '', text: '', done: false };
+      if(!x.id) x.id = 'xl_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
+      return x;
+    });
+    return it.data.extraLines;
+  }
+
+  window.saCer171AddExtraLine = function(stepIdx, label, text){
+    const arr = ensureExtraLines171(stepIdx);
+    if(!arr) return;
+    arr.push({
+      id: 'xl_' + Date.now() + '_' + Math.random().toString(36).slice(2,6),
+      label: String(label || '').trim(),
+      text: String(text || '').trim(),
+      done: false
+    });
+    saveDb();
+    renderCerRunner159();
+  };
+
+  window.saCer171ToggleQuickAdd = function(stepIdx){
+    _xlQuickOpen171[stepIdx] = !_xlQuickOpen171[stepIdx];
+    renderCerRunner159();
+  };
+
+  window.saCer171QuickAddSave = function(stepIdx){
+    const lEl = document.getElementById(`c171-ql-${stepIdx}`);
+    const tEl = document.getElementById(`c171-qt-${stepIdx}`);
+    const lbl = lEl ? lEl.value.trim() : '';
+    const txt = tEl ? tEl.value.trim() : '';
+    if(!txt){
+      return (typeof info === 'function' ? info('⚠️ ঘোষণার লেখা (স্ক্রিপ্ট) লিখুন।') : alert('স্ক্রিপ্ট লিখুন।'));
+    }
+    _xlQuickOpen171[stepIdx] = false;
+    window.saCer171AddExtraLine(stepIdx, lbl, txt);
+  };
+
+  window.saCer171SaveExtraLine = function(stepIdx, xlIdx){
+    const arr = ensureExtraLines171(stepIdx);
+    if(!arr || !arr[xlIdx]) return;
+    const lEl = document.getElementById(`c171-xl-lbl-${stepIdx}-${xlIdx}`);
+    const tEl = document.getElementById(`c171-xl-txt-${stepIdx}-${xlIdx}`);
+    if(lEl) arr[xlIdx].label = lEl.value.trim();
+    if(tEl) arr[xlIdx].text = tEl.value.trim();
+    saveDb();
+    const fk = `${stepIdx}_${xlIdx}`;
+    _xlFlash171[fk] = true;
+    renderCerRunner159();
+    setTimeout(() => { delete _xlFlash171[fk]; renderCerRunner159(); }, 1100);
+  };
+
+  window.saCer171MoveExtraLine = function(stepIdx, xlIdx, dir){
+    const arr = ensureExtraLines171(stepIdx);
+    if(!arr) return;
+    const ni = xlIdx + dir;
+    if(ni < 0 || ni >= arr.length) return;
+    const tmp = arr[xlIdx];
+    arr[xlIdx] = arr[ni];
+    arr[ni] = tmp;
+    saveDb();
+    renderCerRunner159();
+  };
+
+  window.saCer171DelExtraLine = function(stepIdx, xlIdx){
+    const arr = ensureExtraLines171(stepIdx);
+    if(!arr || !arr[xlIdx]) return;
+    const go = () => {
+      arr.splice(xlIdx, 1);
+      saveDb();
+      renderCerRunner159();
+    };
+    if(arr[xlIdx].text && typeof conf === 'function'){
+      conf('এই অতিরিক্ত ঘোষণাটি মুছতে চান?', go);
+    } else go();
+  };
+
+  window.saCer171TestExtraLine = function(stepIdx, xlIdx){
+    const tEl = document.getElementById(`c171-xl-txt-${stepIdx}-${xlIdx}`);
+    const txt = tEl ? tEl.value.trim() : '';
+    if(!txt) return;
+    speak159(txt);
+  };
+
+  window.saCer171SpeakExtraLine = function(stepIdx, xlIdx, bufId){
+    const arr = ensureExtraLines171(stepIdx);
+    if(arr && arr[xlIdx]){
+      arr[xlIdx].done = true;
+      saveDb();
+    }
+    window.saCer159SayBuf(bufId);
+    renderCerRunner159();
+  };
+
+  window.saCer171ToggleExtraDone = function(stepIdx, xlIdx){
+    const arr = ensureExtraLines171(stepIdx);
+    if(!arr || !arr[xlIdx]) return;
+    arr[xlIdx].done = !arr[xlIdx].done;
+    saveDb();
+    renderCerRunner159();
+  };
+
+  function renderExtraLines171(it, stepIdx, isSetup){
+    const d = (it && it.data) || {};
+    const arr = Array.isArray(d.extraLines) ? d.extraLines : [];
+    if(isSetup){
+      return `<div class="c159-sub" style="margin-top:7px;background:linear-gradient(135deg,#f8fafc 0%,#eff6ff 100%);border:1.5px dashed #38bdf8">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+          <b style="font-size:12.5px;color:#0c4a6e">➕ অতিরিক্ত ঘোষণা / উপ-স্ক্রিপ্ট (${bnNum(arr.length)}টি)</b>
+          <button type="button" class="sa-btn c159-mini sa-btn-ok" onclick="window.saCer171AddExtraLine(${stepIdx},'','')">+ অতিরিক্ত ঘোষণা যোগ</button>
+        </div>
+        ${arr.map((xl, xi) => {
+          const obj = (typeof xl === 'string') ? { label: '', text: xl, done: false } : (xl || {});
+          const fk = `${stepIdx}_${xi}`;
+          const flashed = !!_xlFlash171[fk];
+          return `<div style="margin-top:6px;padding:7px;background:#ffffff;border:1.5px solid ${flashed?'#16a34a':'#cbd5e1'};border-radius:8px">
+            <div class="c159-row" style="margin:0 0 4px">
+              <span style="font-size:11.5px;font-weight:800;color:#0369a1">${bnNum(xi+1)}.</span>
+              <input id="c171-xl-lbl-${stepIdx}-${xi}" value="${eFn(obj.label||'')}" onchange="window.saCer171SaveExtraLine(${stepIdx},${xi})" placeholder="বাটনের ছোট শিরোনাম (ঐচ্ছিক, যেমন: পতাকা স্তম্ভে আমন্ত্রণ)" style="flex:1;min-width:150px">
+              <button type="button" class="sa-btn c159-mini" ${xi===0?'disabled':''} onclick="window.saCer171MoveExtraLine(${stepIdx},${xi},-1)" title="ওপরে তুলুন">↑</button>
+              <button type="button" class="sa-btn c159-mini" ${xi===arr.length-1?'disabled':''} onclick="window.saCer171MoveExtraLine(${stepIdx},${xi},1)" title="নিচে নামান">↓</button>
+              <button type="button" class="sa-btn c159-mini ${flashed?'sa-btn-ok':'sa-btn-pri'}" onclick="window.saCer171SaveExtraLine(${stepIdx},${xi})">${flashed?'✔ সেভড':'💾 সেভ'}</button>
+              <button type="button" class="sa-btn c159-mini" onclick="window.saCer171TestExtraLine(${stepIdx},${xi})" title="শুনে দেখুন">🔊 টেস্ট</button>
+              <button type="button" class="sa-btn c159-mini sa-btn-red" onclick="window.saCer171DelExtraLine(${stepIdx},${xi})" title="মুছুন">🗑️</button>
+            </div>
+            <textarea id="c171-xl-txt-${stepIdx}-${xi}" rows="2" onchange="window.saCer171SaveExtraLine(${stepIdx},${xi})" placeholder="এখানে ঘোষণার পূর্ণাঙ্গ স্ক্রিপ্ট লিখুন..." style="width:100%;font-size:12.5px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:7px;font-family:inherit;color:#0f172a;background:#f8fafc">${eFn(obj.text||'')}</textarea>
+          </div>`;
+        }).join('')}
+      </div>`;
+    }
+
+    // মঞ্চ পরিচালনা (Live) মোড
+    const valid = arr.map((xl, xi) => ({ obj: (typeof xl === 'string') ? { label:'', text:xl, done:false } : (xl||{}), xi }))
+                     .filter(x => x.obj && String(x.obj.text||'').trim());
+    const qOpen = !!_xlQuickOpen171[stepIdx];
+    return `<div style="margin-top:6px;padding-top:5px;border-top:1px dashed #cbd5e1">
+      ${valid.length ? `<div style="display:flex;flex-direction:column;gap:4px;margin-bottom:5px">
+        ${valid.map(({obj, xi}) => {
+          const isD = !!obj.done;
+          const ttl = obj.label ? obj.label : `অতিরিক্ত ঘোষণা ${bnNum(xi+1)}`;
+          const txt = String(obj.text||'').trim();
+          return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 8px;border-radius:8px;background:${isD?'#dcfce7':'#f8fafc'};border:1.5px solid ${isD?'#16a34a':'#bae6fd'}">
+            <div style="flex:1;min-width:170px;font-size:12.5px;color:${isD?'#14532d':'#0f172a'};line-height:1.35">
+              <b>${isD?'✅ ':''}${eFn(ttl)}:</b> <span>${eFn(txt)}</span>
+            </div>
+            <div style="display:flex;gap:4px;flex-shrink:0">
+              <button type="button" class="sa-btn c159-mini ${isD?'sa-btn-ok':'sa-btn-pri'}" onclick="window.saCer171SpeakExtraLine(${stepIdx},${xi},${regSpk(txt)})">${isD?'✔ আবার':'🔊 বলুন'}</button>
+              ${isD ? `<button type="button" class="sa-btn c159-mini" onclick="window.saCer171ToggleExtraDone(${stepIdx},${xi})" title="টিক সরান">↩</button>` : ''}
+            </div>
+          </div>`;
+        }).join('')}
+      </div>` : ''}
+      <div style="display:flex;justify-content:flex-end">
+        <button type="button" class="sa-btn c159-mini" style="font-size:11px;padding:2px 8px;min-height:26px" onclick="window.saCer171ToggleQuickAdd(${stepIdx})">${qOpen?'✕ বন্ধ করুন':'+ দ্রুত লাইন যোগ'}</button>
+      </div>
+      ${qOpen ? `<div style="margin-top:5px;padding:7px;background:#f0f9ff;border:1.5px solid #0284c7;border-radius:8px">
+        <input id="c171-ql-${stepIdx}" placeholder="ছোট শিরোনাম (ঐচ্ছিক)" style="width:100%;margin-bottom:4px;min-height:32px;padding:4px 8px;font-size:12px;background:#fff;color:#0f172a;border:1px solid #94a3b8;border-radius:6px">
+        <textarea id="c171-qt-${stepIdx}" rows="2" placeholder="তাৎক্ষণিক ঘোষণার স্ক্রিপ্ট লিখুন..." style="width:100%;font-size:12.5px;padding:6px 8px;border:1px solid #94a3b8;border-radius:6px;font-family:inherit;color:#0f172a;background:#fff"></textarea>
+        <div style="display:flex;gap:6px;margin-top:4px;justify-content:flex-end">
+          <button type="button" class="sa-btn c159-mini sa-btn-ok" onclick="window.saCer171QuickAddSave(${stepIdx})">💾 যোগ ও সেভ করুন</button>
+        </div>
+      </div>` : ''}
+    </div>`;
+  }
+
+  /* --- ৩. খেলা পরিচালনা ও মাইকিং কেন্দ্র (📊 রিপোর্ট ও লাইভ ট্যাবে) --- */
+  const MIC_STATE_KEY = 'sa_mic_state_v171';
+  let _micEvIdx171 = 0;
+  let _micFilter171 = 'all'; // 'all' | 'calling' | 'result' | 'done'
+  let _micDest171 = 'calling'; // 'calling' | 'field'
+  let _micWithNames171 = true;
+  let _micResOrder171 = '321'; // '321' | '123'
+  let _micAbsOpen171 = false;
+  let _micCalls171 = {}; // { "cat|sec|ev": { c1:true, c2:true, c3:true, resDone:true } }
+  let _micSpkBuf171 = [];
+
+  try {
+    const savedMic = JSON.parse(localStorage.getItem(MIC_STATE_KEY) || '{}');
+    if(savedMic && typeof savedMic === 'object') _micCalls171 = savedMic;
+  } catch(e){}
+
+  function saveMicState171(){
+    try { localStorage.setItem(MIC_STATE_KEY, JSON.stringify(_micCalls171)); } catch(e){}
+  }
+
+  function micEvKey171(item){
+    return item ? `${item[0]}|${item[1]||''}|${item[2]}` : '';
+  }
+
+  function micScopeSchoolIds171(){
+    if(typeof ME === 'undefined' || !ME) return null;
+    if(ME.role === 'owner') return null;
+    return (typeof schools === 'function') ? schools(ME.id).map(u => u.id) : null;
+  }
+
+  function micGetEventAthletes171(item){
+    if(!item || typeof DB === 'undefined' || !Array.isArray(DB.a)) return [];
+    const [c, s, ev] = item;
+    const sIds = micScopeSchoolIds171();
+    return DB.a.filter(x =>
+      (!sIds || sIds.includes(x.school)) &&
+      x.cat === c &&
+      (x.sec || '') === (s || '') &&
+      Array.isArray(x.ev) && x.ev.includes(ev) &&
+      x.chest
+    ).sort((p, q) => (parseInt(String(p.chest).replace(/\D/g, ''), 10) || 0) - (parseInt(String(q.chest).replace(/\D/g, ''), 10) || 0));
+  }
+
+  function micGetEventResult171(item){
+    if(!item || typeof DB === 'undefined') return null;
+    const [c, s, ev] = item;
+    const rs = (typeof rsScope === 'function') ? rsScope() : (DB.r || []);
+    return rs.find(x => x.cat === c && (x.sec || '') === (s || '') && x.ev === ev) || null;
+  }
+
+  function micRefresh171(){
+    const box = document.getElementById('sa-mic-center-171');
+    if(box) box.innerHTML = window.saRenderMicCenter171Html();
+  }
+
+  window.saMic171SelectEvent = function(idx, fromQr){
+    if(typeof ALLEV === 'undefined' || !ALLEV.length) return;
+    _micEvIdx171 = Math.max(0, Math.min(ALLEV.length - 1, parseInt(idx, 10) || 0));
+    if(fromQr && typeof TAB !== 'undefined' && TAB !== 'rl' && typeof setT === 'function'){
+      setT('rl');
+      return;
+    }
+    micRefresh171();
+    if(fromQr){
+      const el = document.getElementById('sa-mic-center-171');
+      if(el) try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch(e){}
+    }
+  };
+
+  window.saMic171SetFilter = function(f){ _micFilter171 = f; micRefresh171(); };
+  window.saMic171SetDest = function(d){ _micDest171 = d; micRefresh171(); };
+  window.saMic171SetNames = function(v){ _micWithNames171 = !!v; };
+  window.saMic171SetResOrder = function(o){ _micResOrder171 = (o === '123' ? '123' : '321'); micRefresh171(); };
+  window.saMic171ToggleAbsSummary = function(){ _micAbsOpen171 = !_micAbsOpen171; micRefresh171(); };
+
+  window.saMic171Call = function(callNo, idx){
+    const item = (typeof ALLEV !== 'undefined') ? ALLEV[idx] : null;
+    if(!item) return;
+    const k = micEvKey171(item);
+    if(!_micCalls171[k]) _micCalls171[k] = {};
+    _micCalls171[k]['c' + callNo] = true;
+    saveMicState171();
+    micRefresh171();
+    if(typeof window.saQuickCallout === 'function'){
+      window.saQuickCallout(callNo, idx, { dest: _micDest171, withNames: _micWithNames171, absentOnly: false });
+    }
+  };
+
+  window.saMic171CallAbsentAll = function(idx){
+    if(typeof window.saQuickCallout === 'function'){
+      window.saQuickCallout(2, idx, { dest: _micDest171, withNames: true, absentOnly: true });
+    }
+  };
+
+  window.saMic171SayBuf = function(bufId){
+    const txt = _micSpkBuf171[bufId];
+    if(txt) speak159(txt);
+  };
+
+  window.saMic171AnnounceResult = function(idx){
+    const item = (typeof ALLEV !== 'undefined') ? ALLEV[idx] : null;
+    if(!item) return;
+    const res = micGetEventResult171(item);
+    if(!res){
+      return (typeof info === 'function' ? info('⚠️ এই ইভেন্টের ফলাফল এখনও প্রকাশিত হয়নি।') : alert('ফলাফল প্রকাশিত হয়নি।'));
+    }
+    const [c, s, ev] = item;
+    const evLabel = (typeof window.saFormatEventLabel === 'function')
+      ? window.saFormatEventLabel(c, s, ev, res.win)
+      : `${(CN && CN[c]) || c}${(s && SN && SN[s]) ? ', ' + SN[s] + ' বিভাগ' : ''}, ${ev}`;
+    const posMap = { 1: 'প্রথম', 2: 'দ্বিতীয়', 3: 'তৃতীয়', 4: 'চতুর্থ' };
+    const order = _micResOrder171 === '123' ? [1, 2, 3, 4] : [4, 3, 2, 1];
+    const wins = order.map(p => (res.win || []).find(w => Number(w.pos) === p)).filter(Boolean);
+    const lines = wins.map(w => {
+      const ch = w.chest ? `চেস্ট নম্বর ${bnNum(w.chest)}, ` : '';
+      const athObj = (typeof DB !== 'undefined' && Array.isArray(DB.a)) ? DB.a.find(a => a.id === w.pid) : null;
+      const nm = (athObj && athObj.bn && athObj.bn.trim()) ? athObj.bn.trim() : w.name;
+      const sch = w.school ? `, ${w.school}` : '';
+      return `${posMap[w.pos] || (bnNum(w.pos)+'ম')} স্থান অধিকার করেছে ${ch}${nm}${sch}`;
+    }).join('। ');
+    const txt = `মনোযোগ দিন। এখন ${evLabel} প্রতিযোগিতার ফলাফল ঘোষণা করা হচ্ছে। ${lines}। সকল বিজয়ীকে আন্তরিক অভিনন্দন জানাই।`;
+
+    const k = micEvKey171(item);
+    if(!_micCalls171[k]) _micCalls171[k] = {};
+    _micCalls171[k].resDone = true;
+    saveMicState171();
+    micRefresh171();
+    speak159(txt);
+  };
+
+  window.saMic171ResetTicks = function(){
+    const go = () => { _micCalls171 = {}; saveMicState171(); micRefresh171(); };
+    if(typeof conf === 'function') conf('মাইকিং কেন্দ্রের সব কল ও ফলাফল ঘোষণার টিক রিসেট করবেন?', go);
+    else if(confirm('টিক রিসেট করবেন?')) go();
+  };
+
+  window.saMic171SendToPrize = function(idx){
+    const item = (typeof ALLEV !== 'undefined') ? ALLEV[idx] : null;
+    if(!item || typeof window.saProOpen !== 'function') return;
+    const [c, s, ev] = item;
+    window.saProOpen('prize');
+    setTimeout(() => {
+      try {
+        const catSel = document.getElementById('sa-pr-cat');
+        if(catSel){ catSel.value = 'ALL'; }
+        if(typeof window.saProFilterPrizeEvents === 'function') window.saProFilterPrizeEvents();
+        const flt = window._saPrizeFiltered || [];
+        const fIdx = flt.findIndex(x => x.cat === c && (x.sec || '') === (s || '') && x.ev === ev);
+        const resSel = document.getElementById('sa-pr-res');
+        if(resSel && fIdx >= 0){
+          resSel.value = String(fIdx);
+          if(typeof window.saProPreviewPrize === 'function') window.saProPreviewPrize();
+          window._saPrScriptDirty171 = false;
+          if(typeof window.saProSyncPrizeScript === 'function') window.saProSyncPrizeScript();
+        }
+      } catch(e){}
+    }, 120);
+  };
+
+  window.saRenderMicCenter171Html = function(){
+    if(typeof ALLEV === 'undefined' || !ALLEV.length || typeof DB === 'undefined') return '';
+    _micSpkBuf171 = [];
+    const regMic = t => { const id = _micSpkBuf171.length; _micSpkBuf171.push(t); return id; };
+    const att = DB.att || {};
+
+    // সব ইভেন্টের অবস্থা গণনা
+    const meta = ALLEV.map((it, idx) => {
+      const k = micEvKey171(it);
+      const st = _micCalls171[k] || {};
+      const aths = micGetEventAthletes171(it);
+      const absList = aths.filter(x => !(att[x.id + '|' + it[2]] && att[x.id + '|' + it[2]].st === 1));
+      const res = micGetEventResult171(it);
+      const isDone = !!(res && st.resDone);
+      const hasResult = !!res;
+      const callingPending = aths.length > 0 && !st.c1 && !st.c2 && !st.c3 && !hasResult;
+      return { it, idx, k, st, aths, absList, res, isDone, hasResult, callingPending };
+    });
+
+    const filtered = meta.filter(m => {
+      if(_micFilter171 === 'calling') return m.callingPending;
+      if(_micFilter171 === 'result') return m.hasResult && !m.isDone;
+      if(_micFilter171 === 'done') return m.isDone;
+      return true;
+    });
+
+    if(_micEvIdx171 >= ALLEV.length) _micEvIdx171 = 0;
+    const cur = meta[_micEvIdx171] || meta[0];
+    const [c, s, ev] = cur.it;
+    const evTitle = `${(CN && CN[c]) || c}${(s && SN && SN[s]) ? ' ' + SN[s] + ' বিভাগ' : ''} — ${ev}`;
+    const eventsWithAbs = meta.filter(m => m.aths.length > 0 && m.absList.length > 0 && m.absList.length < m.aths.length && !m.hasResult);
+    const curProf = window.__saVoiceProf || localStorage.getItem('sa_vprof') || 'male_bashkar';
+    const destLbl = _micDest171 === 'field' ? 'সরাসরি মাঠে' : 'কলিং রুমে';
+
+    const cntCall = meta.filter(m => m.callingPending).length;
+    const cntRes = meta.filter(m => m.hasResult && !m.isDone).length;
+    const cntDone = meta.filter(m => m.isDone).length;
+
+    const absRows = cur.absList.map(x => {
+      const schName = (typeof U === 'function' && U(x.school)) ? U(x.school).name : '';
+      const nmBn = (x.bn && x.bn.trim()) ? x.bn.trim() : x.name;
+      const oneTxt = `মনোযোগ দিন। ${evTitle} প্রতিযোগিতার অনুপস্থিত প্রতিযোগী, চেস্ট নম্বর ${bnNum(x.chest)}, ${nmBn}${schName ? ', ' + schName : ''}— তোমাকে দ্রুত ${destLbl} রিপোর্ট করার জন্য অনুরোধ করা হচ্ছে।`;
+      return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 8px;background:#fff;border:1px solid #fed7aa;border-radius:7px;font-size:12.5px;color:#0f172a">
+        <div><b style="color:#9a3412">#${eFn(x.chest)}</b> ${eFn(x.name)}${x.bn?` (${eFn(x.bn)})`:''}${schName?` <span style="color:#64748b;font-size:11.5px">— ${eFn(schName)}</span>`:''}</div>
+        <button type="button" class="sa-btn c159-mini sa-btn-warn" onclick="window.saMic171SayBuf(${regMic(oneTxt)})">📢 ডাকুন</button>
+      </div>`;
+    }).join('');
+
+    const posMap = { 1: '১ম', 2: '২য়', 3: '৩য়', 4: '৪র্থ' };
+    const winOrder = _micResOrder171 === '123' ? [1,2,3,4] : [4,3,2,1];
+    const winRows = cur.res ? winOrder.map(p => (cur.res.win||[]).find(w => Number(w.pos)===p)).filter(Boolean).map(w =>
+      `<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 8px;background:#fff;border:1px solid #bbf7d0;border-radius:7px;font-size:12.5px;color:#0f172a">
+        <div><b style="color:#15803d">${posMap[w.pos]||w.pos} স্থান:</b> চেস্ট <b>${eFn(w.chest)}</b> — ${eFn(w.name)}</div>
+        <span style="font-size:11.5px;color:#475569">${eFn(w.school||'')}</span>
+      </div>`
+    ).join('') : '';
+
+    return `<div style="background:linear-gradient(135deg,#f8fafc 0%,#e0f2fe 100%);border:2px solid #0284c7;border-radius:14px;padding:12px;margin:12px 0;color:#0f172a;box-shadow:0 6px 18px rgba(2,132,199,.18)">
+      <!-- স্টিকি কন্ট্রোল বার -->
+      <div style="position:sticky;top:0;z-index:20;background:#e0f2fe;border:1.5px solid #0284c7;border-radius:10px;padding:8px 10px;margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+          <b style="font-size:15.5px;color:#0c4a6e">🏟️ খেলা পরিচালনা ও মাইকিং কেন্দ্র</b>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
+            <select class="sa-vprof-sel" style="width:auto;min-width:118px;min-height:30px !important;padding:2px 6px !important;font-size:12px !important;margin:0;background:#fff;color:#0f172a;border:1px solid #7dd3fc" onchange="window.saSeqSetVoice142 && window.saSeqSetVoice142(this.value)">
+              <option value="male_bashkar" ${curProf==='male_bashkar'?'selected':''}>ভাস্কর (পুরুষ)</option>
+              <option value="male_pradeep" ${curProf==='male_pradeep'?'selected':''}>প্রদীপ (গম্ভীর)</option>
+              <option value="female_tanishaa" ${curProf==='female_tanishaa'?'selected':''}>তনিষা (মহিলা)</option>
+              <option value="female_classic" ${curProf==='female_classic'?'selected':''}>ক্লাসিক (অফলাইন)</option>
+              <option value="male_native" ${curProf==='male_native'?'selected':''}>ডিভাইস (অফলাইন)</option>
+            </select>
+            ${typeof window.saSpeedSelectHtml === 'function' ? window.saSpeedSelectHtml('width:auto;min-width:102px;min-height:30px !important;padding:2px 5px !important;font-size:11.5px !important;margin:0;background:#fff;color:#0f172a;border:1px solid #7dd3fc') : ''}
+            ${window.saVolControlHtml('light')}
+            <button type="button" class="sa-btn c159-mini sa-btn-pri" onclick="window.saOpenQrScan && window.saOpenQrScan('micevent')">📷 QR</button>
+            <button type="button" class="sa-btn c159-mini" onclick="window.saSmartSyncNow && window.saSmartSyncNow(this)">☁️ সিঙ্ক</button>
+            <button type="button" class="sa-btn c159-mini" onclick="window.saMic171ResetTicks()" title="কল ও ঘোষণার টিক পরিষ্কার">🔄 রিসেট</button>
+            <button type="button" class="sa-btn c159-mini sa-btn-red" style="font-weight:800" onclick="window.saCer159StopAll && window.saCer159StopAll()">⏹ থামান</button>
+          </div>
+        </div>
+        <!-- ফিল্টার ও ইভেন্ট বাছাই -->
+        <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:7px">
+          <button type="button" class="sa-btn c159-mini ${_micFilter171==='all'?'sa-btn-pri':''}" onclick="window.saMic171SetFilter('all')">সব (${bnNum(meta.length)})</button>
+          <button type="button" class="sa-btn c159-mini ${_micFilter171==='calling'?'sa-btn-warn':''}" onclick="window.saMic171SetFilter('calling')">কলিং বাকি (${bnNum(cntCall)})</button>
+          <button type="button" class="sa-btn c159-mini ${_micFilter171==='result'?'sa-btn-ok':''}" onclick="window.saMic171SetFilter('result')">ফলাফল প্রস্তুত (${bnNum(cntRes)})</button>
+          <button type="button" class="sa-btn c159-mini ${_micFilter171==='done'?'sa-btn-ok':''}" onclick="window.saMic171SetFilter('done')">সম্পন্ন (${bnNum(cntDone)})</button>
+          <select style="flex:1;min-width:210px;min-height:32px !important;padding:3px 8px !important;font-size:12.5px !important;margin:0;background:#fff;color:#0f172a;border:1.5px solid #0284c7;font-weight:700" onchange="window.saMic171SelectEvent(this.value,false)">
+            ${(filtered.length ? filtered : meta).map(m => {
+              const lbl = `${(CN&&CN[m.it[0]])||m.it[0]}${m.it[1]&&SN&&SN[m.it[1]]?' '+SN[m.it[1]]:''} — ${m.it[2]}`;
+              const tag = m.isDone ? ' ✅' : (m.hasResult ? ' 🏆' : (m.st.c3 ? ' [শেষ কল]' : (m.st.c2 ? ' [২য় কল]' : (m.st.c1 ? ' [১ম কল]' : ''))));
+              return `<option value="${m.idx}" ${m.idx===cur.idx?'selected':''}>${eFn(lbl)}${tag}</option>`;
+            }).join('')}
+          </select>
+        </div>
+      </div>
+
+      ${eventsWithAbs.length ? `<div style="background:#fff7ed;border:1.5px solid #fb923c;border-radius:9px;padding:6px 10px;margin-bottom:9px;font-size:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" onclick="window.saMic171ToggleAbsSummary()">
+          <b style="color:#9a3412">⏳ আংশিক হাজিরা হয়েছে — অনুপস্থিত বাকি আছে (${bnNum(eventsWithAbs.length)}টি ইভেন্ট)</b>
+          <span style="color:#c2410c;font-weight:700">${_micAbsOpen171?'লুকান ▴':'দেখুন ▾'}</span>
+        </div>
+        ${_micAbsOpen171 ? `<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px">
+          ${eventsWithAbs.map(m => `<button type="button" class="sa-btn c159-mini sa-btn-warn" onclick="window.saMic171SelectEvent(${m.idx},false)">${eFn(((CN&&CN[m.it[0]])||m.it[0])+(m.it[1]&&SN&&SN[m.it[1]]?' '+SN[m.it[1]]:'')+' — '+m.it[2])} (${bnNum(m.absList.length)} বাকি)</button>`).join('')}
+        </div>` : ''}
+      </div>` : ''}
+
+      <div style="font-size:15px;font-weight:800;color:#0c4a6e;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+        <span>📌 সক্রিয় ইভেন্ট: ${eFn(evTitle)} ${cur.isDone?'<span style="color:#15803d;font-size:12.5px">✅ ঘোষিত</span>':''}</span>
+        <span style="font-size:12px;color:#334155;font-weight:700">মোট: ${bnNum(cur.aths.length)} • উপস্থিত: ${bnNum(cur.aths.length - cur.absList.length)} • অনুপস্থিত: ${bnNum(cur.absList.length)}</span>
+      </div>
+
+      <!-- ধাপ ১: প্রতিযোগী ডাকা -->
+      <div style="background:#ffffff;border:1.5px solid #7dd3fc;border-radius:10px;padding:9px 11px;margin-bottom:8px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+          <b style="font-size:13.5px;color:#0369a1">ধাপ ১: প্রতিযোগী ডাকা (কলিং)</b>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;font-size:12px">
+            <button type="button" class="sa-btn c159-mini ${_micDest171==='calling'?'sa-btn-pri':''}" onclick="window.saMic171SetDest('calling')">📢 কলিং রুমে</button>
+            <button type="button" class="sa-btn c159-mini ${_micDest171==='field'?'sa-btn-pri':''}" onclick="window.saMic171SetDest('field')">🏟️ সরাসরি মাঠে</button>
+            <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;color:#0f172a;font-weight:600;margin:0">
+              <input type="checkbox" style="width:auto;min-height:auto !important;margin:0" ${_micWithNames171?'checked':''} onchange="window.saMic171SetNames(this.checked)"> চেস্ট ও নামসহ
+            </label>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="sa-btn c159-mini ${cur.st.c1?'sa-btn-ok':''}" onclick="window.saMic171Call(1,${cur.idx})">${cur.st.c1?'✅ ':'📢 '}১ম কল</button>
+          <button type="button" class="sa-btn c159-mini ${cur.st.c2?'sa-btn-ok':'sa-btn-pri'}" onclick="window.saMic171Call(2,${cur.idx})">${cur.st.c2?'✅ ':'📢 '}২য় কল</button>
+          <button type="button" class="sa-btn c159-mini ${cur.st.c3?'sa-btn-ok':'sa-btn-red'}" onclick="window.saMic171Call(3,${cur.idx})">${cur.st.c3?'✅ ':'🔔 '}শেষ কল (Final)</button>
+        </div>
+      </div>
+
+      <!-- ধাপ ২: অনুপস্থিতদের ডাকা -->
+      <div style="background:#fff7ed;border:1.5px solid #fdba74;border-radius:10px;padding:9px 11px;margin-bottom:8px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+          <b style="font-size:13.5px;color:#9a3412">ধাপ ২: অনুপস্থিতদের ডাকা (${bnNum(cur.absList.length)} জন বাকি)</b>
+          ${cur.absList.length ? `<button type="button" class="sa-btn c159-mini sa-btn-warn" onclick="window.saMic171CallAbsentAll(${cur.idx})">⏳ সব অনুপস্থিতকে ডাকুন</button>` : ''}
+        </div>
+        ${!cur.aths.length
+          ? `<div style="font-size:12px;color:#64748b">এই ইভেন্টে এখনও চেস্ট নম্বরসহ কোনো প্রতিযোগী নেই।</div>`
+          : (!cur.absList.length
+              ? `<div style="font-size:12.5px;color:#15803d;font-weight:700">✅ এই ইভেন্টের সবাই উপস্থিত আছেন!</div>`
+              : `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:5px;max-height:175px;overflow-y:auto;padding-right:2px">${absRows}</div>`
+            )
+        }
+      </div>
+
+      <!-- ধাপ ৩ ও ৪: ফলাফল ঘোষণা ও পুরস্কার বিতরণী -->
+      <div style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:10px;padding:9px 11px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+          <b style="font-size:13.5px;color:#166534">ধাপ ৩: ফলাফল ঘোষণা ${cur.isDone?'<span style="font-size:11.5px;color:#15803d">✅ ঘোষিত</span>':''}</b>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
+            <select style="width:auto;min-height:28px !important;padding:2px 6px !important;font-size:11.5px !important;margin:0;background:#fff;color:#0f172a;border:1px solid #86efac" onchange="window.saMic171SetResOrder(this.value)">
+              <option value="321" ${_micResOrder171==='321'?'selected':''}>ক্রম: ৩য় ➔ ২য় ➔ ১ম</option>
+              <option value="123" ${_micResOrder171==='123'?'selected':''}>ক্রম: ১ম ➔ ২য় ➔ ৩য়</option>
+            </select>
+            ${cur.res ? `<button type="button" class="sa-btn c159-mini ${cur.isDone?'sa-btn-ok':'sa-btn-pri'}" onclick="window.saMic171AnnounceResult(${cur.idx})">${cur.isDone?'✔ আবার ঘোষণা':'🏆 ফলাফল ঘোষণা করুন'}</button>` : ''}
+            ${cur.res ? `<button type="button" class="sa-btn c159-mini sa-btn-ok" onclick="window.saMic171SendToPrize(${cur.idx})">🎁 পুরস্কার বিতরণীতে পাঠান</button>` : ''}
+          </div>
+        </div>
+        ${cur.res
+          ? `<div style="display:flex;flex-direction:column;gap:4px">${winRows}</div>`
+          : `<div style="font-size:12px;color:#475569">এই ইভেন্টের ফলাফল এখনও প্রকাশিত হয়নি। জাজ বা অ্যাডমিন পাবলিশ করলেই এখানে চলে আসবে।</div>`
+        }
+      </div>
+    </div>`;
+  };
+
   function renderCerRunner159(){
     const host = document.getElementById('sa-cer-master-104');
     if(!host) return;
@@ -27611,16 +28853,19 @@ else if(tab === 'audio'){
             ` : ''}
           </div>
           <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
-            <select style="width:auto;min-width:128px;min-height:30px !important;padding:2px 6px !important;font-size:12px !important" onchange="window.saSeqSetVoice142 && window.saSeqSetVoice142(this.value)">
-              <option value="male_bashkar">ভাস্কর (পুরুষ)</option>
-              <option value="male_pradeep">প্রদীপ (গম্ভীর)</option>
-              <option value="female_tanishaa">তনিষা (মহিলা)</option>
-              <option value="female_classic">ক্লাসিক (অফলাইন)</option>
-              <option value="male_native">ডিভাইস (অফলাইন)</option>
+            <select class="sa-vprof-sel" style="width:auto;min-width:122px;min-height:30px !important;padding:2px 6px !important;font-size:12px !important" onchange="window.saSeqSetVoice142 && window.saSeqSetVoice142(this.value)">
+              <option value="male_bashkar" ${(window.__saVoiceProf||localStorage.getItem('sa_vprof')||'male_bashkar')==='male_bashkar'?'selected':''}>ভাস্কর (পুরুষ)</option>
+              <option value="male_pradeep" ${(window.__saVoiceProf||localStorage.getItem('sa_vprof'))==='male_pradeep'?'selected':''}>প্রদীপ (গম্ভীর)</option>
+              <option value="female_tanishaa" ${(window.__saVoiceProf||localStorage.getItem('sa_vprof'))==='female_tanishaa'?'selected':''}>তনিষা (মহিলা)</option>
+              <option value="female_classic" ${(window.__saVoiceProf||localStorage.getItem('sa_vprof'))==='female_classic'?'selected':''}>ক্লাসিক (অফলাইন)</option>
+              <option value="male_native" ${(window.__saVoiceProf||localStorage.getItem('sa_vprof'))==='male_native'?'selected':''}>ডিভাইস (অফলাইন)</option>
             </select>
+            ${typeof window.saSpeedSelectHtml === 'function' ? window.saSpeedSelectHtml('width:auto;min-width:105px;min-height:30px !important;padding:2px 5px !important;font-size:11.5px !important;margin:0') : ''}
+            ${typeof window.saVolControlHtml === 'function' ? window.saVolControlHtml('light') : ''}
             <button type="button" class="sa-btn c159-mini" onclick="window.saCer163OpenVoiceDict()" title="অতিথি ও দলের নামের উচ্চারণ টেস্ট ও কারেকশন">🎛️ ভয়েস ডিকশনারি (${bnNum(loadVoiceRules163().length)})</button>
             ${_mp3PlayingSlot ? `<button type="button" class="sa-btn c159-mini sa-btn-warn" onclick="window.saCer160TogglePauseMp3()">${_mp3Paused?'▶ চালান':'⏸ পজ'}</button>` : ''}
             <button type="button" class="sa-btn c159-mini ${_mp3PlayingSlot?'sa-btn-warn':''}" onclick="window.saCer159ToggleBgm()">🎵 মিউজিক ${_bgmBarOpen?'▴':'▾'}</button>
+            <button type="button" class="sa-btn c159-mini ${_cacheBarOpen169?'sa-btn-pri':''}" onclick="window.saCer169ToggleCacheBar()" title="অনলাইন TTS ঘোষণা অফলাইনের জন্য প্রি-ক্যাশ ও ম্যানেজ করুন">💾 অডিও ক্যাশ (<span id="sa-tts-cache-cnt-169">${bnNum(_cacheStats169.count)}</span>) ${_cacheBarOpen169?'▴':'▾'}</button>
             <button type="button" class="sa-btn c159-mini sa-btn-pri" onclick="window.saOpenQrScan && window.saOpenQrScan('ceremony_qr')">📷 QR</button>
             <button type="button" class="sa-btn c159-mini" onclick="window.saCer159PrintSeq()" title="সব নাম ও স্ক্রিপ্টসহ পূর্ণাঙ্গ PDF">🖨️ পূর্ণাঙ্গ PDF</button>
             <button type="button" class="sa-btn c159-mini" onclick="window.saCer160ResetAllTicks()" title="সব সম্পন্ন টিক পরিষ্কার করুন">🔄 টিক রিসেট</button>
@@ -27628,6 +28873,30 @@ else if(tab === 'audio'){
             <button type="button" class="sa-btn c159-mini sa-btn-red" style="font-weight:800" onclick="window.saCer159StopAll()">⏹ সব থামান</button>
           </div>
         </div>
+        ${_cacheBarOpen169 ? (() => {
+          const vp = getActiveOnlineVoiceParams169();
+          const ps = _precacheState169;
+          return `<div style="margin-top:7px;padding:9px 11px;border-top:1px solid #7dd3fc;background:linear-gradient(135deg,#f8fafc 0%,#e0f2fe 100%);border:1.5px solid #0284c7;border-radius:9px;color:#0f172a">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <div>
+                <b style="font-size:13px;color:#0c4a6e">💾 অনলাইন ঘোষণার অটো অডিও ক্যাশ (IndexedDB)</b>
+                <div id="sa-tts-cache-stats-169" style="font-size:12px;color:#334155;font-weight:600">ক্যাশ করা অডিও অংশ: ${bnNum(_cacheStats169.count)} / ৩,০০০টি • মোট আকার: ${fmtMb169(_cacheStats169.bytes)} / ৫০০ MB</div><div style="font-size:11.5px;margin-top:1px">স্টোরেজ সুরক্ষা: <b id="sa-tts-persist-170" style="color:${_ttsPersistState170==='granted'?'#15803d':'#b45309'}">${_ttsPersistState170==='granted'?'🔒 সুরক্ষিত (Persistent)':(_ttsPersistState170==='unsupported'?'ℹ️ সাধারণ':'🔓 সাধারণ (মুছতে পারে)')}</b>${_ttsPersistState170==='denied'?` <button type="button" class="sa-btn c159-mini" style="padding:1px 6px;font-size:10.5px;min-height:22px" onclick="window.saCer170RequestPersist()">🔒 সুরক্ষিত করুন</button>`:""}</div>
+                <div style="font-size:11.5px;color:#0369a1">নির্বাচিত ভয়েস: <b>${eFn(vp.label)}</b> (গতি: ${eFn(vp.rate)})${vp.isOffline ? ' <span style="color:#b45309">(অফলাইন ভয়েস চালু থাকায় প্রি-ক্যাশ ভাস্কর কণ্ঠে হবে)</span>' : ''}</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                ${ps.running
+                  ? `<button type="button" class="sa-btn c159-mini sa-btn-red" onclick="window.saCer169StopPrecache()">⏹ প্রি-ক্যাশ থামান</button>`
+                  : `<button type="button" class="sa-btn c159-mini sa-btn-ok" onclick="window.saCer169StartPrecache()">⬇️ সব ঘোষণা প্রি-ক্যাশ করুন</button>`
+                }
+                <button type="button" class="sa-btn c159-mini sa-btn-pri" ${ps.running?'disabled':''} onclick="window.saCer170ExportCache()" title="সব ক্যাশ করা অডিও একটি .sacache লোকাল ফাইলে ডাউনলোড করুন">📤 ক্যাশ এক্সপোর্ট</button>
+                <button type="button" class="sa-btn c159-mini" ${ps.running?'disabled':''} onclick="window.saCer170TriggerImport()" title="আগে এক্সপোর্ট করা .sacache ফাইল থেকে অডিও রিস্টোর করুন">📥 ক্যাশ ইম্পোর্ট</button>
+                <button type="button" class="sa-btn c159-mini sa-btn-red" ${ps.running?'disabled':''} onclick="window.saCer169ClearCache()">🗑️ ক্যাশ ক্লিয়ার</button>
+              </div>
+            </div>
+            <div id="sa-tts-precache-prog-169">${ps.msg ? `<div style="font-size:11.5px;color:#0f172a;margin-top:4px;font-weight:600">${eFn(ps.msg)}${ps.total ? ` (${bnNum(ps.done)}/${bnNum(ps.total)})` : ''}</div>` : ''}</div>
+            <div style="font-size:11px;color:#475569;margin-top:5px">ℹ️ প্রথমবার অনলাইনে যেকোনো ঘোষণা বাজালেই তা নিজে থেকে ক্যাশে সেভ হবে (সর্বোচ্চ ৫০০ MB / ৩,০০০ অংশ)। <b>📤 ক্যাশ এক্সপোর্ট</b> দিয়ে ফোনের Downloads ফোল্ডার বা পেনড্রাইভে <code>.sacache</code> ব্যাকআপ রেখে <b>📥 ক্যাশ ইম্পোর্ট</b> দিয়ে অন্য ডিভাইসেও (ল্যাপটপ ↔ মোবাইল) সাথে সাথে লোড করতে পারবেন।</div>
+          </div>`;
+        })() : ''}
         ${_bgmBarOpen ? `<div style="margin-top:7px;padding-top:7px;border-top:1px solid #7dd3fc;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <span style="font-size:12.5px;font-weight:700">ব্যাকগ্রাউন্ড MP3:</span>
           <label class="sa-btn c159-mini" style="cursor:pointer;margin:0">📁 MP3 বেছে নিন<input type="file" accept="audio/*" style="display:none" onchange="window.saCer159UploadMp3('bgm_custom',this)"></label>
@@ -27685,14 +28954,14 @@ else if(tab === 'audio'){
           </div>` : ''}
         </div>
         ${isSetup
-          ? `${renderEditablePromptBar164(i, it)}${bodyExtra}`
+          ? `${renderEditablePromptBar164(i, it)}${bodyExtra}${renderExtraLines171(it, i, true)}`
           : `<div style="font-size:13.5px;color:#334155;margin-bottom:7px;line-height:1.45">${eFn(it.speech||'')}</div>
              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:${bodyExtra?'6px':'0'}">
                <button type="button" class="sa-btn sa-btn-pri" onclick="window.saCer159SayBuf(${regSpk(it.speech||'')})">🔊 মূল ঘোষণা</button>
                ${liveAudioBtn}
                <button type="button" class="sa-btn ${it.done?'':'sa-btn-ok'}" onclick="window.saCer159DoneNext(${i})">${it.done?'↩ আবার বাকি করুন':'✅ শেষ → পরের পর্ব'}</button>
              </div>
-             ${bodyExtra}`
+             ${bodyExtra}${renderExtraLines171(it, i, false)}`
         }
       </div>`;
     }).join('');
@@ -27810,6 +29079,10 @@ else if(tab === 'audio'){
   setInterval(() => {
     if(document.getElementById('sa-cer-master-104') && !document.getElementById('sa-cer-runner-157')){
       try { renderCerRunner159(); } catch(e){}
+    }
+    const mc = document.getElementById('sa-mic-center-171');
+    if(mc && !mc.innerHTML.trim() && typeof window.saRenderMicCenter171Html === 'function'){
+      try { mc.innerHTML = window.saRenderMicCenter171Html(); } catch(e){}
     }
   }, 800);
 })();
