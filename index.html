@@ -138,7 +138,7 @@ const catBanner=!picked
     ? `<div style="background:#451a03;color:#fde68a;border:2px solid #f59e0b;border-radius:10px;padding:8px 12px;margin:6px 0 10px;font-weight:700;font-size:14px">⚠️ ২য় ধাপ: এখন ওপরের বাটন থেকে সঠিক উপ-বিভাগ (${secs(EC).map(k=>SN[k]+' বিভাগ').join(' / ')}) বেছে নিন!</div>`
     : `<div style="background:${cm.bg};color:${cm.tx};border:2px solid ${cm.bd};border-radius:10px;padding:7px 12px;margin:6px 0 10px;font-weight:700;font-size:14.5px">${cm.ico} এখন এন্ট্রি হচ্ছে: <u>${CN[EC]}${EC==='teach'?'':' — '+SN[ES]+' বিভাগ'}</u></div>`;
 return`<div class="cd" style="${ready?`border:2px solid ${cm.bd}`:`border:2px solid #f59e0b`}"><h2>নতুন এন্ট্রি</h2><div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px">${catBtns}</div>${secBtns}${catBanner}<div class="g"><div><select onchange="window.saPickEntryCat(this.value)">${!picked?'<option value="" selected disabled>— আগে বিভাগ বেছে নিন —</option>':''}${Object.keys(CN).map(k=>`<option value="${k}"${picked&&k===EC?' selected':''}>${CN[k]}</option>`).join('')}</select>${EC==='teach'?'':`<select onchange="window.saPickEntrySec(this.value)">${!secPicked?'<option value="" selected disabled>— আগে ক/খ/গ বিভাগ বেছে নিন —</option>':''}${secs(EC).map(k=>`<option value="${k}"${secPicked&&k===ES?' selected':''}>${SN[k]} বিভাগ</option>`).join('')}</select>`}<input id="en" placeholder="নাম (ইংরেজি, বড় হাতের)" style="text-transform:uppercase" autocomplete="off" oninput="enIn(this)"><div id="bnv"></div><input id="eb" placeholder="নাম (বাংলা) — ইংরেজি লিখলে নিজে আসবে, ভুল হলে এখানে ঠিক করুন" oninput="BNE=this.value?1:0"><input id="ef" placeholder="বাবার নাম (ইংরেজি)" style="text-transform:uppercase" autocomplete="off" oninput="UP(this)"></div><div><label for="ed" class="mu" style="display:block;margin-top:4px;color:var(--tx);font-weight:600">জন্ম তারিখ</label><input id="ed" type="date"><select id="ecl" onchange="syncCultWarn()"><option value="">ক্লাস</option>${CLS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('')}</select>${isCult?`<div id="cultClsW" style="display:none;background:#451a03;color:#fde68a;border:1.5px solid #f59e0b;border-radius:10px;padding:6px 10px;margin:2px 0 8px;font-size:13px;font-weight:700"></div>`:''}<input id="ep" placeholder="PEN (ঐচ্ছিক)" style="text-transform:uppercase" oninput="UP(this)">${isCult?`<select id="e1"><option value="">ইভেন্ট</option>${op(l)}</select>`:`<select id="e1" onchange="syncE2()"><option value="">ইভেন্ট ১</option>${op(l)}</select><select id="e2" disabled><option value="">ইভেন্ট ২ (ঐচ্ছিক)</option>${op(l.filter(e=>!isExclEv(e)))}</select><div class="mu" id="e2h" style="margin:-4px 0 6px;color:#fde68a"></div>`}<input id="em" type="tel" placeholder="মোবাইল"></div></div><button class="b p" onclick="addA()">যোগ করুন</button></div>
-<div class="cd"><h2>এক্সেল বাল্ক এন্ট্রি</h2><button class="b" onclick="tpl()">টেমপ্লেট (.xlsx)</button><input type="file" accept=".xlsx" onchange="bulk(this)"></div>${escForm()}`}
+<div class="cd"><h2>এক্সেল বাল্ক এন্ট্রি</h2><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px"><button type="button" class="b" data-tpl-mode="blank" onclick="window.tpl('blank')">📄 ব্ল্যাঙ্ক টেমপ্লেট (.xlsx)</button><button type="button" class="b p" data-tpl-mode="filled" onclick="window.tpl('filled')">👥 নামসহ এক্সেল (${DB.a.filter(x=>x.school===ME.id).length}) (.xlsx)</button></div><div class="mu" style="margin-bottom:4px">ব্ল্যাঙ্ক টেমপ্লেটে শুধু হেডিং থাকবে (কোনো নমুনা নাম নয়)। নামসহ এক্সেলে আগে এন্ট্রি করা প্রতিযোগীদের তালিকা থাকবে—নিচে নতুন নাম যোগ করে আপলোড করলে পুরোনো ডুপ্লিকেট সারি নিজে থেকেই বাদ যাবে।</div><input type="file" accept=".xlsx" onchange="bulk(this)"></div>${escForm()}`}
 function addA(){const n=$('en').value.trim().toUpperCase(),e1=$('e1').value,rawE2=(EC==='cult'||!$('e2'))?'':$('e2').value,e2=isExclEv(e1)?'':rawE2,cl=$('ecl').value.trim().toUpperCase();if(!n||!e1)return info('নাম ও ইভেন্ট দিন');const cw=cultClsWarn(ES,cl);if(cw)return info(cw);if(isExclEv(e1)&&rawE2)return info('যোগাসন বা জিমন্যাস্টিক্স নিলে দ্বিতীয় ইভেন্ট নেওয়া যাবে না');if(isExclEv(rawE2))return info('দ্বিতীয় ইভেন্ট হিসেবে যোগাসন বা জিমন্যাস্টিক্স নেওয়া যাবে না');if(e2&&e1===e2)return info('দুটি ইভেন্ট আলাদা হতে হবে');
 DB.a.push({id:Date.now()+Math.random(),school:ME.id,name:n,bn:$('eb').value,father:$('ef').value.trim().toUpperCase(),dob:$('ed').value,cls:$('ecl').value.trim().toUpperCase(),pen:$('ep').value.trim().toUpperCase(),mob:$('em').value,cat:EC,sec:EC==='teach'?'':ES,ev:[e1,...(e2?[e2]:[])],chest:''});BNW=[];BNE=0;sv();draw();info('যোগ হয়েছে ✔')}
 const tpl=()=>{const w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet([['Name','NameBn','Father','DOB','Class','PEN','Category(boys/girls/cult/teach)','Group(A/B/C)','Event1','Event2'],['RAHUL SK','রাহুল শেখ','ABC SK','2015-03-15','IV','','boys','A','৭৫ মি. দৌড়','']]),'Entry');XLSX.writeFile(w,'entry-template.xlsx')};
@@ -370,7 +370,7 @@ window.resPrintCard=(o=>function(){return o().replace('<div id="pv">','<div clas
 const dl=()=>{const w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet([['Name','NameBn','Father','DOB','Class','PEN','Category(boys/girls/cult/teach)','Group(A/B/C)','Event1','Event2'],['RAHUL SK','রাহুল শেখ','ABC SK','2015-03-15','IV','','boys','A','৭৫ মি. দৌড়','']]),'Entry');
 const u=URL.createObjectURL(new Blob([XLSX.write(w,{bookType:'xlsx',type:'array'})]));const a=document.createElement('a');a.href=u;a.download='entry-template.xlsx';document.body.appendChild(a);a.click();a.remove()};
 window.afterDraw=(o=>function(){o();if(ME&&TAB==='entry'&&EC==='teach')['ef','ed','ecl','ep'].forEach(i=>{const e=document.getElementById(i);if(e)e.style.display='none'});
-const l=document.getElementById('lr');if(l)l.closest('.cd').id='lgn';document.querySelectorAll('button').forEach(b=>{if(b.textContent.includes('টেমপ্লেট'))b.onclick=dl});
+const l=document.getElementById('lr');if(l)l.closest('.cd').id='lgn';document.querySelectorAll('button').forEach(b=>{if(b.textContent.includes('টেমপ্লেট')&&!b.dataset.tplMode)b.onclick=()=>window.tpl('blank')});
 if(!document.getElementById('wf')){const a=document.createElement('a');a.id='wf';a.className='wf';a.href='https://wa.me/918116967047';a.target='_blank';a.textContent='✆';document.body.appendChild(a)}})(afterDraw);
 })();
 /* ===== PATCH v3 ===== */
@@ -543,7 +543,7 @@ const dl=()=>{const need=needSch(),w=XLSX.utils.book_new(),h=need?HD.concat(['Sc
  const u=URL.createObjectURL(new Blob([XLSX.write(w,{bookType:'xlsx',type:'array'})])),a=document.createElement('a');a.href=u;a.download='entry-template.xlsx';document.body.appendChild(a);a.click();a.remove()};
 window.tpl=dl;
 const AD=window.afterDraw;window.afterDraw=function(){AD();if(!ME||TAB!=='entry')return;
- document.querySelectorAll('button').forEach(b=>{if(b.textContent.includes('টেমপ্লেট'))b.onclick=dl});
+ document.querySelectorAll('button').forEach(b=>{if(b.textContent.includes('টেমপ্লেট')&&!b.dataset.tplMode)b.onclick=()=>window.tpl('blank')});
  if(EC==='teach'){const e2=document.getElementById('e2'),e1=document.getElementById('e1');if(e2)e2.style.display='none';if(e1&&e1.options[0])e1.options[0].textContent='ইভেন্ট (একটি বেছে নিন)'}};
 })();
 
@@ -1000,24 +1000,32 @@ PVF.pc=()=>pvShow(pcH(),'অংশগ্রহণকারী')})();
 (function(){
 const OLD=window.tpl;
 const HDR=['Name','NameBn','Father','DOB(DD/MM/YYYY)','Class','PEN','Category(boys/girls/cult/teach)','Group(A/B/C)','Event1','Event2'];
-window.tpl=async function(){
- if(typeof ExcelJS==='undefined')return OLD();
+const fmtDobXl=v=>{const s=String(v||'').trim();const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s);return m?`${m[3]}/${m[2]}/${m[1]}`:s};
+window.tpl=async function(mode){
+ const isFilled=(mode==='filled');
+ const need=ME&&(ME.lvl==='gp'||ME.lvl==='circle'),h=need?HDR.concat(['School']):HDR.slice();
+ const list=isFilled&&ME?(DB.a||[]).filter(x=>x.school===ME.id):[];
+ if(isFilled&&!list.length)return info('এখনও কোনো প্রতিযোগীর নাম এন্ট্রি করা হয়নি।');
+ const dataRows=list.map(x=>{const r=[x.name||'',x.bn||'',x.father||'',fmtDobXl(x.dob),x.cls||'',x.pen||'',x.cat||'',x.cat==='teach'?'':(x.sec||''),(x.ev&&x.ev[0])||'',(x.ev&&x.ev[1])||''];if(need)r.push(x.sch||'');return r});
+ const fname=isFilled?'entry-with-data.xlsx':'entry-template-blank.xlsx';
+ const fallback=()=>{const w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet([h].concat(dataRows)),'Entry');XLSX.writeFile(w,fname)};
+ if(typeof ExcelJS==='undefined')return fallback();
  try{
-  const need=ME&&(ME.lvl==='gp'||ME.lvl==='circle'),h=need?HDR.concat(['School']):HDR.slice();
-  const r=['RAHUL SK','রাহুল শেখ','ABC SK','15/03/2015','IV','','boys','A','৭৫ মি. দৌড়',''];if(need)r.push('ABC PRIMARY SCHOOL');
   const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Entry'),ls=wb.addWorksheet('Lists',{state:'hidden'});
   const evl=[...new Set([].concat(EA,EB,EC2,evs('cult','A'),evs('teach','')))];
   evl.forEach((e,i)=>ls.getCell(i+1,1).value=e);
-  ws.addRow(h);ws.addRow(r);ws.getRow(1).font={bold:true};ws.getColumn(4).numFmt='@';for(let i=2;i<=501;i++)ws.getCell('D'+i).numFmt='@';ws.views=[{state:'frozen',ySplit:1}];
-  [16,16,16,12,8,12,18,10,22,22,24].forEach((w,i)=>ws.getColumn(i+1).width=w);
-  const dv=(col,f)=>{for(let i=2;i<=501;i++)ws.getCell(col+i).dataValidation={type:'list',allowBlank:true,formulae:[f],showErrorMessage:true,errorStyle:'warning',errorTitle:'তালিকা থেকে বাছুন',error:'তালিকার বাইরের মান দিলে এন্ট্রি বাদ যেতে পারে।'}};
+  ws.addRow(h);dataRows.forEach(r=>ws.addRow(r));
+  const maxR=Math.max(501,dataRows.length+201);
+  ws.getRow(1).font={bold:true};ws.getColumn(4).numFmt='@';for(let i=2;i<=maxR;i++)ws.getCell('D'+i).numFmt='@';ws.views=[{state:'frozen',ySplit:1}];
+  [16,16,16,14,8,12,18,10,22,22,24].forEach((w,i)=>ws.getColumn(i+1).width=w);
+  const dv=(col,f)=>{for(let i=2;i<=maxR;i++)ws.getCell(col+i).dataValidation={type:'list',allowBlank:true,formulae:[f],showErrorMessage:true,errorStyle:'warning',errorTitle:'তালিকা থেকে বাছুন',error:'তালিকার বাইরের মান দিলে এন্ট্রি বাদ যেতে পারে।'}};
   dv('E','"PP,I,II,III,IV,V"');dv('G','"boys,girls,cult,teach"');dv('H','"A,B,C"');
   dv('I','Lists!$A$1:$A$'+evl.length);dv('J','Lists!$A$1:$A$'+evl.length);
   const buf=await wb.xlsx.writeBuffer(),u=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),a=document.createElement('a');
-  a.href=u;a.download='entry-template.xlsx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
- }catch(e){OLD()}};
+  a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+ }catch(e){fallback()}};
 const AF2=window.afterDraw;
-window.afterDraw=function(){AF2.apply(this,arguments);document.querySelectorAll('button').forEach(b=>{if(b.textContent.includes('টেমপ্লেট')&&b.textContent.includes('.xlsx'))b.onclick=()=>window.tpl()})};
+window.afterDraw=function(){AF2.apply(this,arguments);document.querySelectorAll('button').forEach(b=>{if(b.textContent.includes('টেমপ্লেট')&&b.textContent.includes('.xlsx')&&!b.dataset.tplMode)b.onclick=()=>window.tpl('blank')})};
 })();
 
 /* ===== START ===== */
@@ -1130,19 +1138,28 @@ const AF=window.afterDraw,units=()=>schools(ME.id),ulab=u=>u.name+' ('+u.id+')',
 const HDR=['Unit','Name','NameBn','Father','DOB(DD/MM/YYYY)','Class','PEN','Category(boys/girls/cult/teach)','Group(A/B/C)','Event1','Event2','School'];
 const fixD=v=>{if(/^\d{5}$/.test(v)){const n=+v;if(n>20000&&n<80000)return new Date(Math.round((n-25569)*864e5)).toISOString().slice(0,10)}return v};
 const dlBlob=(buf,name)=>{const u=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)};
-window.ubTpl=async function(){const us=units();if(!us.length)return info('আপনার অধীনে কোনো ইউনিট নেই');
+const fmtDobUb=v=>{const s=String(v||'').trim();const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s);return m?`${m[3]}/${m[2]}/${m[1]}`:s};
+window.ubTpl=async function(mode){const us=units();if(!us.length)return info('আপনার অধীনে কোনো ইউনিট নেই');
+ const isFilled=(mode==='filled');
+ const uMap={};us.forEach(u=>{uMap[String(u.id)]=ulab(u)});
+ const list=isFilled?(DB.a||[]).filter(x=>uMap[String(x.school)]):[];
+ if(isFilled&&!list.length)return info('আপনার অধীনে এখনও কোনো প্রতিযোগীর নাম এন্ট্রি করা হয়নি।');
+ const dataRows=list.map(x=>[uMap[String(x.school)]||'',x.name||'',x.bn||'',x.father||'',fmtDobUb(x.dob),x.cls||'',x.pen||'',x.cat||'',x.cat==='teach'?'':(x.sec||''),(x.ev&&x.ev[0])||'',(x.ev&&x.ev[1])||'',x.sch||'']);
+ const fname=isFilled?'unit-entry-with-data.xlsx':'unit-entry-template-blank.xlsx';
  try{
   if(typeof ExcelJS==='undefined')throw 0;
   const evl=[...new Set([].concat(EA,EB,EC2,evs('cult','A'),evs('teach','')))],wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Entry'),ls=wb.addWorksheet('Lists',{state:'hidden'});
   evl.forEach((e,i)=>ls.getCell(i+1,1).value=e);us.forEach((u,i)=>ls.getCell(i+1,2).value=ulab(u));
-  ws.addRow(HDR);ws.getRow(1).font={bold:true};ws.getColumn(5).numFmt='@';for(let i=2;i<=501;i++)ws.getCell('E'+i).numFmt='@';ws.views=[{state:'frozen',ySplit:1}];
-  [30,16,16,16,12,8,12,18,10,22,22,24].forEach((w,i)=>ws.getColumn(i+1).width=w);
-  const dv=(col,f)=>{for(let i=2;i<=501;i++)ws.getCell(col+i).dataValidation={type:'list',allowBlank:true,formulae:[f],showErrorMessage:true,errorStyle:'warning',errorTitle:'তালিকা থেকে বাছুন',error:'তালিকার বাইরের মান দিলে এন্ট্রি বাদ যেতে পারে।'}};
+  ws.addRow(HDR);dataRows.forEach(r=>ws.addRow(r));
+  const maxR=Math.max(501,dataRows.length+201);
+  ws.getRow(1).font={bold:true};ws.getColumn(5).numFmt='@';for(let i=2;i<=maxR;i++)ws.getCell('E'+i).numFmt='@';ws.views=[{state:'frozen',ySplit:1}];
+  [30,16,16,16,14,8,12,18,10,22,22,24].forEach((w,i)=>ws.getColumn(i+1).width=w);
+  const dv=(col,f)=>{for(let i=2;i<=maxR;i++)ws.getCell(col+i).dataValidation={type:'list',allowBlank:true,formulae:[f],showErrorMessage:true,errorStyle:'warning',errorTitle:'তালিকা থেকে বাছুন',error:'তালিকার বাইরের মান দিলে এন্ট্রি বাদ যেতে পারে।'}};
   dv('A','Lists!$B$1:$B$'+us.length);dv('F','"PP,I,II,III,IV,V"');dv('H','"boys,girls,cult,teach"');dv('I','"A,B,C"');dv('J','Lists!$A$1:$A$'+evl.length);dv('K','Lists!$A$1:$A$'+evl.length);
-  dlBlob(await wb.xlsx.writeBuffer(),'unit-entry-template.xlsx');
+  dlBlob(await wb.xlsx.writeBuffer(),fname);
  }catch(e){
-  const w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet([HDR]),'Entry');
-  dlBlob(XLSX.write(w,{bookType:'xlsx',type:'array'}),'unit-entry-template.xlsx');info('ড্রপডাউন ছাড়া টেমপ্লেট নেমেছে (ইন্টারনেট দরকার)। Unit কলামে "নাম (আইডি)" লিখুন:<br>'+us.slice(0,8).map(u=>esc(ulab(u))).join('<br>'))}};
+  const w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet([HDR].concat(dataRows)),'Entry');
+  dlBlob(XLSX.write(w,{bookType:'xlsx',type:'array'}),fname);info('ড্রপডাউন ছাড়া ফাইল নেমেছে (ইন্টারনেট দরকার)। Unit কলামে "নাম (আইডি)" লিখুন:<br>'+us.slice(0,8).map(u=>esc(ulab(u))).join('<br>'))}};
 window.ubUp=function(el){const f=el.files&&el.files[0];if(!f)return;
  f.arrayBuffer().then(b=>{let wb;try{wb=XLSX.read(b)}catch(e){el.value='';return info('ফাইলটি পড়া যায়নি')}
   const ws=wb.Sheets.Entry||wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''}).slice(1),us=units(),byId={},byName={};
@@ -1169,7 +1186,8 @@ window.ubUp=function(el){const f=el.files&&el.files[0];if(!f)return;
 window.afterDraw=function(){AF.apply(this,arguments);
  try{if(!ME||!['gp','circle','sub'].includes(ME.role)||TAB!=='ad'||document.getElementById('ubk')||document.getElementById('frz'))return;
   const a=document.getElementById('app');if(!a)return;
-  a.insertAdjacentHTML('beforeend','<div class="cd" id="ubk"><h2>এক্সেল বাল্ক এন্ট্রি (অধীনের পক্ষে)</h2><p class="mu">Template নামিয়ে Unit কলামে ইউনিট বেছে এন্ট্রি ভরুন, তারপর আপলোড করুন। লক হওয়া ইউনিটের ও আগে থাকা প্রতিযোগীর সারি বাদ যাবে।</p><button class="b" onclick="ubTpl()">Template ডাউনলোড (Unit সহ)</button><input type="file" accept=".xlsx" onchange="ubUp(this)"></div>')
+  const _uIds=new Set(units().map(u=>String(u.id))),_uCnt=(DB.a||[]).filter(x=>_uIds.has(String(x.school))).length;
+  a.insertAdjacentHTML('beforeend','<div class="cd" id="ubk"><h2>এক্সেল বাল্ক এন্ট্রি (অধীনের পক্ষে)</h2><p class="mu">ব্ল্যাঙ্ক টেমপ্লেট বা আগে এন্ট্রি করা নামসহ এক্সেল নামিয়ে Unit কলামে ইউনিট বেছে নতুন এন্ট্রি ভরুন, তারপর আপলোড করুন। লক হওয়া ইউনিটের ও আগে থাকা ডুপ্লিকেট প্রতিযোগীর সারি বাদ যাবে।</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px"><button type="button" class="b" data-tpl-mode="blank" onclick="ubTpl(\'blank\')">📄 ব্ল্যাঙ্ক টেমপ্লেট (Unit সহ)</button><button type="button" class="b p" data-tpl-mode="filled" onclick="ubTpl(\'filled\')">👥 নামসহ এক্সেল ('+_uCnt+') (.xlsx)</button></div><input type="file" accept=".xlsx" onchange="ubUp(this)"></div>')
  }catch(e){console.error(e)}};
 })();
 </script>
@@ -3092,12 +3110,16 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
         const D = window.normDob(d);
         if(D.err) return bad.push((i+2)+' (জন্ম তারিখ: '+D.err+')');
         if(c!=='teach' && typeof rqBad==='function' && rqBad({father:fa,dob:D.iso,cls:cl,pen:pen})) return bad.push((i+2)+' (বাধ্যতামূলক ঘর ফাঁকা)');
-        const x = {id:Date.now()+Math.random(),school:ME.id,name:n.toUpperCase(),bn:bn||autoBn(n),father:fa.toUpperCase(),dob:D.iso,cls:cl.toUpperCase(),pen:pen.toUpperCase(),mob:'',cat:c,sec,ev:[e1,...(c!=='teach'&&e2?[e2]:[])],chest:''};
+        const nameU = n.toUpperCase(), fatherU = fa.toUpperCase();
+        if(DB.a.some(a => a.school===ME.id && a.name===nameU && String(a.father||'')===fatherU && String(a.dob||'')===D.iso && a.cat===c && (a.sec||'')===sec)){
+          return bad.push((i+2)+' (আগে থেকেই আছে / ডুপ্লিকেট)');
+        }
+        const x = {id:Date.now()+Math.random(),school:ME.id,name:nameU,bn:bn||autoBn(n),father:fatherU,dob:D.iso,cls:cl.toUpperCase(),pen:pen.toUpperCase(),mob:'',cat:c,sec,ev:[e1,...(c!=='teach'&&e2?[e2]:[])],chest:''};
         if(need) x.sch = sch.toUpperCase();
         DB.a.push(x); ok++;
       });
       el.value = ''; sv(); draw();
-      info(ok+'টি যোগ হয়েছে।'+(bad.length?'<br>ভুল সারি: '+bad.join(', '):''));
+      info('<b>'+ok+'টি যোগ হয়েছে'+(bad.length?', '+bad.length+'টি বাদ গেছে':'')+'।</b>'+(bad.length?'<br><span class="mu">বাদ যাওয়া সারি: '+bad.slice(0,40).join(', ')+(bad.length>40?' ...':'')+'</span>':''));
     });
   };
 
@@ -24687,9 +24709,12 @@ else if(tab === 'audio'){
     padding: 3px 8px !important; font-size: 12px !important; min-height: 30px !important;
   }
 </style>
-<script id="sa-v171-enhancements">
+<script id="sa-v174-enhancements">
 (function(){
   if(window.__saV160Loaded) return;
+  window.__saV174Loaded = true;
+  window.__saV173Loaded = true;
+  window.__saV172Loaded = true;
   window.__saV171Loaded = true;
   window.__saV170Loaded = true;
   window.__saV169Loaded = true;
@@ -28488,15 +28513,20 @@ else if(tab === 'audio'){
     </div>`;
   }
 
-  /* --- ৩. খেলা পরিচালনা ও মাইকিং কেন্দ্র (📊 রিপোর্ট ও লাইভ ট্যাবে) --- */
-  const MIC_STATE_KEY = 'sa_mic_state_v171';
+  /* --- ৩. খেলা পরিচালনা ও মাইকিং কেন্দ্র v172 (৩-কল সিস্টেম + স্পষ্ট কালার চেঞ্জ + কুইক মাইক + দ্রুত হাজিরা) --- */
+  const MIC_STATE_KEY = 'sa_mic_state_v171'; // v171 ডেটার সাথে সামঞ্জস্যপূর্ণ
   let _micEvIdx171 = 0;
-  let _micFilter171 = 'all'; // 'all' | 'calling' | 'result' | 'done'
+  let _micFilter171 = 'all'; // 'all' | 'calling' | 'ongoing' | 'result' | 'done'
   let _micDest171 = 'calling'; // 'calling' | 'field'
   let _micWithNames171 = true;
   let _micResOrder171 = '321'; // '321' | '123'
   let _micAbsOpen171 = false;
-  let _micCalls171 = {}; // { "cat|sec|ev": { c1:true, c2:true, c3:true, resDone:true } }
+  let _micQuickOpen172 = false;
+  let _micQuickDraft172 = '';
+  let _micLastAttUndo172 = null; // { key, ev, name, chest, prev }
+  let _micActiveBtn172 = ''; // যেমন 'c1'|'c2'|'c3'|'absAll'|'abs_123'|'res'
+  let _micActiveTimer172 = 0;
+  let _micCalls171 = {}; // { "cat|sec|ev": { c1, c1At, c2, c2Count, c2At, c3, c3At, absAllCount, absAllAt, absOne:{}, resDone, resAt, prizeSent, prizeAt } }
   let _micSpkBuf171 = [];
 
   try {
@@ -28506,6 +28536,40 @@ else if(tab === 'audio'){
 
   function saveMicState171(){
     try { localStorage.setItem(MIC_STATE_KEY, JSON.stringify(_micCalls171)); } catch(e){}
+  }
+
+  function micNowTimeBn172(){
+    const d = new Date();
+    let h = d.getHours();
+    const m = String(d.getMinutes()).padStart(2, '0');
+    h = h % 12 || 12;
+    return bnNum(`${h}:${m}`);
+  }
+
+  function micPulseActive172(tag, ms){
+    _micActiveBtn172 = tag || '';
+    clearTimeout(_micActiveTimer172);
+    if(tag){
+      _micActiveTimer172 = setTimeout(() => {
+        if(_micActiveBtn172 === tag){
+          _micActiveBtn172 = '';
+          micRefresh171();
+        }
+      }, Math.max(2500, ms || 7000));
+    }
+  }
+
+  window.saMic172ClearActive = function(){
+    clearTimeout(_micActiveTimer172);
+    if(_micActiveBtn172){
+      _micActiveBtn172 = '';
+      micRefresh171();
+    }
+  };
+
+  function micIsPresent172(att, aid, ev){
+    const rec = att && att[aid + '|' + ev];
+    return rec === 1 || (!!rec && rec.st === 1);
   }
 
   function micEvKey171(item){
@@ -28538,7 +28602,27 @@ else if(tab === 'audio'){
     return rs.find(x => x.cat === c && (x.sec || '') === (s || '') && x.ev === ev) || null;
   }
 
+  function micBuildMeta172(){
+    if(typeof ALLEV === 'undefined' || !ALLEV.length || typeof DB === 'undefined') return [];
+    const att = DB.att || {};
+    return ALLEV.map((it, idx) => {
+      const k = micEvKey171(it);
+      const st = _micCalls171[k] || {};
+      const aths = micGetEventAthletes171(it);
+      const absList = aths.filter(x => !micIsPresent172(att, x.id, it[2]));
+      const res = micGetEventResult171(it);
+      const isDone = !!(res && st.resDone);
+      const hasResult = !!res;
+      const anyCall = !!(st.c1 || st.c2 || st.c3);
+      const callingPending = aths.length > 0 && !anyCall && !hasResult;
+      const inProgress = !!(st.c1 || st.c2) && !st.c3 && !hasResult;
+      return { it, idx, k, st, aths, absList, res, isDone, hasResult, anyCall, callingPending, inProgress };
+    });
+  }
+
   function micRefresh171(){
+    const qIn = document.getElementById('sa-mic-quick-in-172');
+    if(qIn) _micQuickDraft172 = qIn.value;
     const box = document.getElementById('sa-mic-center-171');
     if(box) box.innerHTML = window.saRenderMicCenter171Html();
   }
@@ -28546,6 +28630,7 @@ else if(tab === 'audio'){
   window.saMic171SelectEvent = function(idx, fromQr){
     if(typeof ALLEV === 'undefined' || !ALLEV.length) return;
     _micEvIdx171 = Math.max(0, Math.min(ALLEV.length - 1, parseInt(idx, 10) || 0));
+    _micActiveBtn172 = '';
     if(fromQr && typeof TAB !== 'undefined' && TAB !== 'rl' && typeof setT === 'function'){
       setT('rl');
       return;
@@ -28557,34 +28642,197 @@ else if(tab === 'audio'){
     }
   };
 
-  window.saMic171SetFilter = function(f){ _micFilter171 = f; micRefresh171(); };
+  function micFilterMeta173(meta, f){
+    const mode = f || _micFilter171;
+    return meta.filter(m => {
+      if(mode === 'calling') return m.callingPending;
+      if(mode === 'ongoing') return m.inProgress;
+      if(mode === 'result') return m.hasResult && !m.isDone;
+      if(mode === 'done') return m.isDone;
+      return true;
+    });
+  }
+
+  /* v172/v173: আগের / পরের ইভেন্ট নেভিগেশন (ফিল্টার অনুযায়ী) */
+  window.saMic172StepEvent = function(dir){
+    const meta = micBuildMeta172();
+    if(!meta.length) return;
+    const filtered = micFilterMeta173(meta);
+    const list = filtered.length ? filtered : meta;
+    let pos = list.findIndex(m => m.idx === _micEvIdx171);
+    if(pos === -1) pos = (dir > 0 ? 0 : list.length - 1);
+    else pos = (pos + dir + list.length) % list.length;
+    window.saMic171SelectEvent(list[pos].idx, false);
+  };
+
+  window.saMic171SetFilter = function(f){
+    _micFilter171 = f;
+    const meta = micBuildMeta172();
+    const filtered = micFilterMeta173(meta, f);
+    if(filtered.length && !filtered.some(m => m.idx === _micEvIdx171)){
+      _micEvIdx171 = filtered[0].idx;
+      _micActiveBtn172 = '';
+    }
+    micRefresh171();
+  };
   window.saMic171SetDest = function(d){ _micDest171 = d; micRefresh171(); };
   window.saMic171SetNames = function(v){ _micWithNames171 = !!v; };
   window.saMic171SetResOrder = function(o){ _micResOrder171 = (o === '123' ? '123' : '321'); micRefresh171(); };
   window.saMic171ToggleAbsSummary = function(){ _micAbsOpen171 = !_micAbsOpen171; micRefresh171(); };
+  window.saMic172ToggleQuickMic = function(){ _micQuickOpen172 = !_micQuickOpen172; micRefresh171(); };
 
+  /* v172: ৩-কল সিস্টেম
+     callNo === 1 : সবাইকে ডাকা (নথিভুক্ত সব প্রতিযোগী)
+     callNo === 2 : শুধু অনুপস্থিতদের ডাকা (DB.att মিলিয়ে)
+     callNo === 3 : ইভেন্ট শুরুর চূড়ান্ত ঘোষণা */
   window.saMic171Call = function(callNo, idx){
     const item = (typeof ALLEV !== 'undefined') ? ALLEV[idx] : null;
     if(!item) return;
+    const [c, s, ev] = item;
     const k = micEvKey171(item);
     if(!_micCalls171[k]) _micCalls171[k] = {};
-    _micCalls171[k]['c' + callNo] = true;
-    saveMicState171();
-    micRefresh171();
-    if(typeof window.saQuickCallout === 'function'){
-      window.saQuickCallout(callNo, idx, { dest: _micDest171, withNames: _micWithNames171, absentOnly: false });
+    const st = _micCalls171[k];
+    const tm = micNowTimeBn172();
+
+    if(callNo === 1){
+      st.c1 = true;
+      st.c1At = tm;
+      saveMicState171();
+      micPulseActive172('c1', 9000);
+      micRefresh171();
+      if(typeof window.saQuickCallout === 'function'){
+        window.saQuickCallout(1, idx, { dest: _micDest171, withNames: _micWithNames171, absentOnly: false });
+      }
+      return;
+    }
+
+    if(callNo === 2){
+      const aths = micGetEventAthletes171(item);
+      const att = (typeof DB !== 'undefined' && DB.att) ? DB.att : {};
+      const absList = aths.filter(x => !micIsPresent172(att, x.id, ev));
+      if(aths.length && !absList.length){
+        if(typeof info === 'function') info('✅ এই ইভেন্টের সবাই উপস্থিত আছেন! অনুপস্থিত কেউ বাকি নেই।');
+        return;
+      }
+      st.c2 = true;
+      st.c2Count = (Number(st.c2Count) || 0) + 1;
+      st.c2At = tm;
+      saveMicState171();
+      micPulseActive172('c2', 9000);
+      micRefresh171();
+      if(typeof window.saQuickCallout === 'function'){
+        window.saQuickCallout(2, idx, { dest: _micDest171, withNames: true, absentOnly: true });
+      }
+      return;
+    }
+
+    if(callNo === 3){
+      const evLabel = (typeof window.saFormatEventLabel === 'function')
+        ? window.saFormatEventLabel(c, s, ev)
+        : `${(CN && CN[c]) || c}${(s && SN && SN[s]) ? ', ' + SN[s] + ' বিভাগ' : ''}, ${ev}`;
+      const startTxt = `মনোযোগ দিন। এখন ${evLabel} প্রতিযোগিতা শুরু হতে চলেছে। সংশ্লিষ্ট সকল প্রতিযোগী, এসকর্ট শিক্ষক এবং বিচারকমণ্ডলীকে দ্রুত মাঠে প্রস্তুত হওয়ার জন্য সাদর অনুরোধ করা হচ্ছে।`;
+      st.c3 = true;
+      st.c3At = tm;
+      saveMicState171();
+      micPulseActive172('c3', 8000);
+      micRefresh171();
+      speak159(startTxt);
     }
   };
 
   window.saMic171CallAbsentAll = function(idx){
+    const item = (typeof ALLEV !== 'undefined') ? ALLEV[idx] : null;
+    if(!item) return;
+    const aths = micGetEventAthletes171(item);
+    const att = (typeof DB !== 'undefined' && DB.att) ? DB.att : {};
+    const absList = aths.filter(x => !micIsPresent172(att, x.id, item[2]));
+    if(aths.length && !absList.length){
+      if(typeof info === 'function') info('✅ এই ইভেন্টের সবাই উপস্থিত আছেন! ডাকার মতো কেউ বাকি নেই।');
+      return;
+    }
+    const k = micEvKey171(item);
+    if(!_micCalls171[k]) _micCalls171[k] = {};
+    _micCalls171[k].absAllCount = (Number(_micCalls171[k].absAllCount) || 0) + 1;
+    _micCalls171[k].absAllAt = micNowTimeBn172();
+    saveMicState171();
+    micPulseActive172('absAll', 9000);
+    micRefresh171();
     if(typeof window.saQuickCallout === 'function'){
       window.saQuickCallout(2, idx, { dest: _micDest171, withNames: true, absentOnly: true });
     }
   };
 
+  /* v172: আলাদা অনুপস্থিত প্রতিযোগী ডাকলে সারি ও বাটন সবুজ হবে */
+  window.saMic172CallAbsentOne = function(idx, aidStr, bufId){
+    const item = (typeof ALLEV !== 'undefined') ? ALLEV[idx] : null;
+    if(item){
+      const k = micEvKey171(item);
+      if(!_micCalls171[k]) _micCalls171[k] = {};
+      if(!_micCalls171[k].absOne || typeof _micCalls171[k].absOne !== 'object') _micCalls171[k].absOne = {};
+      _micCalls171[k].absOne[aidStr] = (Number(_micCalls171[k].absOne[aidStr]) || 0) + 1;
+      saveMicState171();
+      micPulseActive172('abs_' + aidStr, 6000);
+      micRefresh171();
+    }
+    const txt = _micSpkBuf171[bufId];
+    if(txt) speak159(txt);
+  };
+
+  /* v172: মঞ্চ থেকে দ্রুত হাজিরা মার্ক (✓) + আনডু */
+  window.saMic172MarkPresent = function(idx, aidStr){
+    const item = (typeof ALLEV !== 'undefined') ? ALLEV[idx] : null;
+    if(!item || typeof DB === 'undefined') return;
+    const ev = item[2];
+    const ath = (DB.a || []).find(x => String(x.id) === String(aidStr));
+    if(!ath) return;
+    DB.att = DB.att || {};
+    const attKey = ath.id + '|' + ev;
+    _micLastAttUndo172 = {
+      key: attKey,
+      ev,
+      name: ath.name,
+      chest: ath.chest,
+      prev: DB.att[attKey] !== undefined ? DB.att[attKey] : null
+    };
+    DB.att[attKey] = { st: 1, ts: Date.now(), by: 'stage' };
+    try {
+      if(typeof window.svNow === 'function') window.svNow();
+      else saveDb();
+    } catch(e){ saveDb(); }
+    micRefresh171();
+  };
+
+  window.saMic172UndoMarkPresent = function(){
+    const u = _micLastAttUndo172;
+    if(!u || typeof DB === 'undefined' || !DB.att) return;
+    if(u.prev === null || u.prev === undefined) delete DB.att[u.key];
+    else DB.att[u.key] = u.prev;
+    _micLastAttUndo172 = null;
+    try {
+      if(typeof window.svNow === 'function') window.svNow();
+      else saveDb();
+    } catch(e){ saveDb(); }
+    micRefresh171();
+  };
+
   window.saMic171SayBuf = function(bufId){
     const txt = _micSpkBuf171[bufId];
     if(txt) speak159(txt);
+  };
+
+  /* v172: তাৎক্ষণিক জরুরি মাইক ঘোষণা */
+  window.saMic172SpeakQuick = function(presetTxt){
+    let txt = String(presetTxt || '').trim();
+    if(!txt){
+      const el = document.getElementById('sa-mic-quick-in-172');
+      txt = el ? el.value.trim() : '';
+    }
+    if(!txt){
+      return (typeof info === 'function' ? info('⚠️ ঘোষণার জন্য একটি লাইন লিখুন।') : alert('একটি লাইন লিখুন।'));
+    }
+    _micQuickDraft172 = txt;
+    micPulseActive172('quick', 6500);
+    speak159(txt);
   };
 
   window.saMic171AnnounceResult = function(idx){
@@ -28613,21 +28861,45 @@ else if(tab === 'audio'){
     const k = micEvKey171(item);
     if(!_micCalls171[k]) _micCalls171[k] = {};
     _micCalls171[k].resDone = true;
+    _micCalls171[k].resAt = micNowTimeBn172();
     saveMicState171();
+    micPulseActive172('res', 11000);
     micRefresh171();
     speak159(txt);
   };
 
+  /* v172: শুধু এই একটি ইভেন্টের টিক/রঙ রিসেট */
+  window.saMic172ResetOneEvent = function(idx){
+    const item = (typeof ALLEV !== 'undefined') ? ALLEV[idx] : null;
+    if(!item) return;
+    const k = micEvKey171(item);
+    const go = () => {
+      delete _micCalls171[k];
+      _micActiveBtn172 = '';
+      saveMicState171();
+      micRefresh171();
+    };
+    if(typeof conf === 'function') conf('শুধু এই ইভেন্টের কলিং, অনুপস্থিত ও ফলাফল ঘোষণার টিক পরিষ্কার করবেন?', go);
+    else if(confirm('এই ইভেন্টের টিক রিসেট করবেন?')) go();
+  };
+
   window.saMic171ResetTicks = function(){
-    const go = () => { _micCalls171 = {}; saveMicState171(); micRefresh171(); };
-    if(typeof conf === 'function') conf('মাইকিং কেন্দ্রের সব কল ও ফলাফল ঘোষণার টিক রিসেট করবেন?', go);
-    else if(confirm('টিক রিসেট করবেন?')) go();
+    const go = () => { _micCalls171 = {}; _micActiveBtn172 = ''; saveMicState171(); micRefresh171(); };
+    if(typeof conf === 'function') conf('মাইকিং কেন্দ্রের সব ইভেন্টের কল ও ফলাফল ঘোষণার টিক রিসেট করবেন?', go);
+    else if(confirm('সব টিক রিসেট করবেন?')) go();
   };
 
   window.saMic171SendToPrize = function(idx){
     const item = (typeof ALLEV !== 'undefined') ? ALLEV[idx] : null;
     if(!item || typeof window.saProOpen !== 'function') return;
     const [c, s, ev] = item;
+    const k = micEvKey171(item);
+    if(!_micCalls171[k]) _micCalls171[k] = {};
+    _micCalls171[k].prizeSent = true;
+    _micCalls171[k].prizeAt = micNowTimeBn172();
+    saveMicState171();
+    micRefresh171();
+
     window.saProOpen('prize');
     setTimeout(() => {
       try {
@@ -28651,27 +28923,9 @@ else if(tab === 'audio'){
     if(typeof ALLEV === 'undefined' || !ALLEV.length || typeof DB === 'undefined') return '';
     _micSpkBuf171 = [];
     const regMic = t => { const id = _micSpkBuf171.length; _micSpkBuf171.push(t); return id; };
-    const att = DB.att || {};
+    const meta = micBuildMeta172();
 
-    // সব ইভেন্টের অবস্থা গণনা
-    const meta = ALLEV.map((it, idx) => {
-      const k = micEvKey171(it);
-      const st = _micCalls171[k] || {};
-      const aths = micGetEventAthletes171(it);
-      const absList = aths.filter(x => !(att[x.id + '|' + it[2]] && att[x.id + '|' + it[2]].st === 1));
-      const res = micGetEventResult171(it);
-      const isDone = !!(res && st.resDone);
-      const hasResult = !!res;
-      const callingPending = aths.length > 0 && !st.c1 && !st.c2 && !st.c3 && !hasResult;
-      return { it, idx, k, st, aths, absList, res, isDone, hasResult, callingPending };
-    });
-
-    const filtered = meta.filter(m => {
-      if(_micFilter171 === 'calling') return m.callingPending;
-      if(_micFilter171 === 'result') return m.hasResult && !m.isDone;
-      if(_micFilter171 === 'done') return m.isDone;
-      return true;
-    });
+    const filtered = micFilterMeta173(meta);
 
     if(_micEvIdx171 >= ALLEV.length) _micEvIdx171 = 0;
     const cur = meta[_micEvIdx171] || meta[0];
@@ -28681,32 +28935,83 @@ else if(tab === 'audio'){
     const curProf = window.__saVoiceProf || localStorage.getItem('sa_vprof') || 'male_bashkar';
     const destLbl = _micDest171 === 'field' ? 'সরাসরি মাঠে' : 'কলিং রুমে';
 
-    const cntCall = meta.filter(m => m.callingPending).length;
-    const cntRes = meta.filter(m => m.hasResult && !m.isDone).length;
+    const totalEv = meta.length || 1;
+    const cntCalled = meta.filter(m => m.anyCall).length;
+    const cntCallPend = meta.filter(m => m.callingPending).length;
+    const cntOngoing = meta.filter(m => m.inProgress).length;
+    const cntResPend = meta.filter(m => m.hasResult && !m.isDone).length;
     const cntDone = meta.filter(m => m.isDone).length;
+    const cntPrize = meta.filter(m => m.st.prizeSent).length;
+    const pctDone = Math.round((cntDone / totalEv) * 100);
+    const pctCalled = Math.round((cntCalled / totalEv) * 100);
+
+    // স্পষ্ট কালার-চেঞ্জ স্টাইল হেল্পার (রোদে ও মোবাইলে হাই-কন্ট্রাস্ট)
+    const callBtnStyle = (done, active, idleBg, idleBd, idleTx) => {
+      if(active) return `background:#0284c7 !important;border:2px solid #0369a1 !important;color:#ffffff !important;font-weight:800;min-height:42px;padding:6px 13px;font-size:13px;box-shadow:0 0 0 3px rgba(2,132,199,.32)`;
+      if(done) return `background:#15803d !important;border:2px solid #166534 !important;color:#ffffff !important;font-weight:800;min-height:42px;padding:6px 13px;font-size:13px;box-shadow:0 2px 6px rgba(21,128,61,.28)`;
+      return `background:${idleBg} !important;border:1.5px solid ${idleBd} !important;color:${idleTx} !important;font-weight:700;min-height:42px;padding:6px 13px;font-size:13px`;
+    };
+
+    const st = cur.st || {};
+    const absOneMap = (st.absOne && typeof st.absOne === 'object') ? st.absOne : {};
+    const hasAnyTickCur = !!(st.c1 || st.c2 || st.c3 || st.absAllCount || Object.keys(absOneMap).length || st.resDone || st.prizeSent);
 
     const absRows = cur.absList.map(x => {
+      const aidStr = String(x.id);
+      const safeAid = aidStr.replace(/'/g, "\\'");
+      const calledN = Number(absOneMap[aidStr]) || 0;
+      const isAct = (_micActiveBtn172 === 'abs_' + aidStr);
       const schName = (typeof U === 'function' && U(x.school)) ? U(x.school).name : '';
       const nmBn = (x.bn && x.bn.trim()) ? x.bn.trim() : x.name;
       const oneTxt = `মনোযোগ দিন। ${evTitle} প্রতিযোগিতার অনুপস্থিত প্রতিযোগী, চেস্ট নম্বর ${bnNum(x.chest)}, ${nmBn}${schName ? ', ' + schName : ''}— তোমাকে দ্রুত ${destLbl} রিপোর্ট করার জন্য অনুরোধ করা হচ্ছে।`;
-      return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 8px;background:#fff;border:1px solid #fed7aa;border-radius:7px;font-size:12.5px;color:#0f172a">
-        <div><b style="color:#9a3412">#${eFn(x.chest)}</b> ${eFn(x.name)}${x.bn?` (${eFn(x.bn)})`:''}${schName?` <span style="color:#64748b;font-size:11.5px">— ${eFn(schName)}</span>`:''}</div>
-        <button type="button" class="sa-btn c159-mini sa-btn-warn" onclick="window.saMic171SayBuf(${regMic(oneTxt)})">📢 ডাকুন</button>
+      const rowBg = isAct ? '#e0f2fe' : (calledN ? '#dcfce7' : '#ffffff');
+      const rowBd = isAct ? '#0284c7' : (calledN ? '#16a34a' : '#fdba74');
+      const btnSty = isAct
+        ? 'background:#0284c7 !important;border:1.5px solid #0369a1 !important;color:#fff !important;font-weight:800'
+        : (calledN
+            ? 'background:#15803d !important;border:1.5px solid #166534 !important;color:#fff !important;font-weight:800'
+            : 'background:#ea580c !important;border:1.5px solid #c2410c !important;color:#fff !important;font-weight:700');
+      return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 8px;background:${rowBg};border:1.5px solid ${rowBd};border-radius:8px;font-size:12.5px;color:#0f172a;transition:background .2s,border-color .2s">
+        <div style="flex:1;min-width:120px;line-height:1.3">
+          <b style="color:${calledN?'#166534':'#9a3412'}">#${eFn(x.chest)}</b> ${eFn(x.name)}${x.bn?` (${eFn(x.bn)})`:''}${schName?` <span style="color:#475569;font-size:11px">— ${eFn(schName)}</span>`:''}
+        </div>
+        <div style="display:flex;gap:4px;flex-shrink:0;align-items:center">
+          <button type="button" class="sa-btn c159-mini" style="${btnSty}" onclick="window.saMic172CallAbsentOne(${cur.idx},'${safeAid}',${regMic(oneTxt)})">${isAct?'🔊 চলছে':(calledN?`✔ ডাকা (${bnNum(calledN)})`:'📢 ডাকুন')}</button>
+          <button type="button" class="sa-btn c159-mini" style="background:#f0fdf4 !important;border:1.5px solid #16a34a !important;color:#166534 !important;font-weight:800;padding:2px 8px" title="মঞ্চ থেকেই উপস্থিত মার্ক করুন (Supabase-এ সিঙ্ক হবে)" onclick="window.saMic172MarkPresent(${cur.idx},'${safeAid}')">✓</button>
+        </div>
       </div>`;
     }).join('');
 
     const posMap = { 1: '১ম', 2: '২য়', 3: '৩য়', 4: '৪র্থ' };
     const winOrder = _micResOrder171 === '123' ? [1,2,3,4] : [4,3,2,1];
     const winRows = cur.res ? winOrder.map(p => (cur.res.win||[]).find(w => Number(w.pos)===p)).filter(Boolean).map(w =>
-      `<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 8px;background:#fff;border:1px solid #bbf7d0;border-radius:7px;font-size:12.5px;color:#0f172a">
+      `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 9px;background:#ffffff;border:1px solid #86efac;border-radius:7px;font-size:12.5px;color:#0f172a">
         <div><b style="color:#15803d">${posMap[w.pos]||w.pos} স্থান:</b> চেস্ট <b>${eFn(w.chest)}</b> — ${eFn(w.name)}</div>
         <span style="font-size:11.5px;color:#475569">${eFn(w.school||'')}</span>
       </div>`
     ).join('') : '';
 
+    const quickPresets = [
+      { lbl: '👨‍🏫 এসকর্ট শিক্ষক', txt: 'মনোযোগ দিন। সকল বিদ্যালয়ের এসকর্ট শিক্ষক ও শিক্ষিকা মহাশয়াদের অনুগ্রহ করে মূল মঞ্চের পাশে আসার জন্য অনুরোধ করা হচ্ছে।' },
+      { lbl: '🚧 ট্র্যাক পরিষ্কার', txt: 'মনোযোগ দিন। দৌড়ের ট্র্যাক ও খেলার মাঠ অবিলম্বে পরিষ্কার রাখার অনুরোধ করছি। অপ্রয়োজনে কেউ মাঠের ভেতরে প্রবেশ করবেন না।' },
+      { lbl: '⚖️ বিচারকমণ্ডলী', txt: 'মনোযোগ দিন। পরবর্তী ইভেন্ট পরিচালনার জন্য সম্মানীয় বিচারকমণ্ডলীকে দ্রুত মাঠে নিজ নিজ স্থানে উপস্থিত হওয়ার অনুরোধ জানাচ্ছি।' },
+      { lbl: '💧 জল ও ফার্স্ট এইড', txt: 'সকল প্রতিযোগী ও অভিভাবকদের জানানো হচ্ছে, পানীয় জল ও প্রাথমিক চিকিৎসার ব্যবস্থা মঞ্চের পাশেই রাখা আছে।' }
+    ];
+
+    const absAllCnt = Number(st.absAllCount) || 0;
+    const absAllAct = (_micActiveBtn172 === 'absAll');
+    const absAllSty = callBtnStyle(absAllCnt > 0, absAllAct, '#ea580c', '#c2410c', '#ffffff');
+
+    const resAct = (_micActiveBtn172 === 'res');
+    const resBtnSty = callBtnStyle(!!cur.isDone, resAct, '#0369a1', '#075985', '#ffffff');
+
+    const prizeBtnSty = st.prizeSent
+      ? 'background:#6d28d9 !important;border:2px solid #5b21b6 !important;color:#ffffff !important;font-weight:800;min-height:40px;padding:5px 12px;font-size:12.5px;box-shadow:0 2px 6px rgba(109,40,217,.28)'
+      : 'background:#0f766e !important;border:1.5px solid #115e59 !important;color:#ffffff !important;font-weight:700;min-height:40px;padding:5px 12px;font-size:12.5px';
+
     return `<div style="background:linear-gradient(135deg,#f8fafc 0%,#e0f2fe 100%);border:2px solid #0284c7;border-radius:14px;padding:12px;margin:12px 0;color:#0f172a;box-shadow:0 6px 18px rgba(2,132,199,.18)">
       <!-- স্টিকি কন্ট্রোল বার -->
-      <div style="position:sticky;top:0;z-index:20;background:#e0f2fe;border:1.5px solid #0284c7;border-radius:10px;padding:8px 10px;margin-bottom:10px">
+      <div style="position:sticky;top:0;z-index:20;background:linear-gradient(180deg,#e0f2fe 0%,#f0f9ff 100%);border:1.5px solid #0284c7;border-radius:11px;padding:8px 10px;margin-bottom:10px;box-shadow:0 3px 10px rgba(2,132,199,.12)">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
           <b style="font-size:15.5px;color:#0c4a6e">🏟️ খেলা পরিচালনা ও মাইকিং কেন্দ্র</b>
           <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
@@ -28719,26 +29024,56 @@ else if(tab === 'audio'){
             </select>
             ${typeof window.saSpeedSelectHtml === 'function' ? window.saSpeedSelectHtml('width:auto;min-width:102px;min-height:30px !important;padding:2px 5px !important;font-size:11.5px !important;margin:0;background:#fff;color:#0f172a;border:1px solid #7dd3fc') : ''}
             ${window.saVolControlHtml('light')}
+            <button type="button" class="sa-btn c159-mini ${_micQuickOpen172?'sa-btn-warn':''}" onclick="window.saMic172ToggleQuickMic()" title="তাৎক্ষণিক জরুরি ঘোষণা বক্স">🎤 জরুরি মাইক ${_micQuickOpen172?'▴':'▾'}</button>
             <button type="button" class="sa-btn c159-mini sa-btn-pri" onclick="window.saOpenQrScan && window.saOpenQrScan('micevent')">📷 QR</button>
             <button type="button" class="sa-btn c159-mini" onclick="window.saSmartSyncNow && window.saSmartSyncNow(this)">☁️ সিঙ্ক</button>
-            <button type="button" class="sa-btn c159-mini" onclick="window.saMic171ResetTicks()" title="কল ও ঘোষণার টিক পরিষ্কার">🔄 রিসেট</button>
-            <button type="button" class="sa-btn c159-mini sa-btn-red" style="font-weight:800" onclick="window.saCer159StopAll && window.saCer159StopAll()">⏹ থামান</button>
+            <button type="button" class="sa-btn c159-mini" onclick="window.saMic171ResetTicks()" title="সব ইভেন্টের কল ও ঘোষণার টিক পরিষ্কার">🔄 সব রিসেট</button>
+            <button type="button" class="sa-btn c159-mini sa-btn-red" style="font-weight:800" onclick="window.saMic172ClearActive();window.saCer159StopAll && window.saCer159StopAll()">⏹ থামান</button>
           </div>
         </div>
-        <!-- ফিল্টার ও ইভেন্ট বাছাই -->
+
+        <!-- অটো-প্রগ্রেস বার -->
+        <div style="margin-top:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:#1e293b;font-weight:700">
+          <div style="flex:1;min-width:140px;height:7px;background:#cbd5e1;border-radius:999px;overflow:hidden;position:relative">
+            <div style="position:absolute;left:0;top:0;bottom:0;width:${pctCalled}%;background:#38bdf8;transition:width .25s"></div>
+            <div style="position:absolute;left:0;top:0;bottom:0;width:${pctDone}%;background:#16a34a;transition:width .25s"></div>
+          </div>
+          <span>📢 কলিং: ${bnNum(cntCalled)}/${bnNum(meta.length)}</span>
+          <span style="color:#15803d">🏆 ঘোষিত: ${bnNum(cntDone)}/${bnNum(meta.length)}</span>
+          <span style="color:#6d28d9">🎁 পুরস্কার: ${bnNum(cntPrize)}</span>
+        </div>
+
+        <!-- ফিল্টার + আগের/পরের + ইভেন্ট বাছাই -->
         <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:7px">
           <button type="button" class="sa-btn c159-mini ${_micFilter171==='all'?'sa-btn-pri':''}" onclick="window.saMic171SetFilter('all')">সব (${bnNum(meta.length)})</button>
-          <button type="button" class="sa-btn c159-mini ${_micFilter171==='calling'?'sa-btn-warn':''}" onclick="window.saMic171SetFilter('calling')">কলিং বাকি (${bnNum(cntCall)})</button>
-          <button type="button" class="sa-btn c159-mini ${_micFilter171==='result'?'sa-btn-ok':''}" onclick="window.saMic171SetFilter('result')">ফলাফল প্রস্তুত (${bnNum(cntRes)})</button>
+          <button type="button" class="sa-btn c159-mini ${_micFilter171==='calling'?'sa-btn-warn':''}" onclick="window.saMic171SetFilter('calling')">কলিং বাকি (${bnNum(cntCallPend)})</button>
+          <button type="button" class="sa-btn c159-mini" style="${_micFilter171==='ongoing'?'background:#0284c7 !important;border:1.5px solid #0369a1 !important;color:#ffffff !important;font-weight:800':'background:#fff7ed !important;border:1px solid #fb923c !important;color:#9a3412 !important;font-weight:700'}" onclick="window.saMic171SetFilter('ongoing')" title="১ম বা ২য় কল হয়ে গেছে, ৩য় কল (ইভেন্ট শুরু) বাকি">চলমান (২য়/৩য় কল বাকি) (${bnNum(cntOngoing)})</button>
+          <button type="button" class="sa-btn c159-mini ${_micFilter171==='result'?'sa-btn-ok':''}" onclick="window.saMic171SetFilter('result')">ফলাফল প্রস্তুত (${bnNum(cntResPend)})</button>
           <button type="button" class="sa-btn c159-mini ${_micFilter171==='done'?'sa-btn-ok':''}" onclick="window.saMic171SetFilter('done')">সম্পন্ন (${bnNum(cntDone)})</button>
-          <select style="flex:1;min-width:210px;min-height:32px !important;padding:3px 8px !important;font-size:12.5px !important;margin:0;background:#fff;color:#0f172a;border:1.5px solid #0284c7;font-weight:700" onchange="window.saMic171SelectEvent(this.value,false)">
-            ${(filtered.length ? filtered : meta).map(m => {
-              const lbl = `${(CN&&CN[m.it[0]])||m.it[0]}${m.it[1]&&SN&&SN[m.it[1]]?' '+SN[m.it[1]]:''} — ${m.it[2]}`;
-              const tag = m.isDone ? ' ✅' : (m.hasResult ? ' 🏆' : (m.st.c3 ? ' [শেষ কল]' : (m.st.c2 ? ' [২য় কল]' : (m.st.c1 ? ' [১ম কল]' : ''))));
-              return `<option value="${m.idx}" ${m.idx===cur.idx?'selected':''}>${eFn(lbl)}${tag}</option>`;
-            }).join('')}
-          </select>
+          <div style="display:flex;gap:4px;align-items:center;flex:1;min-width:240px">
+            <button type="button" class="sa-btn c159-mini" style="font-weight:800;padding:3px 9px" onclick="window.saMic172StepEvent(-1)" title="আগের ইভেন্ট">◀</button>
+            <select style="flex:1;min-width:160px;min-height:34px !important;padding:3px 8px !important;font-size:12.5px !important;margin:0;background:#fff;color:#0f172a;border:1.5px solid #0284c7;font-weight:700" onchange="window.saMic171SelectEvent(this.value,false)">
+              ${(filtered.length ? filtered : meta).map(m => {
+                const lbl = `${(CN&&CN[m.it[0]])||m.it[0]}${m.it[1]&&SN&&SN[m.it[1]]?' '+SN[m.it[1]]:''} — ${m.it[2]}`;
+                const tag = m.st.prizeSent ? ' 🎁' : (m.isDone ? ' ✅' : (m.hasResult ? ' 🏆' : (m.st.c3 ? ' [শুরু]' : (m.st.c2 ? ' [২য় কল]' : (m.st.c1 ? ' [১ম কল]' : '')))));
+                return `<option value="${m.idx}" ${m.idx===cur.idx?'selected':''}>${eFn(lbl)}${tag}</option>`;
+              }).join('')}
+            </select>
+            <button type="button" class="sa-btn c159-mini" style="font-weight:800;padding:3px 9px" onclick="window.saMic172StepEvent(1)" title="পরের ইভেন্ট">▶</button>
+          </div>
         </div>
+
+        ${(_micFilter171 !== 'all' && !filtered.length) ? `<div style="margin-top:5px;font-size:11.5px;color:#9a3412;background:#fff7ed;border:1px solid #fdba74;border-radius:6px;padding:3px 8px">ℹ️ এই ফিল্টারে এখন কোনো ইভেন্ট নেই — ড্রপডাউনে সব ইভেন্ট দেখানো হচ্ছে।</div>` : ''}
+        ${_micQuickOpen172 ? `<div style="margin-top:8px;padding:8px 10px;background:#ffffff;border:1.5px solid #0284c7;border-radius:9px">
+          <div style="font-size:12px;font-weight:800;color:#0c4a6e;margin-bottom:5px">🎤 তাৎক্ষণিক জরুরি ঘোষণা (প্রিসেট বা নিজের লাইন):</div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px">
+            ${quickPresets.map(p => `<button type="button" class="sa-btn c159-mini" style="background:#f0f9ff !important;border:1px solid #38bdf8 !important;color:#0c4a6e !important;font-weight:700" onclick="window.saMic171SayBuf(${regMic(p.txt)})">${p.lbl}</button>`).join('')}
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+            <input id="sa-mic-quick-in-172" value="${eFn(_micQuickDraft172)}" placeholder="জরুরি ঘোষণা লিখুন (যেমন: অমুক স্কুলের শিক্ষক মঞ্চে আসুন)..." style="flex:1;min-width:200px;min-height:36px !important;padding:5px 9px !important;margin:0;background:#f8fafc;color:#0f172a;border:1.5px solid #94a3b8;font-size:12.5px">
+            <button type="button" class="sa-btn c159-mini sa-btn-pri" style="min-height:36px;padding:4px 12px;font-weight:800" onclick="window.saMic172SpeakQuick()">🔊 ঘোষণা করুন</button>
+          </div>
+        </div>` : ''}
       </div>
 
       ${eventsWithAbs.length ? `<div style="background:#fff7ed;border:1.5px solid #fb923c;border-radius:9px;padding:6px 10px;margin-bottom:9px;font-size:12px">
@@ -28751,56 +29086,85 @@ else if(tab === 'audio'){
         </div>` : ''}
       </div>` : ''}
 
+      ${(_micFilter171 === 'ongoing' && filtered.length) ? `<div style="background:#f0f9ff;border:1.5px solid #38bdf8;border-radius:9px;padding:6px 10px;margin-bottom:9px;font-size:12px">
+        <b style="color:#0c4a6e;display:block;margin-bottom:4px">🔄 চলমান ইভেন্ট — দ্রুত বেছে নিন (${bnNum(filtered.length)}টি):</b>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">
+          ${filtered.map(m => {
+            const nm = ((CN&&CN[m.it[0]])||m.it[0]) + (m.it[1]&&SN&&SN[m.it[1]]?' '+SN[m.it[1]]:'') + ' — ' + m.it[2];
+            const stTag = m.st.c2 ? '২য় কল ✔' : '১ম কল ✔';
+            const absN = m.absList.length;
+            const isCur = (m.idx === cur.idx);
+            return `<button type="button" class="sa-btn c159-mini" style="${isCur?'background:#0369a1 !important;border:1.5px solid #0c4a6e !important;color:#fff !important;font-weight:800':'background:#fff !important;border:1px solid #7dd3fc !important;color:#0c4a6e !important;font-weight:700'}" onclick="window.saMic171SelectEvent(${m.idx},false)">${eFn(nm)} <span style="opacity:.88">(${stTag}${absN?' • '+bnNum(absN)+' বাকি':''})</span></button>`;
+          }).join('')}
+        </div>
+      </div>` : ''}
       <div style="font-size:15px;font-weight:800;color:#0c4a6e;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
-        <span>📌 সক্রিয় ইভেন্ট: ${eFn(evTitle)} ${cur.isDone?'<span style="color:#15803d;font-size:12.5px">✅ ঘোষিত</span>':''}</span>
-        <span style="font-size:12px;color:#334155;font-weight:700">মোট: ${bnNum(cur.aths.length)} • উপস্থিত: ${bnNum(cur.aths.length - cur.absList.length)} • অনুপস্থিত: ${bnNum(cur.absList.length)}</span>
+        <span>📌 সক্রিয় ইভেন্ট: ${eFn(evTitle)} ${cur.isDone?'<span style="color:#15803d;font-size:12.5px">✅ ঘোষিত</span>':''} ${st.prizeSent?'<span style="color:#6d28d9;font-size:12px">🎁 পুরস্কারে পাঠানো</span>':''}</span>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <span style="font-size:12px;color:#334155;font-weight:700">মোট: ${bnNum(cur.aths.length)} • উপস্থিত: ${bnNum(cur.aths.length - cur.absList.length)} • অনুপস্থিত: ${bnNum(cur.absList.length)}</span>
+          ${hasAnyTickCur ? `<button type="button" class="sa-btn c159-mini" style="font-size:11px;padding:2px 8px;min-height:26px" onclick="window.saMic172ResetOneEvent(${cur.idx})" title="শুধু এই ইভেন্টের টিক ও রঙ রিসেট করুন">↩ এই ইভেন্ট রিসেট</button>` : ''}
+        </div>
       </div>
 
-      <!-- ধাপ ১: প্রতিযোগী ডাকা -->
-      <div style="background:#ffffff;border:1.5px solid #7dd3fc;border-radius:10px;padding:9px 11px;margin-bottom:8px">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px">
-          <b style="font-size:13.5px;color:#0369a1">ধাপ ১: প্রতিযোগী ডাকা (কলিং)</b>
+      <!-- ধাপ ১: ৩-ধাপের কলিং (১ম=সবাই, ২য়=অনুপস্থিত, ৩য়=ইভেন্ট শুরু) -->
+      <div style="background:#ffffff;border:1.5px solid #7dd3fc;border-radius:10px;padding:10px 12px;margin-bottom:9px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:7px">
+          <b style="font-size:13.5px;color:#0369a1">ধাপ ১: কলিং ও খেলা শুরুর ঘোষণা</b>
           <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;font-size:12px">
             <button type="button" class="sa-btn c159-mini ${_micDest171==='calling'?'sa-btn-pri':''}" onclick="window.saMic171SetDest('calling')">📢 কলিং রুমে</button>
             <button type="button" class="sa-btn c159-mini ${_micDest171==='field'?'sa-btn-pri':''}" onclick="window.saMic171SetDest('field')">🏟️ সরাসরি মাঠে</button>
             <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;color:#0f172a;font-weight:600;margin:0">
-              <input type="checkbox" style="width:auto;min-height:auto !important;margin:0" ${_micWithNames171?'checked':''} onchange="window.saMic171SetNames(this.checked)"> চেস্ট ও নামসহ
+              <input type="checkbox" style="width:auto;min-height:auto !important;margin:0" ${_micWithNames171?'checked':''} onchange="window.saMic171SetNames(this.checked)"> ১ম কলে চেস্ট ও নামসহ
             </label>
           </div>
         </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button type="button" class="sa-btn c159-mini ${cur.st.c1?'sa-btn-ok':''}" onclick="window.saMic171Call(1,${cur.idx})">${cur.st.c1?'✅ ':'📢 '}১ম কল</button>
-          <button type="button" class="sa-btn c159-mini ${cur.st.c2?'sa-btn-ok':'sa-btn-pri'}" onclick="window.saMic171Call(2,${cur.idx})">${cur.st.c2?'✅ ':'📢 '}২য় কল</button>
-          <button type="button" class="sa-btn c159-mini ${cur.st.c3?'sa-btn-ok':'sa-btn-red'}" onclick="window.saMic171Call(3,${cur.idx})">${cur.st.c3?'✅ ':'🔔 '}শেষ কল (Final)</button>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:7px">
+          <button type="button" class="sa-btn" style="${callBtnStyle(!!st.c1, _micActiveBtn172==='c1', '#0369a1', '#075985', '#ffffff')}" onclick="window.saMic171Call(1,${cur.idx})">
+            ${_micActiveBtn172==='c1' ? '🔊 ১ম কল চলছে...' : (st.c1 ? `✅ ১ম কল (সবাই)${st.c1At?' • '+st.c1At:''}` : '📢 ১ম কল (সবাইকে)')}
+          </button>
+          <button type="button" class="sa-btn" style="${callBtnStyle(!!st.c2, _micActiveBtn172==='c2', '#d97706', '#b45309', '#ffffff')}" onclick="window.saMic171Call(2,${cur.idx})">
+            ${_micActiveBtn172==='c2' ? '🔊 ২য় কল চলছে...' : (st.c2 ? `✅ ২য় কল (অনুপস্থিত${st.c2Count>1?' '+bnNum(st.c2Count)+'x':''})${st.c2At?' • '+st.c2At:''}` : `⏳ ২য় কল (অনুপস্থিত ${bnNum(cur.absList.length)})`)}
+          </button>
+          <button type="button" class="sa-btn" style="${callBtnStyle(!!st.c3, _micActiveBtn172==='c3', '#dc2626', '#991b1b', '#ffffff')}" onclick="window.saMic171Call(3,${cur.idx})">
+            ${_micActiveBtn172==='c3' ? '🔊 শুরুর ঘোষণা চলছে...' : (st.c3 ? `✅ শুরু ঘোষিত${st.c3At?' • '+st.c3At:''}` : '🏁 ৩য় কল (ইভেন্ট শুরু)')}
+          </button>
         </div>
+        <div style="font-size:11px;color:#475569;margin-top:5px">ℹ️ ১ম কলে নথিভুক্ত <b>সবাইকে</b> ডাকা হবে → ২য় কলে শুধু <b>অনুপস্থিতদের</b> ডাকা হবে → ৩য় কলে <b>ইভেন্ট শুরুর</b> ঘোষণা হবে।</div>
       </div>
 
-      <!-- ধাপ ২: অনুপস্থিতদের ডাকা -->
-      <div style="background:#fff7ed;border:1.5px solid #fdba74;border-radius:10px;padding:9px 11px;margin-bottom:8px">
+      <!-- ধাপ ২: অনুপস্থিতদের তালিকা ও দ্রুত হাজিরা মার্ক -->
+      <div style="background:#fff7ed;border:1.5px solid #fdba74;border-radius:10px;padding:10px 12px;margin-bottom:9px">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px">
-          <b style="font-size:13.5px;color:#9a3412">ধাপ ২: অনুপস্থিতদের ডাকা (${bnNum(cur.absList.length)} জন বাকি)</b>
-          ${cur.absList.length ? `<button type="button" class="sa-btn c159-mini sa-btn-warn" onclick="window.saMic171CallAbsentAll(${cur.idx})">⏳ সব অনুপস্থিতকে ডাকুন</button>` : ''}
+          <div>
+            <b style="font-size:13.5px;color:#9a3412">ধাপ ২: অনুপস্থিতদের তালিকা (${bnNum(cur.absList.length)} জন বাকি)</b>
+            <span style="font-size:11px;color:#7c2d12;margin-left:6px">(পাশের <b>✓</b> ট্যাপ করলে মঞ্চ থেকেই উপস্থিত মার্ক হবে)</span>
+          </div>
+          ${cur.absList.length ? `<button type="button" class="sa-btn c159-mini" style="${absAllSty};min-height:36px;padding:4px 11px;font-size:12px" onclick="window.saMic171CallAbsentAll(${cur.idx})">${absAllAct?'🔊 চলছে...':(absAllCnt?`✔ সব ডাকা হয়েছে (${bnNum(absAllCnt)})${st.absAllAt?' • '+st.absAllAt:''}`:'⏳ সব অনুপস্থিতকে ডাকুন')}</button>` : ''}
         </div>
+        ${_micLastAttUndo172 && _micLastAttUndo172.ev === ev ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;background:#dcfce7;border:1px solid #16a34a;border-radius:7px;padding:4px 9px;margin-bottom:6px;font-size:12px;color:#14532d">
+          <span>✅ <b>#${eFn(_micLastAttUndo172.chest)} ${eFn(_micLastAttUndo172.name)}</b>-কে উপস্থিত মার্ক করা হয়েছে।</span>
+          <button type="button" class="sa-btn c159-mini" style="padding:1px 8px;min-height:24px;font-size:11px" onclick="window.saMic172UndoMarkPresent()">↩ বাতিল (Undo)</button>
+        </div>` : ''}
         ${!cur.aths.length
           ? `<div style="font-size:12px;color:#64748b">এই ইভেন্টে এখনও চেস্ট নম্বরসহ কোনো প্রতিযোগী নেই।</div>`
           : (!cur.absList.length
               ? `<div style="font-size:12.5px;color:#15803d;font-weight:700">✅ এই ইভেন্টের সবাই উপস্থিত আছেন!</div>`
-              : `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:5px;max-height:175px;overflow-y:auto;padding-right:2px">${absRows}</div>`
+              : `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:6px;max-height:190px;overflow-y:auto;padding-right:2px">${absRows}</div>`
             )
         }
       </div>
 
       <!-- ধাপ ৩ ও ৪: ফলাফল ঘোষণা ও পুরস্কার বিতরণী -->
-      <div style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:10px;padding:9px 11px">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px">
-          <b style="font-size:13.5px;color:#166534">ধাপ ৩: ফলাফল ঘোষণা ${cur.isDone?'<span style="font-size:11.5px;color:#15803d">✅ ঘোষিত</span>':''}</b>
-          <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
-            <select style="width:auto;min-height:28px !important;padding:2px 6px !important;font-size:11.5px !important;margin:0;background:#fff;color:#0f172a;border:1px solid #86efac" onchange="window.saMic171SetResOrder(this.value)">
+      <div style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:10px;padding:10px 12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:7px">
+          <b style="font-size:13.5px;color:#166534">ধাপ ৩: ফলাফল ঘোষণা ও পুরস্কার ${cur.isDone?`<span style="font-size:11.5px;color:#15803d">✅ ঘোষিত${st.resAt?' • '+st.resAt:''}</span>`:''}</b>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+            <select style="width:auto;min-height:36px !important;padding:2px 8px !important;font-size:12px !important;margin:0;background:#fff;color:#0f172a;border:1.5px solid #86efac;font-weight:700" onchange="window.saMic171SetResOrder(this.value)">
               <option value="321" ${_micResOrder171==='321'?'selected':''}>ক্রম: ৩য় ➔ ২য় ➔ ১ম</option>
               <option value="123" ${_micResOrder171==='123'?'selected':''}>ক্রম: ১ম ➔ ২য় ➔ ৩য়</option>
             </select>
-            ${cur.res ? `<button type="button" class="sa-btn c159-mini ${cur.isDone?'sa-btn-ok':'sa-btn-pri'}" onclick="window.saMic171AnnounceResult(${cur.idx})">${cur.isDone?'✔ আবার ঘোষণা':'🏆 ফলাফল ঘোষণা করুন'}</button>` : ''}
-            ${cur.res ? `<button type="button" class="sa-btn c159-mini sa-btn-ok" onclick="window.saMic171SendToPrize(${cur.idx})">🎁 পুরস্কার বিতরণীতে পাঠান</button>` : ''}
+            ${cur.res ? `<button type="button" class="sa-btn c159-mini" style="${resBtnSty};min-height:40px;padding:5px 12px;font-size:12.5px" onclick="window.saMic171AnnounceResult(${cur.idx})">${resAct?'🔊 ঘোষণা চলছে...':(cur.isDone?`✅ ঘোষিত${st.resAt?' • '+st.resAt:''} (আবার)`:'🏆 ফলাফল ঘোষণা করুন')}</button>` : ''}
+            ${cur.res ? `<button type="button" class="sa-btn c159-mini" style="${prizeBtnSty}" onclick="window.saMic171SendToPrize(${cur.idx})">${st.prizeSent?`🎁 পাঠানো হয়েছে${st.prizeAt?' • '+st.prizeAt:''}`:'🎁 পুরস্কার বিতরণীতে পাঠান'}</button>` : ''}
           </div>
         </div>
         ${cur.res
