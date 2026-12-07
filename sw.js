@@ -1,5 +1,5 @@
-/* Sports Arena service worker — অফলাইনে অ্যাপ খোলার জন্য (v6 / v170) */
-const CACHE = 'sports-arena-v6';
+/* Sports Arena service worker — অফলাইনে অ্যাপ খোলার জন্য (v7 / v178) */
+const CACHE = 'sports-arena-v7';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './supabase-config.js', './supabase-sync.js'];
 /* বাইরের লাইব্রেরি/ফন্ট: একবার অনলাইনে লোড হলে ক্যাশে থাকবে */
 const EXT = ['https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap',
