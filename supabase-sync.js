@@ -1,4 +1,4 @@
-/* Sports Arena <-> Supabase সিঙ্ক (v8: C() ভিত্তিক নিরাপদ মার্জ, ts-ভিত্তিক রেজাল্ট দ্বন্দ্ব সমাধান, att টুম্বস্টোন, pull/push লক)
+/* Sports Arena <-> Supabase সিঙ্ক (v11: C() ভিত্তিক নিরাপদ মার্জ, ts/_ts-ভিত্তিক রেজাল্ট/att/mic দ্বন্দ্ব সমাধান, pzd/mic/_pzdDel/_micDel টুম্বস্টোন, জাজ/কলিং রুমে ৫সে. পুল)
    - পুশ করার আগে সার্ভারে অন্য কেউ বদলেছে কিনা দেখা হয়; বদলালে দুই পক্ষের কাজ মিলিয়ে (মার্জ) তারপর সেভ হয়।
    - একই ইভেন্টের রেজাল্ট দুটি ডিভাইস একসাথে বদলালে সর্বশেষ সময় (ts) অনুযায়ী নতুনটি রাখা হয়।
    - যাচাই হয় শুধু "শেষ বদলের সময়" দিয়ে (ছোট অনুরোধ), তাই ৫ সেকেন্ডেও খরচ কম। */
@@ -21,9 +21,9 @@
     }
     return 'p:' + it;
   }
+  function recTs(v) { return (v && typeof v === 'object') ? (Number(v.ts || v._ts) || 0) : 0; }
   function newerByTs(lv, rv, fallback) {
-    var lt = (lv && typeof lv === 'object') ? (Number(lv.ts) || 0) : 0;
-    var rt = (rv && typeof rv === 'object') ? (Number(rv.ts) || 0) : 0;
+    var lt = recTs(lv), rt = recTs(rv);
     if (lt && rt && lt !== rt) return lt > rt ? lv : rv;
     return fallback;
   }
@@ -60,8 +60,15 @@
     if (out.length && out.every(function (x) { return x && typeof x === 'object' && x.pid !== undefined && typeof x.pos === 'number'; })) out.sort(function (a, c) { return a.pos - c.pos; });
     return out;
   }
+  function isAttRec(o) { return isObj(o) && ((o.st !== undefined && typeof o.ts === 'number') || (recTs(o) > 0 && (o.c1 !== undefined || o.c2 !== undefined || o.c3 !== undefined || o.resDone !== undefined || o.prizeSent !== undefined || o.absAllCount !== undefined || o.absOne !== undefined))); }
   function mergeVal(b, l, r, noBase) {
     if (Array.isArray(l) || Array.isArray(r)) return mergeArr(b, l, r, noBase);
+    if (isAttRec(l) && isAttRec(r)) {
+      if (noBase) return newerByTs(l, r, r);
+      var lCh = C(l) !== C(b), rCh = C(r) !== C(b);
+      if (lCh && rCh) return newerByTs(l, r, l);
+      return lCh ? l : r;
+    }
     if (isObj(l) && isObj(r)) {
       var out = {}, bb = isObj(b) ? b : {}, ks = {};
       Object.keys(l).concat(Object.keys(r)).forEach(function (k) { ks[k] = 1; });
@@ -105,8 +112,8 @@
   function retryLater() { if (retryT) return; retryN++; retryT = setTimeout(function () { retryT = null; push(0); }, Math.min(60000, 5000 * retryN)); }
 
   function status(t) { try { window.SYNC_STATUS = t; } catch (e) {} }
-  /* ---------- মোছা-তালিকা (_tomb) — v8: att যুক্ত ---------- */
-  var TK = KEYNAME + '_tomb', WL = ['u', 'a', 'r', 'n', 'e', 'vd', 'ctx', 'sg', 'att'], tomb = {};
+  /* ---------- মোছা-তালিকা (_tomb) — v11: att, pzd, mic, _pzdDel, _micDel যুক্ত ---------- */
+  var TK = KEYNAME + '_tomb', WL = ['u', 'a', 'r', 'n', 'e', 'vd', 'ctx', 'sg', 'att', 'pzd', 'mic', '_pzdDel', '_micDel'], tomb = {};
   try { tomb = JSON.parse(localStorage.getItem(TK)) || {}; } catch (e) { tomb = {}; }
   function saveTomb() { try { orig.call(localStorage, TK, J(tomb)); } catch (e) {} }
   function intake(d) {
@@ -279,7 +286,7 @@
 
   pull(true);
   var tk = 0;
-  setInterval(function () { if (typeof ME !== 'undefined' && !ME && ++tk % 6) return; if (!document.hidden && !timer) pull(false); }, 5000);
+  setInterval(function () { var livePanel = !!(document.getElementById('sa-calling-ov') || document.getElementById('sa-judge-ov')); if (typeof ME !== 'undefined' && !ME && !livePanel && ++tk % 6) return; if (!document.hidden && !timer) pull(false); }, 5000);
   function flush() { if (timer) { clearTimeout(timer); timer = null; push(0, true); } else if (dirty()) push(0, true); }
   document.addEventListener('visibilitychange', function () { if (document.hidden) flush(); else pull(false); });
   window.addEventListener('pagehide', flush);

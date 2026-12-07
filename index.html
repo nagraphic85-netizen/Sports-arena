@@ -161,7 +161,7 @@ let rows='';for(let i=0;i<20;i++)rows+=`<tr><td>${i+1}</td><td>${tm()}</td><td>$
 return`<style>@page{size:A4 ${o};margin:8mm}</style><div class="pg"><div class="sheet"><h3>${esc(DB.cfg.h)} — মাস্টার শিডিউল</h3><table><tr><th>অর্ডার</th><th>সময়</th><th>ইভেন্ট ১</th><th>ইভেন্ট ২</th></tr>${rows}</table><p style="font-size:11px"><span class="red">লাল</span> = একাধিক ইভেন্টে থাকা কমন চেস্ট</p></div></div>`}
 function sched(){return`<div class="cd"><h2>মাস্টার শিডিউল (ট্র্যাক / ফিল্ড / কালচারাল)</h2>${oriBtns()}</div><div id="pv"></div>`}
 function resEntry(){const c=window.RC||'boys';let s=window.RS||'A';if(!secs(c).includes(s))s=secs(c)[0];const l=evs(c,s),sel=l.includes(window.RE)?window.RE:l[0];
-return`<div class="cd"><div class="top" style="margin-bottom:6px"><h2>ফলাফল এন্ট্রি</h2><div style="display:flex;gap:4px;flex-wrap:wrap"><button class="b s p" onclick="window.saOpenQrScan('event')">📷 ইভেন্ট QR স্ক্যান</button><button class="b s" onclick="window.saOpenQrScan('verify')">🔍 চেস্ট ভেরিফাই</button><button class="b s" onclick="window.saOpenPhotoFinish()">🎬 ফটো-ফিনিশ (স্লো-মো)</button></div></div>${window._saAdmEvConf?`<div style="background:#052e16;color:#bbf7d0;border:1.5px solid #22c55e;border-radius:8px;padding:6px 10px;margin-bottom:8px;font-weight:700;font-size:13px">✅ সক্রিয় ইভেন্ট: ${CN[c]||''} ${SN[s]||''} — ${esc(sel||'')}</div>`:`<div style="background:#451a03;color:#fde68a;border:1.5px solid #f59e0b;border-radius:8px;padding:6px 10px;margin-bottom:8px;font-weight:700;font-size:13px">⚠️ ইভেন্ট নিশ্চিত করা হয়নি — আগে ইভেন্ট শিটের QR স্ক্যান করুন (অথবা নিচে ইভেন্ট সিলেক্ট করুন)</div>`}<select onchange="window.RC=this.value;window.RE=null;window._saAdmEvConf=true;draw()">${Object.keys(CN).map(k=>`<option value="${k}"${k===c?' selected':''}>${CN[k]}</option>`).join('')}</select>${c==='teach'?'':`<select onchange="window.RS=this.value;window.RE=null;window._saAdmEvConf=true;draw()">${secs(c).map(k=>`<option value="${k}"${k===s?' selected':''}>${SN[k]} বিভাগ</option>`).join('')}</select>`}<select id="re" onchange="window.RE=this.value;window._saAdmEvConf=true;if(window.saSyncResLabels)window.saSyncResLabels();draw()">${l.map(e=>`<option${e===sel?' selected':''}>${e}</option>`).join('')}</select>${[1,2,3,4].map(p=>`<div style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:8px;margin-bottom:8px"><div style="display:flex;gap:6px;align-items:center"><input id="w${p}" type="text" placeholder="${p}ম স্থানের চেস্ট নম্বর" oninput="look(${p})" style="flex:1;min-width:0;margin:0;background:#e0f2fe;color:#0b1426;font-weight:700;border:2px solid #0284c7"><button type="button" class="b s" style="flex-shrink:0;margin:0;min-height:44px" onclick="window.saOpenQrScan('pos',${p})" title="QR স্ক্যান করুন">📷 স্ক্যান</button><button type="button" class="b s d" style="flex-shrink:0;margin:0;min-height:44px;padding:0 11px" onclick="var el=document.getElementById('w${p}');if(el){el.value='';look(${p});el.focus()}" title="মুছুন">✕</button></div><div class="mu" id="wn${p}" style="margin:4px 0"></div><input id="wt${p}" type="text" placeholder="${window.saValPh?window.saValPh(p,c,sel):p+'ম স্থানের সময় (ঐচ্ছিক)'}" style="margin:2px 0 0;background:#ffffff;color:#111111;border:1px solid #94a3b8"></div>`).join('')}<button class="b p" onclick="pubR()">Publish Result</button></div><div class="cd"><div class="top" style="margin-bottom:8px"><h2>প্রকাশিত</h2><div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">${window.saAnnPosSelHtml?window.saAnnPosSelHtml():''}<button type="button" class="b s p" style="background:#0369a1;color:#fff;border-color:#7dd3fc" onclick="window.saOpenQrScan('reannounce')">📷 ইভেন্ট QR ফলাফল ঘোষণা</button><select id="sa-rs-voice-144" class="sa-vprof-sel" style="width:auto;min-width:170px;min-height:34px;margin:0;padding:3px 8px;font-size:13px" onchange="window.saSeqSetVoice142(this.value,'sa-rs-vstatus-144')"><option value="male_bashkar">ভাস্কর (পুরুষ — অনলাইন)</option><option value="male_pradeep">প্রদীপ (গম্ভীর পুরুষ — অনলাইন)</option><option value="female_tanishaa">তনিষা (মহিলা — অনলাইন)</option><option value="female_classic">ক্লাসিক ইকো মহিলা (অফলাইন)</option><option value="male_native">ডিভাইস পুরুষ (অফলাইন)</option></select><button type="button" class="b s" onclick="window.saOpenVoiceCorrection()">🎛️ ভয়েস কারেকশন</button><span id="sa-rs-vstatus-144" class="mu" style="font-size:12px"></span><button type="button" class="b s d" onclick="if(typeof stopVoice==='function')stopVoice()">⏹ থামান</button></div></div>${DB.r.filter(x=>x.gp===ME.id).map(x=>`<div class="res"><b>${CN[x.cat]} ${SN[x.sec]} — ${esc(x.ev)}</b> <button class="b d s" onclick="conf('মুছবেন?',()=>{if(window.saSafeDelRes136){window.saSafeDelRes136('${x.id}')}else{DB.r=DB.r.filter(y=>y.id!=='${x.id}');sv();draw()}})">মুছুন</button>${x.win.map(w=>`<div>${w.pos}ম: ${esc(w.chest)} ${esc(w.name)}</div>`).join('')}</div>`).join('')}</div>`+resPrintCard()}
+return`<div class="cd"><div class="top" style="margin-bottom:6px"><h2>ফলাফল এন্ট্রি</h2><div style="display:flex;gap:4px;flex-wrap:wrap"><button class="b s p" onclick="window.saOpenQrScan('event')">📷 ইভেন্ট QR স্ক্যান</button><button class="b s" onclick="window.saOpenQrScan('verify')">🔍 চেস্ট ভেরিফাই</button><button class="b s" onclick="window.saOpenPhotoFinish()">🎬 ফটো-ফিনিশ (স্লো-মো)</button></div></div>${window._saAdmEvConf?`<div style="background:#052e16;color:#bbf7d0;border:1.5px solid #22c55e;border-radius:8px;padding:6px 10px;margin-bottom:8px;font-weight:700;font-size:13px">✅ সক্রিয় ইভেন্ট: ${CN[c]||''} ${SN[s]||''} — ${esc(sel||'')}</div>`:`<div style="background:#451a03;color:#fde68a;border:1.5px solid #f59e0b;border-radius:8px;padding:6px 10px;margin-bottom:8px;font-weight:700;font-size:13px">⚠️ ইভেন্ট নিশ্চিত করা হয়নি — আগে ইভেন্ট শিটের QR স্ক্যান করুন (অথবা নিচে ইভেন্ট সিলেক্ট করুন)</div>`}<select onchange="window.RC=this.value;window.RE=null;window._saAdmEvConf=true;draw()">${Object.keys(CN).map(k=>`<option value="${k}"${k===c?' selected':''}>${CN[k]}</option>`).join('')}</select>${c==='teach'?'':`<select onchange="window.RS=this.value;window.RE=null;window._saAdmEvConf=true;draw()">${secs(c).map(k=>`<option value="${k}"${k===s?' selected':''}>${SN[k]} বিভাগ</option>`).join('')}</select>`}<select id="re" onchange="window.RE=this.value;window._saAdmEvConf=true;if(window.saSyncResLabels)window.saSyncResLabels();draw()">${l.map(e=>`<option${e===sel?' selected':''}>${e}</option>`).join('')}</select>${[1,2,3,4].map(p=>`<div style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:8px;margin-bottom:8px"><div style="display:flex;gap:6px;align-items:center"><input id="w${p}" type="text" placeholder="${p}ম স্থানের চেস্ট নম্বর" oninput="look(${p})" style="flex:1;min-width:0;margin:0;background:#e0f2fe;color:#0b1426;font-weight:700;border:2px solid #0284c7"><button type="button" class="b s" style="flex-shrink:0;margin:0;min-height:44px" onclick="window.saOpenQrScan('pos',${p})" title="QR স্ক্যান করুন">📷 স্ক্যান</button><button type="button" class="b s d" style="flex-shrink:0;margin:0;min-height:44px;padding:0 11px" onclick="var el=document.getElementById('w${p}');if(el){el.value='';look(${p});el.focus()}" title="মুছুন">✕</button></div><div class="mu" id="wn${p}" style="margin:4px 0"></div><input id="wt${p}" type="text" placeholder="${window.saValPh?window.saValPh(p,c,sel):p+'ম স্থানের সময় (ঐচ্ছিক)'}" style="margin:2px 0 0;background:#ffffff;color:#111111;border:1px solid #94a3b8"></div>`).join('')}<button class="b p" onclick="pubR()">Publish Result</button></div><div class="cd"><div class="top" style="margin-bottom:8px"><h2>প্রকাশিত</h2><div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">${window.saAnnPosSelHtml?window.saAnnPosSelHtml():''}<button type="button" class="b s p" style="background:#0369a1;color:#fff;border-color:#7dd3fc" onclick="window.saOpenQrScan('reannounce')">📷 ইভেন্ট QR ফলাফল ঘোষণা</button><select id="sa-rs-voice-144" class="sa-vprof-sel" style="width:auto;min-width:170px;min-height:34px;margin:0;padding:3px 8px;font-size:13px" onchange="window.saSeqSetVoice142(this.value,'sa-rs-vstatus-144')"><option value="male_bashkar">ভাস্কর (পুরুষ — অনলাইন)</option><option value="male_pradeep">প্রদীপ (গম্ভীর পুরুষ — অনলাইন)</option><option value="female_tanishaa">তনিষা (মহিলা — অনলাইন)</option><option value="female_classic">ক্লাসিক ইকো মহিলা (অফলাইন)</option><option value="male_native">ডিভাইস পুরুষ (অফলাইন)</option></select><button type="button" class="b s" onclick="window.saOpenVoiceCorrection()">🎛️ ভয়েস কারেকশন</button><span id="sa-rs-vstatus-144" class="mu" style="font-size:12px"></span><button type="button" class="b s d" onclick="if(typeof stopVoice==='function')stopVoice()">⏹ থামান</button></div></div>${DB.r.filter(x=>x.gp===ME.id).map(x=>`<div class="res"><b>${CN[x.cat]} ${SN[x.sec]} — ${esc(x.ev)}</b> <button class="b d s" onclick="conf('মুছবেন?',()=>{const _id=${esc(JSON.stringify(x.id))};if(window.saSafeDelRes136){window.saSafeDelRes136(_id)}else{DB.r=DB.r.filter(y=>y.id!==_id);sv();draw()}})">মুছুন</button>${x.win.map(w=>`<div>${w.pos}ম: ${esc(w.chest)} ${esc(w.name)}</div>`).join('')}</div>`).join('')}</div>`+resPrintCard()}
 function find(ch){const ids=schools(ME.id).map(s=>s.id),c=window.RC||'boys',e=$('re').value;return DB.a.find(x=>ids.includes(x.school)&&x.chest.toUpperCase()===ch.trim().toUpperCase()&&x.cat===c&&x.ev.includes(e))}
 function look(p){const v=$('w'+p).value,x=v&&find(v);$('wn'+p).textContent=x?x.name+' — '+U(x.school).name:v?'এই ইভেন্টে পাওয়া যায়নি':''}
 function pubR(){const w=[];for(let p=1;p<=4;p++){const v=$('w'+p).value;if(v){const x=find(v);if(!x)return info(p+'ম স্থানের চেস্ট ভুল');w.push({pos:p,chest:x.chest,name:x.name,school:U(x.school).name,pid:x.id})}}
@@ -1173,8 +1173,16 @@ window.ubUp=function(el){const f=el.files&&el.files[0];if(!f)return;
    if(u.locked)return bad.push([row,u.name+' ফাইনাল সাবমিট করে লক আছে']);
    if(!n||!CN[c]||!e1)return bad.push([row,'নাম / Category / Event1 ঠিক নয়']);
    const sec=c==='teach'?'':(s||'A').toUpperCase(),L=evs(c,sec);
+   const clU=cl.toUpperCase();
    if(!L||!L.includes(e1))return bad.push([row,'Event1 এই Category/Group-এর নয়']);
-   if(c!=='teach'&&e2&&!L.includes(e2))return bad.push([row,'Event2 এই Category/Group-এর নয়']);
+   if(c==='cult'){
+    if(e2)return bad.push([row,'সাংস্কৃতিকে ২য় ইভেন্ট নেওয়া যাবে না']);
+    if(!clU||(sec==='A'&&!CULT_A_CLS.includes(clU))||(sec==='B'&&!CULT_B_CLS.includes(clU)))return bad.push([row,'সাংস্কৃতিক বিভাগের ক্লাস সীমা ভুল']);
+   } else if(c!=='teach'&&e2){
+    if(!L.includes(e2))return bad.push([row,'Event2 এই Category/Group-এর নয়']);
+    if(e1===e2)return bad.push([row,'দুটি ইভেন্ট একই হতে পারবে না']);
+    if(isExclEv(e1)||isExclEv(e2))return bad.push([row,'যোগাসন বা জিমন্যাস্টিক্সে ২য় ইভেন্ট নয়']);
+   }
    if(u.lvl&&!sch)return bad.push([row,'School কলাম আবশ্যক']);
    const D=window.normDob(d0);if(D.err)return bad.push([row,'জন্ম তারিখ: '+D.err]);
    const name=n.toUpperCase(),father=fa.toUpperCase(),dob=D.iso;
@@ -3105,8 +3113,16 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
         const [n,bn,fa,d,cl,pen,c,s,e1,e2,sch] = Array.from({length:11},(_,k)=>r[k]==null?'':window.EVN(String(r[k]).trim()));
         if(!n && !e1) return;
         if(!n || !CN[c] || !e1) return bad.push(i+2);
-        const sec = c==='teach' ? '' : (s||'A').toUpperCase(), L = evs(c,sec);
-        if(!L || !L.includes(e1) || (need && !sch)) return bad.push(i+2);
+        const sec = c==='teach' ? '' : (s||'A').toUpperCase(), L = evs(c,sec), clU = cl.toUpperCase();
+        if(!L || !L.includes(e1) || (need && !sch)) return bad.push((i+2)+' (Event1/School ভুল)');
+        if(c==='cult'){
+          if(e2) return bad.push((i+2)+' (সাংস্কৃতিকে ২য় ইভেন্ট নেওয়া যাবে না)');
+          if(!clU || (sec==='A'&&!CULT_A_CLS.includes(clU)) || (sec==='B'&&!CULT_B_CLS.includes(clU))) return bad.push((i+2)+' (সাংস্কৃতিক বিভাগের ক্লাস সীমা ভুল)');
+        } else if(c!=='teach' && e2){
+          if(!L.includes(e2)) return bad.push((i+2)+' (Event2 ভুল)');
+          if(e1===e2) return bad.push((i+2)+' (দুটি ইভেন্ট একই)');
+          if(isExclEv(e1) || isExclEv(e2)) return bad.push((i+2)+' (যোগাসন/জিমন্যাস্টিক্সে ২য় ইভেন্ট নয়)');
+        }
         const D = window.normDob(d);
         if(D.err) return bad.push((i+2)+' (জন্ম তারিখ: '+D.err+')');
         if(c!=='teach' && typeof rqBad==='function' && rqBad({father:fa,dob:D.iso,cls:cl,pen:pen})) return bad.push((i+2)+' (বাধ্যতামূলক ঘর ফাঁকা)');
@@ -4052,20 +4068,28 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
   }
 
   /* মাইকিং ও পুরস্কার বিতরণী শিটে অনলাইনে ক্লিকযোগ্য ও অটো-সেভড চেক-মার্ক (Tick Box) */
+  let _pzMigrated175 = false;
   function getPzMap(){
-    DB.pzd = DB.pzd || {};
-    try {
-      const ls = JSON.parse(localStorage.getItem('sa_pzd') || '{}');
-      Object.assign(DB.pzd, ls);
-    } catch(e){}
+    if(!DB.pzd || typeof DB.pzd !== 'object') DB.pzd = {};
+    if(!_pzMigrated175){
+      _pzMigrated175 = true;
+      if(!Object.keys(DB.pzd).length){
+        try {
+          const ls = JSON.parse(localStorage.getItem('sa_pzd') || '{}');
+          if(ls && typeof ls === 'object') Object.assign(DB.pzd, ls);
+        } catch(e){}
+      }
+    }
     return DB.pzd;
   }
 
   window.saGetPzMap = getPzMap;
   window.saSetPrizeGiven = function(key, given){
     const map = getPzMap();
-    if(given) map[key] = 1;
-    else delete map[key];
+    DB._pzdDel = (DB._pzdDel && typeof DB._pzdDel === 'object') ? DB._pzdDel : {};
+    const now = Date.now();
+    if(given){ map[key] = now; delete DB._pzdDel[key]; }
+    else { delete map[key]; DB._pzdDel[key] = now; }
     try { localStorage.setItem('sa_pzd', JSON.stringify(map)); } catch(e){}
     sv();
     if(typeof window.saProPreviewPrize === 'function' && document.getElementById('sa-pr-win-box')){
@@ -4077,8 +4101,10 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
   };
   window.togglePrizeTick = function(key, cbEl){
     const map = getPzMap();
-    if(cbEl.checked) map[key] = 1;
-    else delete map[key];
+    DB._pzdDel = (DB._pzdDel && typeof DB._pzdDel === 'object') ? DB._pzdDel : {};
+    const now = Date.now();
+    if(cbEl.checked){ map[key] = now; delete DB._pzdDel[key]; }
+    else { delete map[key]; DB._pzdDel[key] = now; }
     try { localStorage.setItem('sa_pzd', JSON.stringify(map)); } catch(e){}
     const tr = cbEl.closest('tr');
     if(tr) tr.style.background = cbEl.checked ? '#dcfce7' : '';
@@ -6065,8 +6091,9 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       return evClean ? `শিক্ষক-শিক্ষিকা বিভাগের ${evClean}` : 'শিক্ষক-শিক্ষিকা বিভাগ';
     }
     if(cat === 'cult'){
-      if(evClean && secBn) return `${evClean}, ${secBn}-বিভাগ`;
-      if(evClean) return evClean;
+      const cleanCultEv = evClean.replace(/\s*বিভাগের?\s*$/g, '').trim();
+      if(cleanCultEv && secBn) return `সাংস্কৃতিক বিভাগের ${cleanCultEv}, ${secBn}-বিভাগ`;
+      if(cleanCultEv) return `সাংস্কৃতিক বিভাগের ${cleanCultEv}`;
       return secBn ? `সাংস্কৃতিক, ${secBn}-বিভাগ` : 'সাংস্কৃতিক বিভাগ';
     }
     const grp = secBn ? `${catBn}, ${secBn}-বিভাগ` : `${catBn} বিভাগ`;
@@ -8965,7 +8992,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     resSel.innerHTML = filtered.length ? filtered.map((x, i) => {
       const cN = (typeof CN !== 'undefined' && CN[x.cat]) ? CN[x.cat] : x.cat;
       const sN = (typeof SN !== 'undefined' && x.sec && SN[x.sec]) ? ' ' + SN[x.sec] + ' বিভাগ' : '';
-      const lbl = x.cat === 'cult' ? `${esc(x.ev)}${sN}` : `${cN}${sN} — ${esc(x.ev)}`;
+      const lbl = x.cat === 'cult' ? `${cN} — ${esc(x.ev)}${sN}` : `${cN}${sN} — ${esc(x.ev)}`;
       return `<option value="${i}">${lbl}</option>`;
     }).join('') : '<option value="">কোনো প্রকাশিত ফলাফল নেই</option>';
     window.saProPreviewPrize();
@@ -8983,8 +9010,8 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       const pKey = `${item.id}_${w.pos}_${w.chest}`;
       const done = !!pMap[pKey];
       const badge = done
-        ? `<button type="button" class="b s" style="background:#16a34a;color:#fff;border-color:#86efac;min-height:28px;padding:2px 8px;font-size:12px" onclick="window.saSetPrizeGiven('${esc(pKey)}',false)">✅ দেওয়া হয়েছে</button>`
-        : `<button type="button" class="b s" style="background:#b45309;color:#fff;border-color:#fde68a;min-height:28px;padding:2px 8px;font-size:12px" onclick="window.saSetPrizeGiven('${esc(pKey)}',true)">🎁 পুরস্কার দিন</button>`;
+        ? `<button type="button" class="b s" style="background:#16a34a;color:#fff;border-color:#86efac;min-height:28px;padding:2px 8px;font-size:12px" onclick="window.saSetPrizeGiven(${esc(JSON.stringify(pKey))},false)">✅ দেওয়া হয়েছে</button>`
+        : `<button type="button" class="b s" style="background:#b45309;color:#fff;border-color:#fde68a;min-height:28px;padding:2px 8px;font-size:12px" onclick="window.saSetPrizeGiven(${esc(JSON.stringify(pKey))},true)">🎁 পুরস্কার দিন</button>`;
       return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;padding:4px 0;border-bottom:1px dashed rgba(148,163,184,.35)">
         <div><b>${posTxt[w.pos] || w.pos + 'ম'} [চেস্ট ${esc(w.chest)}]:</b> ${esc(w.name)} <span class="mu">(${esc(w.school || '')})</span></div>
         <div>${badge}</div>
@@ -12019,12 +12046,12 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     }
     if(!w.length) return info('কমপক্ষে একজন বিজয়ীর চেস্ট নম্বর দিন।');
     const firstAth = DB.a.find(a => a.id === w[0].pid);
-    const gpObj = firstAth ? up(U(firstAth.school), 'gp') : null;
+    const gpObj = window.saResolveUnit175 ? window.saResolveUnit175(firstAth && firstAth.school) : (firstAth ? up(U(firstAth.school), 'gp') : null);
     const gpId = gpObj ? gpObj.id : 'judge';
     const gpName = gpObj ? gpObj.name : 'Judge Entry';
     const id = gpId + _jCat + _jSec + _jEv;
-    DB.r = (DB.r || []).filter(x => x.id !== id);
-    DB.r.push({ id, gp: gpId, gpn: gpName, cat: _jCat, sec: _jSec, ev: _jEv, win: w });
+    DB.r = (DB.r || []).filter(x => x.id !== id && !(x.cat === _jCat && (x.sec||'') === (_jSec||'') && x.ev === _jEv && (x.gp === gpId || x.gp === 'judge')));
+    DB.r.push({ id, gp: gpId, gpn: gpName, cat: _jCat, sec: _jSec, ev: _jEv, win: w, by: 'judge', ts: Date.now() });
     sv();
     info('✅ ফলাফল সেভ ও প্রকাশিত হয়েছে!');
     renderJudgePanel();
@@ -12305,11 +12332,11 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     }
     if(!w.length) return info('কমপক্ষে একজন বিজয়ীর চেস্ট নম্বর দিন।');
     const firstAth = DB.a.find(a => a.id === w[0].pid);
-    const gpObj = firstAth ? up(U(firstAth.school), 'gp') : null;
+    const gpObj = window.saResolveUnit175 ? window.saResolveUnit175(firstAth && firstAth.school) : (firstAth ? up(U(firstAth.school), 'gp') : null);
     const gpId = gpObj ? gpObj.id : 'judge';
     const gpName = gpObj ? gpObj.name : 'Judge Entry';
     const id = gpId + _jCat26 + _jSec26 + _jEv26;
-    DB.r = (DB.r || []).filter(x => x.id !== id);
+    DB.r = (DB.r || []).filter(x => x.id !== id && !(x.cat === _jCat26 && (x.sec||'') === (_jSec26||'') && x.ev === _jEv26 && (x.gp === gpId || x.gp === 'judge')));
     DB.r.push({ id, gp: gpId, gpn: gpName, cat: _jCat26, sec: _jSec26, ev: _jEv26, win: w, by: 'judge', ts: Date.now() });
     sv();
     info('✅ ফলাফল সেভ ও প্রকাশিত হয়েছে!');
@@ -12887,11 +12914,11 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     }
     if(!w.length) return info('কমপক্ষে একজন বিজয়ীর চেস্ট নম্বর দিন।');
     const firstAth = DB.a.find(a => a.id === w[0].pid);
-    const gpObj = firstAth ? up(U(firstAth.school), 'gp') : null;
+    const gpObj = window.saResolveUnit175 ? window.saResolveUnit175(firstAth && firstAth.school) : (firstAth ? up(U(firstAth.school), 'gp') : null);
     const gpId = gpObj ? gpObj.id : 'judge';
     const gpName = gpObj ? gpObj.name : 'Judge Entry';
     const id = gpId + _jCat27 + _jSec27 + _jEv27;
-    DB.r = (DB.r || []).filter(x => x.id !== id);
+    DB.r = (DB.r || []).filter(x => x.id !== id && !(x.cat === _jCat27 && (x.sec||'') === (_jSec27||'') && x.ev === _jEv27 && (x.gp === gpId || x.gp === 'judge')));
     DB.r.push({ id, gp: gpId, gpn: gpName, cat: _jCat27, sec: _jSec27, ev: _jEv27, win: w, by: 'judge', ts: Date.now() });
     sv();
     info('✅ ফলাফল সেভ ও প্রকাশিত হয়েছে!');
@@ -13119,7 +13146,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
           <div><b>${evLbl}</b><br><span style="color:#fde68a;font-weight:700">${posTxt[m.w.pos] || m.w.pos + 'ম'}</span></div>
           <div>${done
             ? '<span style="background:#16a34a;color:#fff;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:700">✅ দেওয়া হয়েছে</span>'
-            : `<button class="b s" style="background:#16a34a;color:#fff;border-color:#86efac" onclick="window.saSetPrizeGiven('${esc(m.pKey)}',true);this.outerHTML='<span style=\'background:#16a34a;color:#fff;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:700\'>✅ দেওয়া হয়েছে</span>'">🎁 পুরস্কার দিন</button>`
+            : `<button class="b s" style="background:#16a34a;color:#fff;border-color:#86efac" onclick="window.saSetPrizeGiven(${esc(JSON.stringify(m.pKey))},true);this.outerHTML='<span style=\'background:#16a34a;color:#fff;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:700\'>✅ দেওয়া হয়েছে</span>'">🎁 পুরস্কার দিন</button>`
           }</div>
         </div>`;
       }).join('');
@@ -13506,7 +13533,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
 
     // Refresh Admin '📊 রিপোর্ট ও লাইভ' tab ONLY when attendance/results/athletes actually changed
     if(typeof ME !== 'undefined' && ME && typeof TAB !== 'undefined' && TAB === 'rl'){
-      const rlDataSig = Object.keys((DB && DB.att) || {}).length + '|' + ((DB && DB.r) || []).length + '|' + ((DB && DB.a) || []).length + '|' + JSON.stringify((DB && DB.att) || {});
+      const rlDataSig = Object.keys((DB && DB.att) || {}).length + '|' + ((DB && DB.r) || []).length + '|' + ((DB && DB.a) || []).length + '|' + JSON.stringify((DB && DB.att) || {}) + '|' + JSON.stringify(((DB && DB.r) || []).map(x=>[x.id,x.gp,x.ts||0,(x.win||[]).map(w=>w.pos+':'+w.chest+':'+(w.val||''))])) + '|' + JSON.stringify((DB && DB.pzd) || {}) + '|' + JSON.stringify((DB && DB.mic) || {});
       const activeTag = (document.activeElement || {}).tagName;
       if(window._saLastRlSig !== rlDataSig && !/^(INPUT|SELECT|TEXTAREA)$/.test(activeTag) && typeof draw === 'function'){
         window._saLastRlSig = rlDataSig;
@@ -14869,6 +14896,57 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
         out[k] = Object.assign({}, remoteDB[k] || {}, localDB[k] || {});
       }
     });
+    if(localDB.mic || remoteDB.mic || localDB._micDel || remoteDB._micDel){
+      const lm = localDB.mic || {}, rm = remoteDB.mic || {};
+      const lmd = localDB._micDel || {}, rmd = remoteDB._micDel || {};
+      const md = {}, mm = {};
+      const cutoff30 = Date.now() - 30 * 864e5;
+      new Set(Object.keys(rmd).concat(Object.keys(lmd))).forEach(k => {
+        const t = Math.max(Number(lmd[k]) || 0, Number(rmd[k]) || 0);
+        if(t > cutoff30) md[k] = t;
+      });
+      const allResetTs = Number(md['*all*']) || 0;
+      new Set(Object.keys(rm).concat(Object.keys(lm))).forEach(k => {
+        const lv = lm[k], rv = rm[k];
+        let best = null;
+        if(lv && rv){
+          const lt = Number(lv.ts || lv._ts) || 0, rt = Number(rv.ts || rv._ts) || 0;
+          best = rt > lt ? rv : lv;
+        } else {
+          best = lv || rv;
+        }
+        if(!best) return;
+        const bTs = Number(best.ts || best._ts) || 0;
+        const dTs = Math.max(Number(md[k]) || 0, allResetTs);
+        if(dTs > bTs){
+          return;
+        }
+        mm[k] = best;
+        if(k in md) delete md[k];
+      });
+      out.mic = mm;
+      if(Object.keys(md).length) out._micDel = md;
+      else delete out._micDel;
+    }
+    if(localDB.pzd || remoteDB.pzd || localDB._pzdDel || remoteDB._pzdDel){
+      const lp = localDB.pzd || {}, rp = remoteDB.pzd || {};
+      const lpd = localDB._pzdDel || {}, rpd = remoteDB._pzdDel || {};
+      const pd = {}, pm = {};
+      const cutoff30 = Date.now() - 30 * 864e5;
+      const allKeys = new Set(Object.keys(rp).concat(Object.keys(lp), Object.keys(rpd), Object.keys(lpd)));
+      allKeys.forEach(k => {
+        const pTs = Math.max(lp[k] ? (Number(lp[k]) || 1) : 0, rp[k] ? (Number(rp[k]) || 1) : 0);
+        const dTs = Math.max(Number(lpd[k]) || 0, Number(rpd[k]) || 0);
+        if(pTs > dTs){
+          pm[k] = pTs;
+        } else if(dTs > cutoff30){
+          pd[k] = dTs;
+        }
+      });
+      out.pzd = pm;
+      if(Object.keys(pd).length) out._pzdDel = pd;
+      else delete out._pzdDel;
+    }
     if(localDB.cfg || remoteDB.cfg){
       const lCfg = localDB.cfg || {}, rCfg = remoteDB.cfg || {};
       out.cfg = Object.assign({}, rCfg, lCfg);
@@ -15059,11 +15137,9 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       }
 
       // Step 1: Pull latest data from cloud FIRST (never overwrite cloud with stale local data!)
-      const pullFns = ['saPull', 'syncNow', 'saSync'];
-      for(const fn of pullFns){
-        if(typeof window[fn] === 'function'){
-          try { await Promise.resolve(window[fn]()); } catch(e){}
-        }
+      const pullFn = ['saPull', 'syncNow', 'saSync'].find(fn => typeof window[fn] === 'function');
+      if(pullFn){
+        try { await Promise.resolve(window[pullFn]()); } catch(e){}
       }
 
       // Step 2: Read latest localStorage + shadow and Smart Merge with localCopy
@@ -24709,9 +24785,13 @@ else if(tab === 'audio'){
     padding: 3px 8px !important; font-size: 12px !important; min-height: 30px !important;
   }
 </style>
-<script id="sa-v174-enhancements">
+<script id="sa-v178-enhancements">
 (function(){
   if(window.__saV160Loaded) return;
+  window.__saV178EnhLoaded = true;
+  window.__saV177EnhLoaded = true;
+  window.__saV176EnhLoaded = true;
+  window.__saV175EnhLoaded = true;
   window.__saV174Loaded = true;
   window.__saV173Loaded = true;
   window.__saV172Loaded = true;
@@ -28534,9 +28614,98 @@ else if(tab === 'audio'){
     if(savedMic && typeof savedMic === 'object') _micCalls171 = savedMic;
   } catch(e){}
 
-  function saveMicState171(){
-    try { localStorage.setItem(MIC_STATE_KEY, JSON.stringify(_micCalls171)); } catch(e){}
+  let _micInitMigrated177 = false;
+  function pullMicFromDb175(isLiveSync){
+    try {
+      if(typeof DB !== 'undefined' && DB && DB.mic && typeof DB.mic === 'object'){
+        const rKeys = Object.keys(DB.mic);
+        const wasReset = !!(DB._micDel && Number(DB._micDel['*all*']) > 0);
+        if(!_micInitMigrated177 && !isLiveSync && !rKeys.length && !wasReset && Object.keys(_micCalls171).length){
+          _micInitMigrated177 = true;
+          const now = Date.now();
+          const migrated = {};
+          Object.keys(_micCalls171).forEach(k => {
+            const v = _micCalls171[k];
+            if(v && typeof v === 'object'){
+              const copy = Object.assign({}, v);
+              if(!copy.ts) copy.ts = copy._ts || now;
+              delete copy._ts;
+              migrated[k] = copy;
+            }
+          });
+          DB.mic = migrated;
+          _micCalls171 = migrated;
+          try { localStorage.setItem(MIC_STATE_KEY, JSON.stringify(_micCalls171)); } catch(e){}
+          if(typeof sv === 'function') sv();
+          return;
+        }
+        _micInitMigrated177 = true;
+        const next = {};
+        rKeys.forEach(k => {
+          const rm = DB.mic[k];
+          if(!rm || typeof rm !== 'object') return;
+          next[k] = Object.assign({}, rm);
+        });
+        _micCalls171 = next;
+        try { localStorage.setItem(MIC_STATE_KEY, JSON.stringify(_micCalls171)); } catch(e){}
+      }
+    } catch(e){}
   }
+  pullMicFromDb175(false);
+
+  function saveMicState171(changedKey){
+    try {
+      const now = Date.now();
+      if(typeof DB !== 'undefined' && DB){
+        DB._micDel = (DB._micDel && typeof DB._micDel === 'object') ? DB._micDel : {};
+      }
+      if(changedKey === '*reset*'){
+        if(typeof DB !== 'undefined' && DB){
+          const prevKeys = new Set(Object.keys(_micCalls171 || {}).concat(Object.keys((DB.mic && typeof DB.mic === 'object') ? DB.mic : {})));
+          prevKeys.forEach(pk => { DB._micDel[pk] = now; });
+          DB._micDel['*all*'] = now;
+          DB.mic = {};
+        }
+        _micCalls171 = {};
+      } else if(changedKey && typeof changedKey === 'string'){
+        if(_micCalls171[changedKey] && typeof _micCalls171[changedKey] === 'object'){
+          _micCalls171[changedKey].ts = now;
+          delete _micCalls171[changedKey]._ts;
+          if(typeof DB !== 'undefined' && DB){
+            DB.mic = DB.mic || {};
+            DB.mic[changedKey] = Object.assign({}, _micCalls171[changedKey]);
+            delete DB._micDel[changedKey];
+          }
+        } else if(typeof DB !== 'undefined' && DB){
+          if(DB.mic) delete DB.mic[changedKey];
+          DB._micDel[changedKey] = now;
+        }
+      } else {
+        if(typeof DB !== 'undefined' && DB){
+          const oldMic = (DB.mic && typeof DB.mic === 'object') ? DB.mic : {};
+          const clean = {};
+          Object.keys(_micCalls171).forEach(k => {
+            const v = _micCalls171[k];
+            if(v && typeof v === 'object'){
+              if(!v.ts) v.ts = v._ts || now;
+              delete v._ts;
+              clean[k] = Object.assign({}, v);
+              delete DB._micDel[k];
+            }
+          });
+          Object.keys(oldMic).forEach(k => {
+            if(!(k in clean)) DB._micDel[k] = now;
+          });
+          DB.mic = clean;
+        }
+      }
+      localStorage.setItem(MIC_STATE_KEY, JSON.stringify(_micCalls171));
+      if(typeof DB !== 'undefined' && DB && typeof sv === 'function') sv();
+    } catch(e){}
+  }
+  window.addEventListener('storage', function(e){
+    if(e.key === window.SA_KEY) pullMicFromDb175(true);
+  });
 
   function micNowTimeBn172(){
     const d = new Date();
@@ -28621,6 +28790,7 @@ else if(tab === 'audio'){
   }
 
   function micRefresh171(){
+    pullMicFromDb175();
     const qIn = document.getElementById('sa-mic-quick-in-172');
     if(qIn) _micQuickDraft172 = qIn.value;
     const box = document.getElementById('sa-mic-center-171');
@@ -28697,7 +28867,7 @@ else if(tab === 'audio'){
     if(callNo === 1){
       st.c1 = true;
       st.c1At = tm;
-      saveMicState171();
+      saveMicState171(k);
       micPulseActive172('c1', 9000);
       micRefresh171();
       if(typeof window.saQuickCallout === 'function'){
@@ -28717,7 +28887,7 @@ else if(tab === 'audio'){
       st.c2 = true;
       st.c2Count = (Number(st.c2Count) || 0) + 1;
       st.c2At = tm;
-      saveMicState171();
+      saveMicState171(k);
       micPulseActive172('c2', 9000);
       micRefresh171();
       if(typeof window.saQuickCallout === 'function'){
@@ -28733,7 +28903,7 @@ else if(tab === 'audio'){
       const startTxt = `মনোযোগ দিন। এখন ${evLabel} প্রতিযোগিতা শুরু হতে চলেছে। সংশ্লিষ্ট সকল প্রতিযোগী, এসকর্ট শিক্ষক এবং বিচারকমণ্ডলীকে দ্রুত মাঠে প্রস্তুত হওয়ার জন্য সাদর অনুরোধ করা হচ্ছে।`;
       st.c3 = true;
       st.c3At = tm;
-      saveMicState171();
+      saveMicState171(k);
       micPulseActive172('c3', 8000);
       micRefresh171();
       speak159(startTxt);
@@ -28754,7 +28924,7 @@ else if(tab === 'audio'){
     if(!_micCalls171[k]) _micCalls171[k] = {};
     _micCalls171[k].absAllCount = (Number(_micCalls171[k].absAllCount) || 0) + 1;
     _micCalls171[k].absAllAt = micNowTimeBn172();
-    saveMicState171();
+    saveMicState171(k);
     micPulseActive172('absAll', 9000);
     micRefresh171();
     if(typeof window.saQuickCallout === 'function'){
@@ -28770,7 +28940,7 @@ else if(tab === 'audio'){
       if(!_micCalls171[k]) _micCalls171[k] = {};
       if(!_micCalls171[k].absOne || typeof _micCalls171[k].absOne !== 'object') _micCalls171[k].absOne = {};
       _micCalls171[k].absOne[aidStr] = (Number(_micCalls171[k].absOne[aidStr]) || 0) + 1;
-      saveMicState171();
+      saveMicState171(k);
       micPulseActive172('abs_' + aidStr, 6000);
       micRefresh171();
     }
@@ -28847,13 +29017,16 @@ else if(tab === 'audio'){
       ? window.saFormatEventLabel(c, s, ev, res.win)
       : `${(CN && CN[c]) || c}${(s && SN && SN[s]) ? ', ' + SN[s] + ' বিভাগ' : ''}, ${ev}`;
     const posMap = { 1: 'প্রথম', 2: 'দ্বিতীয়', 3: 'তৃতীয়', 4: 'চতুর্থ' };
-    const order = _micResOrder171 === '123' ? [1, 2, 3, 4] : [4, 3, 2, 1];
+    const maxPos = (typeof window.saGetAnnMaxPos === 'function') ? Number(window.saGetAnnMaxPos()) || 4 : 4;
+    const baseOrd = [1, 2, 3, 4].filter(p => p <= maxPos);
+    const order = _micResOrder171 === '123' ? baseOrd : baseOrd.slice().reverse();
     const wins = order.map(p => (res.win || []).find(w => Number(w.pos) === p)).filter(Boolean);
     const lines = wins.map(w => {
       const ch = w.chest ? `চেস্ট নম্বর ${bnNum(w.chest)}, ` : '';
       const athObj = (typeof DB !== 'undefined' && Array.isArray(DB.a)) ? DB.a.find(a => a.id === w.pid) : null;
       const nm = (athObj && athObj.bn && athObj.bn.trim()) ? athObj.bn.trim() : w.name;
-      const sch = w.school ? `, ${w.school}` : '';
+      const unitStr = (typeof window.saFormatWinnerUnit === 'function') ? window.saFormatWinnerUnit(res, w) : (w.school || '');
+      const sch = unitStr ? `, ${unitStr}` : '';
       return `${posMap[w.pos] || (bnNum(w.pos)+'ম')} স্থান অধিকার করেছে ${ch}${nm}${sch}`;
     }).join('। ');
     const txt = `মনোযোগ দিন। এখন ${evLabel} প্রতিযোগিতার ফলাফল ঘোষণা করা হচ্ছে। ${lines}। সকল বিজয়ীকে আন্তরিক অভিনন্দন জানাই।`;
@@ -28862,7 +29035,7 @@ else if(tab === 'audio'){
     if(!_micCalls171[k]) _micCalls171[k] = {};
     _micCalls171[k].resDone = true;
     _micCalls171[k].resAt = micNowTimeBn172();
-    saveMicState171();
+    saveMicState171(k);
     micPulseActive172('res', 11000);
     micRefresh171();
     speak159(txt);
@@ -28876,7 +29049,7 @@ else if(tab === 'audio'){
     const go = () => {
       delete _micCalls171[k];
       _micActiveBtn172 = '';
-      saveMicState171();
+      saveMicState171(k);
       micRefresh171();
     };
     if(typeof conf === 'function') conf('শুধু এই ইভেন্টের কলিং, অনুপস্থিত ও ফলাফল ঘোষণার টিক পরিষ্কার করবেন?', go);
@@ -28884,7 +29057,7 @@ else if(tab === 'audio'){
   };
 
   window.saMic171ResetTicks = function(){
-    const go = () => { _micCalls171 = {}; _micActiveBtn172 = ''; saveMicState171(); micRefresh171(); };
+    const go = () => { _micCalls171 = {}; _micActiveBtn172 = ''; saveMicState171('*reset*'); micRefresh171(); };
     if(typeof conf === 'function') conf('মাইকিং কেন্দ্রের সব ইভেন্টের কল ও ফলাফল ঘোষণার টিক রিসেট করবেন?', go);
     else if(confirm('সব টিক রিসেট করবেন?')) go();
   };
@@ -28897,7 +29070,7 @@ else if(tab === 'audio'){
     if(!_micCalls171[k]) _micCalls171[k] = {};
     _micCalls171[k].prizeSent = true;
     _micCalls171[k].prizeAt = micNowTimeBn172();
-    saveMicState171();
+    saveMicState171(k);
     micRefresh171();
 
     window.saProOpen('prize');
@@ -29451,4 +29624,154 @@ else if(tab === 'audio'){
   }, 800);
 })();
 </script>
+<script id="sa-v175-sync-fixes">
+(function(){
+  if(window.__saV175Loaded) return;
+  window.__saV175Loaded = true;
+
+  window.saResolveUnit175 = function(schoolId){
+    try {
+      const su = schoolId && typeof U === 'function' ? U(schoolId) : null;
+      if(su && typeof up === 'function'){
+        const found = up(su, 'gp') || up(su, 'circle') || up(su, 'sub');
+        if(found) return found;
+        if(su.parent){
+          const pu = U(su.parent);
+          if(pu) return pu;
+        }
+      }
+      if(typeof ME !== 'undefined' && ME && ME.id && ME.role !== 'school' && ME.role !== 'owner'){
+        return ME;
+      }
+      if(typeof DB !== 'undefined' && DB && Array.isArray(DB.u)){
+        const fallback = DB.u.find(u => u.role === 'gp') || DB.u.find(u => u.role === 'circle') || DB.u.find(u => u.role === 'sub');
+        if(fallback) return fallback;
+      }
+    } catch(e){}
+    return null;
+  };
+
+  window.saFixJudgeResults175 = function(shouldSave){
+    try {
+      if(typeof DB === 'undefined' || !DB || !Array.isArray(DB.r) || !DB.r.length) return false;
+      let changed = false;
+      const byEv = {};
+      const out = [];
+      DB.r.forEach(x => {
+        if(!x || typeof x !== 'object') return;
+        const badGp = !x.gp || x.gp === 'judge' || (typeof U === 'function' && !U(x.gp));
+        if(badGp){
+          let ath = null;
+          if(Array.isArray(x.win) && x.win.length && Array.isArray(DB.a)){
+            for(let i = 0; i < x.win.length; i++){
+              const w = x.win[i];
+              ath = DB.a.find(a => a.id === w.pid) || (w.chest ? DB.a.find(a => String(a.chest||'').toUpperCase() === String(w.chest).toUpperCase() && a.cat === x.cat) : null);
+              if(ath) break;
+            }
+          }
+          const uObj = window.saResolveUnit175(ath && ath.school);
+          if(uObj && uObj.id){
+            x.gp = uObj.id;
+            x.gpn = uObj.name || x.gpn || '';
+            x.id = uObj.id + (x.cat || '') + (x.sec || '') + (x.ev || '');
+            changed = true;
+          }
+        }
+        const key = (x.gp || '') + '|' + (x.cat || '') + '|' + (x.sec || '') + '|' + (x.ev || '');
+        if(key in byEv){
+          const prevIdx = byEv[key];
+          const prev = out[prevIdx];
+          const prevAdmin = prev && prev.by === 'admin';
+          const curAdmin = x.by === 'admin';
+          const pickCur = (curAdmin && !prevAdmin) || (curAdmin === prevAdmin && (Number(x.ts)||0) >= (Number(prev.ts)||0));
+          if(pickCur) out[prevIdx] = x;
+          changed = true;
+        } else {
+          byEv[key] = out.length;
+          out.push(x);
+        }
+      });
+      if(changed){
+        DB.r = out;
+        if(shouldSave && typeof sv === 'function') sv();
+      }
+      return changed;
+    } catch(e){ return false; }
+  };
+
+  if(typeof window.draw === 'function'){
+    const _origDraw175 = window.draw;
+    window.draw = function(){
+      window.saFixJudgeResults175(true);
+      return _origDraw175.apply(this, arguments);
+    };
+  }
+  window.addEventListener('storage', function(e){
+    if(e.key === window.SA_KEY){
+      setTimeout(function(){ window.saFixJudgeResults175(false); }, 50);
+    }
+  });
+  setTimeout(function(){ window.saFixJudgeResults175(true); }, 300);
+})();
+</script>
+<style id="sa-v176-mic-btn-css">
+  #sa-mic-center-171 .sa-btn {
+    min-height: 36px !important;
+    padding: 6px 12px !important;
+    border-radius: 9px !important;
+    border: 1.5px solid #cbd5e1 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font: 700 13px/1.2 "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif !important;
+    cursor: pointer !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .08) !important;
+    transition: transform .12s ease, background .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease !important;
+  }
+  #sa-mic-center-171 .sa-btn:hover {
+    background: #f1f5f9 !important;
+    transform: translateY(-1px) !important;
+  }
+  #sa-mic-center-171 .sa-btn:active {
+    transform: translateY(1px) !important;
+  }
+  #sa-mic-center-171 .c159-mini {
+    min-height: 30px !important;
+    padding: 3px 9px !important;
+    font-size: 12px !important;
+  }
+  #sa-mic-center-171 .sa-btn-pri {
+    background: #1d4ed8 !important;
+    border-color: #1e40af !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 8px rgba(29, 78, 216, .35) !important;
+  }
+  #sa-mic-center-171 .sa-btn-pri:hover {
+    background: #1e40af !important;
+  }
+  #sa-mic-center-171 .sa-btn-warn {
+    background: #b45309 !important;
+    border-color: #92400e !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 8px rgba(180, 83, 9, .35) !important;
+  }
+  #sa-mic-center-171 .sa-btn-warn:hover {
+    background: #92400e !important;
+  }
+  #sa-mic-center-171 .sa-btn-ok {
+    background: #15803d !important;
+    border-color: #166534 !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 8px rgba(21, 128, 61, .35) !important;
+  }
+  #sa-mic-center-171 .sa-btn-ok:hover {
+    background: #166534 !important;
+  }
+  #sa-mic-center-171 .sa-btn-danger,
+  #sa-mic-center-171 .sa-btn-err {
+    background: #b91c1c !important;
+    border-color: #991b1b !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 8px rgba(185, 28, 28, .35) !important;
+  }
+</style>
 </body></html>
