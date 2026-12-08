@@ -6092,9 +6092,9 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     }
     if(cat === 'cult'){
       const cleanCultEv = evClean.replace(/\s*বিভাগের?\s*$/g, '').trim();
-      if(cleanCultEv && secBn) return `সাংস্কৃতিক বিভাগের ${cleanCultEv}, ${secBn}-বিভাগ`;
-      if(cleanCultEv) return `সাংস্কৃতিক বিভাগের ${cleanCultEv}`;
-      return secBn ? `সাংস্কৃতিক, ${secBn}-বিভাগ` : 'সাংস্কৃতিক বিভাগ';
+      if(cleanCultEv && secBn) return `সাংস্কৃতিক ${secBn}-বিভাগ, ${cleanCultEv}`;
+      if(cleanCultEv) return `সাংস্কৃতিক বিভাগ, ${cleanCultEv}`;
+      return secBn ? `সাংস্কৃতিক ${secBn}-বিভাগ` : 'সাংস্কৃতিক বিভাগ';
     }
     const grp = secBn ? `${catBn}, ${secBn}-বিভাগ` : `${catBn} বিভাগ`;
     return evClean ? `${grp}-এর ${evClean}` : grp;
@@ -10452,7 +10452,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       ? rsScope()
       : ((DB && Array.isArray(DB.r)) ? DB.r : []);
     const champ = computeChampionship('ALL');
-    const slides = 5;
+    const slides = 6;
     tvIdx = ((tvIdx % slides) + slides) % slides;
     if(ind) ind.textContent = `স্লাইড ${toBnNum(tvIdx + 1)} / ${toBnNum(slides)}`;
 
@@ -10499,6 +10499,27 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       body.innerHTML = `<div class="tv-slide-hd">🏆 ব্যক্তিগত চ্যাম্পিয়ন (Individual Champion)</div><div class="tv-grid">${mkBox(champ.boys, '🏃 বালক বিভাগ (শীর্ষ ৪)')}${mkBox(champ.girls, '🏃‍♀️ বালিকা বিভাগ (শীর্ষ ৪)')}</div>`;
     }
     else if(tvIdx === 3) {
+      const cultRs = rs.filter(x => x.cat === 'cult');
+      const teachRs = rs.filter(x => x.cat === 'teach');
+      const mkCatResBox = (arr, title) => `
+        <div class="tv-card">
+          <h3>${title}</h3>
+          ${arr.length ? arr.map(x => `
+            <div style="margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.12)">
+              <div style="font-weight:700;font-size:15px;margin-bottom:4px;color:#facc15">${x.sec ? (SN[x.sec]||x.sec) + ' বিভাগ — ' : ''}${esc(x.ev)}</div>
+              ${(x.win||[]).slice().sort((a,b)=>a.pos-b.pos).slice(0, 3).map(w => {
+                const meta = resolveWinnerMeta(x, w);
+                const sub = [meta.line1, meta.line2].filter(Boolean).join(' • ');
+                return `<div class="tv-win-row" style="padding:3px 0">
+                  <div class="tv-med tv-m${Math.min(4, w.pos||4)}">${toBnNum(w.pos)}</div>
+                  <div><b>${esc(w.name)}</b> <span class="tv-win-chest">(${esc(w.chest)})</span>${sub ? `<br><span class="tv-win-sub">${esc(sub)}</span>` : ''}</div>
+                </div>`;
+              }).join('')}
+            </div>`).join('') : '<p class="tv-empty" style="font-size:16px">এখনও ফলাফল প্রকাশিত হয়নি</p>'}
+        </div>`;
+      body.innerHTML = `<div class="tv-slide-hd">🎨 সাংস্কৃতিক ও 👨‍🏫 শিক্ষক-শিক্ষিকা বিভাগ</div><div class="tv-grid">${mkCatResBox(cultRs, '🎨 সাংস্কৃতিক বিভাগ')}${mkCatResBox(teachRs, '👨‍🏫 শিক্ষক-শিক্ষিকা বিভাগ')}</div>`;
+    }
+    else if(tvIdx === 4) {
       let rows = [];
       try {
         const uid = (typeof ME !== 'undefined' && ME && ME.id) ? ME.id : 'default';
@@ -24785,9 +24806,10 @@ else if(tab === 'audio'){
     padding: 3px 8px !important; font-size: 12px !important; min-height: 30px !important;
   }
 </style>
-<script id="sa-v178-enhancements">
+<script id="sa-v179-enhancements">
 (function(){
   if(window.__saV160Loaded) return;
+  window.__saV179EnhLoaded = true;
   window.__saV178EnhLoaded = true;
   window.__saV177EnhLoaded = true;
   window.__saV176EnhLoaded = true;
