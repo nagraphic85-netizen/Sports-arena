@@ -5064,6 +5064,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
         (x.cat === c && (x.sec||'') === (s||'') && x.ev === e && x.by === 'judge')
       ));
       DB.r.push({id, gp:ME.id, gpn:ME.name, cat:c, sec:s, ev:e, win:w, by:'admin', ts:Date.now()});
+      if(typeof window.saSyncResultAttendance183==='function')window.saSyncResultAttendance183(c,s,e,w);
       sv();
       draw();
       info(`
@@ -9345,6 +9346,28 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     .tv-time{color:#fde047;font-weight:700;white-space:nowrap}
     .tv-empty{text-align:center;font-size:22px;color:#e2e8f0;font-weight:600}
     .tv-foot{padding:9px 22px;background:#0f172a;display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:600;color:#e2e8f0;border-top:2px solid #334155}
+    .tv-fbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;max-width:1340px;width:100%;margin:0 auto 14px;background:#0f172a;border:1.5px solid #334155;border-radius:12px;padding:8px 12px}
+    .tv-fbar select,.tv-fbar input{min-height:36px;margin:0;padding:5px 10px;font-size:14px;background:#1e293b;color:#ffffff;border:1.5px solid #38bdf8;border-radius:8px;width:auto}
+    .tv-fbar input{min-width:210px;flex:1;max-width:320px}
+    .tv-fbar label{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700;color:#e2e8f0;cursor:pointer}
+    .tv-chest-badge{display:inline-block;min-width:54px;text-align:center;padding:4px 9px;border-radius:8px;background:#0369a1;color:#ffffff;border:1.5px solid #7dd3fc;font-weight:800;font-size:15px;letter-spacing:.3px;flex-shrink:0}
+    .tv-chest-badge.none{background:#334155;color:#cbd5e1;border-color:#64748b;font-size:12.5px}
+    .tv-st-pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12.5px;font-weight:800;white-space:nowrap;flex-shrink:0}
+    .tv-st-win{background:#422006;color:#fde047;border:1.5px solid #facc15}
+    .tv-st-pres{background:#052e16;color:#86efac;border:1.5px solid #22c55e}
+    .tv-st-abs{background:#450a0a;color:#fca5a5;border:1.5px solid #ef4444}
+    .tv-st-wait{background:#1e293b;color:#93c5fd;border:1.5px solid #38bdf8}
+    .tv-ev-meta{display:flex;gap:8px;flex-wrap:wrap;font-size:12.5px;font-weight:700;margin-bottom:8px;color:#cbd5e1}
+    #sa-live-tv.tv-light .tv-fbar{background:#f1f5f9;border-color:#94a3b8}
+    #sa-live-tv.tv-light .tv-fbar select,#sa-live-tv.tv-light .tv-fbar input{background:#ffffff;color:#0f172a;border-color:#0284c7}
+    #sa-live-tv.tv-light .tv-fbar label{color:#0f172a}
+    #sa-live-tv.tv-light .tv-chest-badge{background:#0369a1;color:#ffffff;border-color:#075985}
+    #sa-live-tv.tv-light .tv-chest-badge.none{background:#e2e8f0;color:#334155;border-color:#94a3b8}
+    #sa-live-tv.tv-light .tv-st-win{background:#fef9c3;color:#854d0e;border-color:#ca8a04}
+    #sa-live-tv.tv-light .tv-st-pres{background:#dcfce7;color:#166534;border-color:#16a34a}
+    #sa-live-tv.tv-light .tv-st-abs{background:#fee2e2;color:#991b1b;border-color:#dc2626}
+    #sa-live-tv.tv-light .tv-st-wait{background:#e0f2fe;color:#075985;border-color:#0284c7}
+    #sa-live-tv.tv-light .tv-ev-meta{color:#334155}
 
     /* High-Contrast LIGHT MODE for Outdoor Sunlight */
     #sa-live-tv.tv-light{background:#ffffff;color:#000000}
@@ -10423,6 +10446,8 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
         </div>
         <div class="tv-ctrl">
           <span id="tv-clock" style="font-weight:700;color:#fde047;margin-right:8px;font-size:15px"></span>
+          <button id="tv-jump-roster" onclick="window.saTvJumpSlide('roster')">📋 চেস্ট ও তালিকা</button>
+          <button id="tv-jump-absent" onclick="window.saTvJumpSlide('absent')">❌ অনুপস্থিত (Absent)</button>
           <button id="tv-theme-btn" onclick="window.saTvToggleTheme()">${el.classList.contains('tv-light') ? '🌙 ডার্ক মোড' : '☀️ লাইট মোড'}</button>
           <button onclick="window.saTvStep(-1)">◀ আগে</button>
           <button id="tv-pause-btn" onclick="window.saTvTogglePause()">⏸ থামান</button>
@@ -10448,6 +10473,203 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     if(btn) btn.textContent = isLight ? '🌙 ডার্ক মোড' : '☀️ লাইট মোড';
   };
 
+  let _tvCatF183 = 'ALL', _tvEvF183 = 'ALL', _tvQ183 = '', _tvAbsAllEv183 = false;
+
+  function tvPauseAuto183(){
+    if(!tvPaused){
+      tvPaused = true;
+      const pb = document.getElementById('tv-pause-btn');
+      if(pb) pb.textContent = '▶ চালু করুন';
+    }
+  }
+
+  function tvAthLoc183(ath){
+    if(!ath) return '';
+    const schU = (typeof U === 'function') ? U(ath.school) : null;
+    const actualSch = (ath.sch && String(ath.sch).trim()) ? String(ath.sch).trim() : (schU && !schU.lvl ? (schU.name || '') : '');
+    const gpU = schU ? findAncByRole(schU, 'gp') : null;
+    const cirU = schU ? findAncByRole(schU, 'circle') : null;
+    const parts = [];
+    if(actualSch) parts.push(actualSch);
+    if(gpU && gpU.name && gpU.name !== actualSch) parts.push('জিপি: ' + gpU.name);
+    else if(cirU && cirU.name && cirU.name !== actualSch) parts.push('সার্কেল: ' + cirU.name);
+    return parts.join(' • ');
+  }
+
+  function tvBuildEventData183(rs){
+    const allA = (DB && Array.isArray(DB.a)) ? DB.a : [];
+    const scIds = (typeof ME !== 'undefined' && ME && ME.role !== 'owner' && typeof schools === 'function')
+      ? new Set(schools(ME.id).map(s => String(s.id)))
+      : null;
+    const scopedA = scIds ? allA.filter(x => scIds.has(String(x.school))) : allA;
+    const attMap = (DB && DB.att && typeof DB.att === 'object') ? DB.att : {};
+    const micMap = (DB && DB.mic && typeof DB.mic === 'object') ? DB.mic : {};
+    const qLow = String(_tvQ183 || '').trim().toLowerCase();
+
+    const evList = (typeof ALLEV !== 'undefined' && ALLEV.length) ? ALLEV : [];
+    const rosterBlocks = [];
+    const absentBlocks = [];
+
+    evList.forEach(([cat, sec, ev]) => {
+      const sNorm = sec || '';
+      const regAll = scopedA.filter(x => x.cat === cat && (x.sec || '') === sNorm && Array.isArray(x.ev) && x.ev.includes(ev))
+        .sort((a, b) => {
+          const na = parseInt(String(a.chest || '').replace(/\D/g, ''), 10);
+          const nb = parseInt(String(b.chest || '').replace(/\D/g, ''), 10);
+          if(!isNaN(na) && !isNaN(nb) && na !== nb) return na - nb;
+          if(!isNaN(na) && isNaN(nb)) return -1;
+          if(isNaN(na) && !isNaN(nb)) return 1;
+          return String(a.name || '').localeCompare(String(b.name || ''));
+        });
+      if(!regAll.length) return;
+
+      const evResObj = (rs || []).find(r => r && r.cat === cat && (r.sec || '') === sNorm && r.ev === ev);
+      const micSt = micMap[cat + '|' + sNorm + '|' + ev];
+      const micCalled = !!(micSt && (micSt.c1 || micSt.c2 || micSt.c3 || micSt.resDone));
+
+      let presCount = 0;
+      const enriched = regAll.map(ath => {
+        const hasRes = !!(typeof window.saHasResultForAth183 === 'function' && window.saHasResultForAth183(ath, cat, sNorm, ev));
+        const attRec = attMap[ath.id + '|' + ev];
+        const attPres = attRec === 1 || !!(attRec && attRec.st === 1);
+        const isPres = hasRes || attPres;
+        if(isPres) presCount++;
+        const loc = tvAthLoc183(ath);
+        let posNum = 0;
+        if(hasRes && evResObj && Array.isArray(evResObj.win)){
+          const mw = evResObj.win.find(w => (w.pid != null && String(w.pid) === String(ath.id)) || (ath.chest && w.chest && String(w.chest).trim().toUpperCase() === String(ath.chest).trim().toUpperCase()));
+          if(mw) posNum = Number(mw.pos) || 0;
+        }
+        return { ath, hasRes, isPres, loc, posNum };
+      });
+
+      const evStarted = !!evResObj || presCount > 0 || micCalled;
+      const absAll = enriched.filter(item => !item.isPres);
+
+      if(_tvCatF183 !== 'ALL' && cat !== _tvCatF183) return;
+      const evKey = cat + '|' + sNorm + '|' + ev;
+      if(_tvEvF183 !== 'ALL' && evKey !== _tvEvF183) return;
+
+      const matchItem = it => {
+        if(!qLow) return true;
+        const hay = [it.ath.chest, it.ath.name, it.ath.bn, it.loc, ev, CN[cat] || cat, SN[sNorm] || sNorm].join(' ').toLowerCase();
+        return hay.includes(qLow);
+      };
+
+      const filteredRoster = enriched.filter(matchItem);
+      if(filteredRoster.length){
+        const PG = 10;
+        const totPg = Math.max(1, Math.ceil(filteredRoster.length / PG));
+        for(let p = 0; p < totPg; p++){
+          rosterBlocks.push({
+            cat, sec: sNorm, ev, evKey,
+            totalReg: regAll.length,
+            presCount,
+            absCount: absAll.length,
+            evStarted,
+            page: p + 1,
+            totPages: totPg,
+            items: filteredRoster.slice(p * PG, (p + 1) * PG)
+          });
+        }
+      }
+
+      if(_tvAbsAllEv183 || evStarted || qLow){
+        const filteredAbs = absAll.filter(matchItem);
+        if(filteredAbs.length){
+          const PG_A = 10;
+          const totPgA = Math.max(1, Math.ceil(filteredAbs.length / PG_A));
+          for(let p = 0; p < totPgA; p++){
+            absentBlocks.push({
+              cat, sec: sNorm, ev, evKey,
+              totalReg: regAll.length,
+              presCount,
+              absCount: absAll.length,
+              evStarted,
+              page: p + 1,
+              totPages: totPgA,
+              items: filteredAbs.slice(p * PG_A, (p + 1) * PG_A)
+            });
+          }
+        }
+      }
+    });
+
+    const chunk2 = arr => {
+      if(!arr.length) return [[]];
+      const out = [];
+      for(let i = 0; i < arr.length; i += 2) out.push(arr.slice(i, i + 2));
+      return out;
+    };
+
+    return {
+      scopedA,
+      rosterPages: chunk2(rosterBlocks),
+      absentPages: chunk2(absentBlocks)
+    };
+  }
+
+  function tvRenderFilterBarHtml183(mode){
+    const evList = (typeof ALLEV !== 'undefined' && ALLEV.length) ? ALLEV : [];
+    const evOpts = evList.filter(([c]) => _tvCatF183 === 'ALL' || c === _tvCatF183);
+    return `<div class="tv-fbar">
+      <select aria-label="বিভাগ ফিল্টার" onchange="window.saTvSetFilter('cat',this.value)">
+        <option value="ALL"${_tvCatF183==='ALL'?' selected':''}>সব বিভাগ</option>
+        ${Object.keys(CN).map(k => `<option value="${k}"${_tvCatF183===k?' selected':''}>${CN[k]} বিভাগ</option>`).join('')}
+      </select>
+      <select aria-label="ইভেন্ট ফিল্টার" onchange="window.saTvSetFilter('ev',this.value)">
+        <option value="ALL"${_tvEvF183==='ALL'?' selected':''}>সব ইভেন্ট</option>
+        ${evOpts.map(([c, s, e]) => {
+          const k = c + '|' + (s || '') + '|' + e;
+          return `<option value="${esc(k)}"${_tvEvF183===k?' selected':''}>${CN[c]||c}${s?' ('+SN[s]+')':''} — ${esc(e)}</option>`;
+        }).join('')}
+      </select>
+      <input id="tv-q-inp-183" type="search" value="${esc(_tvQ183)}" placeholder="🔍 নাম / চেস্ট নম্বর / স্কুল খুঁজুন..." oninput="window.saTvSetFilter('q',this.value,this)">
+      ${mode === 'absent' ? `<label><input type="checkbox" style="width:auto;min-height:auto;margin:0" ${_tvAbsAllEv183?'checked':''} onchange="window.saTvSetFilter('absAll',this.checked)"> কল না হওয়া ইভেন্টসহ দেখান</label>` : ''}
+      ${(_tvCatF183!=='ALL'||_tvEvF183!=='ALL'||_tvQ183) ? `<button type="button" style="background:#be123c;color:#fff;border:1.5px solid #fda4af;border-radius:8px;padding:5px 10px;font:700 13px inherit;cursor:pointer" onclick="window.saTvSetFilter('reset')">✕ রিসেট</button>` : ''}
+    </div>`;
+  }
+
+  window.saTvJumpSlide = function(target){
+    const el = ensureTvDom();
+    if(!el.classList.contains('open')) window.saOpenLiveBoard();
+    const rs = (typeof ME !== 'undefined' && ME && typeof rsScope === 'function')
+      ? rsScope()
+      : ((DB && Array.isArray(DB.r)) ? DB.r : []);
+    const evData = tvBuildEventData183(rs);
+    if(target === 'roster') tvIdx = 6;
+    else if(target === 'absent') tvIdx = 6 + evData.rosterPages.length;
+    tvPauseAuto183();
+    renderTvSlide();
+  };
+
+  window.saTvSetFilter = function(kind, val, inpEl){
+    tvPauseAuto183();
+    const curPos = inpEl && typeof inpEl.selectionStart === 'number' ? inpEl.selectionStart : null;
+    if(kind === 'cat'){ _tvCatF183 = val; _tvEvF183 = 'ALL'; }
+    else if(kind === 'ev'){ _tvEvF183 = val; }
+    else if(kind === 'q'){ _tvQ183 = val; }
+    else if(kind === 'absAll'){ _tvAbsAllEv183 = !!val; }
+    else if(kind === 'reset'){ _tvCatF183 = 'ALL'; _tvEvF183 = 'ALL'; _tvQ183 = ''; }
+
+    const rs = (typeof ME !== 'undefined' && ME && typeof rsScope === 'function')
+      ? rsScope()
+      : ((DB && Array.isArray(DB.r)) ? DB.r : []);
+    const evData = tvBuildEventData183(rs);
+    const rStart = 6;
+    const aStart = 6 + evData.rosterPages.length;
+    if(tvIdx >= aStart) tvIdx = aStart;
+    else if(tvIdx >= rStart) tvIdx = rStart;
+    renderTvSlide();
+    if(kind === 'q'){
+      const ni = document.getElementById('tv-q-inp-183');
+      if(ni){
+        ni.focus();
+        if(curPos !== null){ try{ ni.setSelectionRange(curPos, curPos); }catch(e){} }
+      }
+    }
+  };
+
   function renderTvSlide(){
     const body = document.getElementById('tv-body');
     const ind = document.getElementById('tv-slide-ind');
@@ -10461,9 +10683,17 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       ? rsScope()
       : ((DB && Array.isArray(DB.r)) ? DB.r : []);
     const champ = computeChampionship('ALL');
-    const slides = 6;
+    const evData = tvBuildEventData183(rs);
+    const rStart = 6;
+    const aStart = 6 + evData.rosterPages.length;
+    const slides = aStart + evData.absentPages.length;
     tvIdx = ((tvIdx % slides) + slides) % slides;
     if(ind) ind.textContent = `স্লাইড ${toBnNum(tvIdx + 1)} / ${toBnNum(slides)}`;
+
+    const jrBtn = document.getElementById('tv-jump-roster');
+    const jaBtn = document.getElementById('tv-jump-absent');
+    if(jrBtn) jrBtn.style.background = (tvIdx >= rStart && tvIdx < aStart) ? '#0284c7' : '';
+    if(jaBtn) jaBtn.style.background = (tvIdx >= aStart) ? '#be123c' : '';
 
     if(tvIdx === 0){
       const latest = rs.slice(-2).reverse();
@@ -10516,7 +10746,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
           ${arr.length ? arr.map(x => `
             <div style="margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.12)">
               <div style="font-weight:700;font-size:15px;margin-bottom:4px;color:#facc15">${x.sec ? (SN[x.sec]||x.sec) + ' বিভাগ — ' : ''}${esc(x.ev)}</div>
-              ${(x.win||[]).slice().sort((a,b)=>a.pos-b.pos).slice(0, 3).map(w => {
+              ${(x.win||[]).slice().sort((a,b)=>a.pos-b.pos).slice(0, 4).map(w => {
                 const meta = resolveWinnerMeta(x, w);
                 const sub = [meta.line1, meta.line2].filter(Boolean).join(' • ');
                 return `<div class="tv-win-row" style="padding:3px 0">
@@ -10551,7 +10781,8 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
             ${rows.slice(0, 7).map(r => `<tr><td class="tv-time">${esc(r.time)}</td><td>${esc(r.track||'-')}</td><td>${esc(r.field||'-')}</td><td>${esc(r.cult||'-')}</td></tr>`).join('')}
           </table>
         </div>`;
-    } else {
+    }
+    else if(tvIdx === 5) {
       const seqList = (typeof window.saGetActiveCerSeq157 === 'function')
         ? window.saGetActiveCerSeq157().filter(it => !it.hidden)
         : [];
@@ -10565,6 +10796,65 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
           </div>` : `<div class="tv-empty">এখনও কোনো মঞ্চ অনুষ্ঠান সূচি সেট করা হয়নি।</div>`}
         </div>`;
     }
+    else if(tvIdx >= rStart && tvIdx < aStart) {
+      const pageBlocks = evData.rosterPages[tvIdx - rStart] || [];
+      const pageNum = tvIdx - rStart + 1;
+      const totRosterPg = evData.rosterPages.length;
+      body.style.justifyContent = 'flex-start';
+      body.innerHTML = `<div class="tv-slide-hd">📋 ইভেন্ট অনুযায়ী প্রতিযোগী ও চেস্ট নম্বর (${toBnNum(pageNum)}/${toBnNum(totRosterPg)})</div>
+        ${tvRenderFilterBarHtml183('roster')}
+        ${pageBlocks.length ? `<div class="tv-grid">${pageBlocks.map(blk => `
+          <div class="tv-card">
+            <h3>${(CN[blk.cat]||blk.cat)} বিভাগ${blk.sec ? ' (' + (SN[blk.sec]||blk.sec) + ')' : ''} — ${esc(blk.ev)}${blk.totPages > 1 ? ` <span style="font-size:14px;opacity:.85">[পৃষ্ঠা ${toBnNum(blk.page)}/${toBnNum(blk.totPages)}]</span>` : ''}</h3>
+            <div class="tv-ev-meta">
+              <span>👥 মোট: ${toBnNum(blk.totalReg)}</span>
+              <span>• ✅ উপস্থিত: ${toBnNum(blk.presCount)}</span>
+              <span>• ${blk.evStarted ? '❌ অনুপস্থিত' : '⏳ বাকি'}: ${toBnNum(blk.absCount)}</span>
+            </div>
+            ${blk.items.map(({ ath, hasRes, isPres, loc, posNum }) => {
+              const chTxt = ath.chest ? ('চেস্ট: ' + ath.chest) : 'অপেক্ষমাণ';
+              const stCls = hasRes ? 'tv-st-win' : (isPres ? 'tv-st-pres' : (blk.evStarted ? 'tv-st-abs' : 'tv-st-wait'));
+              const stTxt = hasRes ? (`🏆 ${posNum ? toBnNum(posNum)+'ম • ' : ''}উপস্থিত`) : (isPres ? '✅ উপস্থিত' : (blk.evStarted ? '❌ অনুপস্থিত' : '⏳ অপেক্ষমাণ'));
+              return `<div class="tv-win-row" style="justify-content:space-between;padding:8px 10px;margin:6px 0;font-size:16px">
+                <div style="display:flex;align-items:center;gap:10px;min-width:0">
+                  <span class="tv-chest-badge${ath.chest?'':' none'}">${esc(chTxt)}</span>
+                  <div style="min-width:0"><b>${esc(ath.name)}</b>${ath.bn ? ` <span style="opacity:.9">(${esc(ath.bn)})</span>` : ''}${loc ? `<br><span class="tv-win-sub">${esc(loc)}</span>` : ''}</div>
+                </div>
+                <span class="tv-st-pill ${stCls}">${stTxt}</span>
+              </div>`;
+            }).join('')}
+          </div>`).join('')}</div>` : `<div class="tv-empty" style="margin-top:24px">কোনো প্রতিযোগীর তথ্য পাওয়া যায়নি।</div>`}`;
+      return;
+    }
+    else {
+      const pageBlocks = evData.absentPages[tvIdx - aStart] || [];
+      const pageNum = tvIdx - aStart + 1;
+      const totAbsPg = evData.absentPages.length;
+      body.style.justifyContent = 'flex-start';
+      body.innerHTML = `<div class="tv-slide-hd">❌ ইভেন্ট অনুযায়ী অনুপস্থিত (Absent) তালিকা (${toBnNum(pageNum)}/${toBnNum(totAbsPg)})</div>
+        ${tvRenderFilterBarHtml183('absent')}
+        ${pageBlocks.length ? `<div class="tv-grid">${pageBlocks.map(blk => `
+          <div class="tv-card">
+            <h3>${(CN[blk.cat]||blk.cat)} বিভাগ${blk.sec ? ' (' + (SN[blk.sec]||blk.sec) + ')' : ''} — ${esc(blk.ev)}${blk.totPages > 1 ? ` <span style="font-size:14px;opacity:.85">[পৃষ্ঠা ${toBnNum(blk.page)}/${toBnNum(blk.totPages)}]</span>` : ''}</h3>
+            <div class="tv-ev-meta">
+              <span>👥 মোট: ${toBnNum(blk.totalReg)}</span>
+              <span>• ✅ উপস্থিত: ${toBnNum(blk.presCount)}</span>
+              <span style="color:#f87171">• ❌ অনুপস্থিত: ${toBnNum(blk.absCount)}</span>
+            </div>
+            ${blk.items.map(({ ath, loc }) => {
+              const chTxt = ath.chest ? ('চেস্ট: ' + ath.chest) : 'চেস্ট নেই';
+              return `<div class="tv-win-row" style="justify-content:space-between;padding:8px 10px;margin:6px 0;font-size:16px">
+                <div style="display:flex;align-items:center;gap:10px;min-width:0">
+                  <span class="tv-chest-badge${ath.chest?'':' none'}">${esc(chTxt)}</span>
+                  <div style="min-width:0"><b>${esc(ath.name)}</b>${ath.bn ? ` <span style="opacity:.9">(${esc(ath.bn)})</span>` : ''}${loc ? `<br><span class="tv-win-sub">${esc(loc)}</span>` : ''}</div>
+                </div>
+                <span class="tv-st-pill tv-st-abs">❌ অনুপস্থিত</span>
+              </div>`;
+            }).join('')}
+          </div>`).join('')}</div>` : `<div class="tv-empty" style="margin-top:24px">✅ সক্রিয় ইভেন্টগুলোতে কোনো প্রতিযোগী অনুপস্থিত (Absent) নেই!</div>`}`;
+      return;
+    }
+    body.style.justifyContent = 'center';
   }
 
   window.saRefreshTvSlide = function(){ const el = document.getElementById('sa-live-tv'); if(el && el.classList.contains('open')){ try{ renderTvSlide(); }catch(e){} } };
@@ -12083,6 +12373,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     const id = gpId + _jCat + _jSec + _jEv;
     DB.r = (DB.r || []).filter(x => x.id !== id && !(x.cat === _jCat && (x.sec||'') === (_jSec||'') && x.ev === _jEv && (x.gp === gpId || x.gp === 'judge')));
     DB.r.push({ id, gp: gpId, gpn: gpName, cat: _jCat, sec: _jSec, ev: _jEv, win: w, by: 'judge', ts: Date.now() });
+    if(typeof window.saSyncResultAttendance183==='function')window.saSyncResultAttendance183(_jCat,_jSec,_jEv,w);
     sv();
     info('✅ ফলাফল সেভ ও প্রকাশিত হয়েছে!');
     renderJudgePanel();
@@ -12205,8 +12496,9 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       .sort((a,b) => String(a.chest).replace(/\D/g,'') - String(b.chest).replace(/\D/g,''));
 
     const attMap = DB.att || {};
-    const presentList = participants.filter(x => !!attMap[x.id + '|' + _jEv26]);
-    const absentList  = participants.filter(x => !attMap[x.id + '|' + _jEv26]);
+    const isPres26 = x => { const r = attMap[x.id + '|' + _jEv26]; return (r === 1 || !!(r && r.st === 1)) || !!(typeof window.saHasResultForAth183 === 'function' && window.saHasResultForAth183(x, _jCat26, _jSec26, _jEv26)); };
+    const presentList = participants.filter(isPres26);
+    const absentList  = participants.filter(x => !isPres26(x));
     const shownList   = _jFilter26 === 'present' ? presentList : (_jFilter26 === 'absent' ? absentList : participants);
 
     // Check if Admin already finalized this event
@@ -12369,6 +12661,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     const id = gpId + _jCat26 + _jSec26 + _jEv26;
     DB.r = (DB.r || []).filter(x => x.id !== id && !(x.cat === _jCat26 && (x.sec||'') === (_jSec26||'') && x.ev === _jEv26 && (x.gp === gpId || x.gp === 'judge')));
     DB.r.push({ id, gp: gpId, gpn: gpName, cat: _jCat26, sec: _jSec26, ev: _jEv26, win: w, by: 'judge', ts: Date.now() });
+    if(typeof window.saSyncResultAttendance183==='function')window.saSyncResultAttendance183(_jCat26,_jSec26,_jEv26,w);
     sv();
     info('✅ ফলাফল সেভ ও প্রকাশিত হয়েছে!');
     renderJudgePanel26();
@@ -12500,7 +12793,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
   }
   function isPresent(aid, ev){
     const r = getAttRec(aid, ev);
-    return !!(r && r.st === 1);
+    return !!(r && r.st === 1) || !!(typeof window.saHasResultForAth183 === 'function' && window.saHasResultForAth183(aid, null, null, ev));
   }
   function setAttRec(aid, ev, st, by){
     DB.att = DB.att || {};
@@ -12951,6 +13244,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     const id = gpId + _jCat27 + _jSec27 + _jEv27;
     DB.r = (DB.r || []).filter(x => x.id !== id && !(x.cat === _jCat27 && (x.sec||'') === (_jSec27||'') && x.ev === _jEv27 && (x.gp === gpId || x.gp === 'judge')));
     DB.r.push({ id, gp: gpId, gpn: gpName, cat: _jCat27, sec: _jSec27, ev: _jEv27, win: w, by: 'judge', ts: Date.now() });
+    if(typeof window.saSyncResultAttendance183==='function')window.saSyncResultAttendance183(_jCat27,_jSec27,_jEv27,w);
     sv();
     info('✅ ফলাফল সেভ ও প্রকাশিত হয়েছে!');
     renderJudgePanel27(true);
@@ -28773,7 +29067,7 @@ else if(tab === 'audio'){
 
   function micIsPresent172(att, aid, ev){
     const rec = att && att[aid + '|' + ev];
-    return rec === 1 || (!!rec && rec.st === 1);
+    return (rec === 1 || (!!rec && rec.st === 1)) || !!(typeof window.saHasResultForAth183 === 'function' && window.saHasResultForAth183(aid, null, null, ev));
   }
 
   function micEvKey171(item){
@@ -29846,4 +30140,114 @@ else if(tab === 'audio'){
     box-shadow: 0 2px 8px rgba(185, 28, 28, .35) !important;
   }
 </style>
+<script id="sa-v183-result-att-sync">
+/* v183: ফলাফল প্রকাশিত হলে স্বয়ংক্রিয়ভাবে উপস্থিত (Present) চিহ্নিত করা ও অনুপস্থিত তালিকা থেকে বাদ দেওয়া */
+(function(){
+  if(window.__saV183Loaded) return;
+  window.__saV183Loaded = true;
+
+  function findAthForResult183(cat, sec, w){
+    if(typeof DB === 'undefined' || !DB || !Array.isArray(DB.a) || !w) return null;
+    if(w.pid != null){
+      const byId = DB.a.find(a => String(a.id) === String(w.pid));
+      if(byId) return byId;
+    }
+    const ch = String(w.chest || '').trim().toUpperCase();
+    if(!ch) return null;
+    const sNorm = sec || '';
+    return DB.a.find(a =>
+      String(a.chest || '').trim().toUpperCase() === ch &&
+      (!cat || a.cat === cat) &&
+      (sec == null || (a.sec || '') === sNorm)
+    ) || DB.a.find(a => String(a.chest || '').trim().toUpperCase() === ch && (!cat || a.cat === cat)) || null;
+  }
+
+  window.saHasResultForAth183 = function(athOrId, cat, sec, ev){
+    if(typeof DB === 'undefined' || !DB || !Array.isArray(DB.r) || !ev) return false;
+    const ath = (athOrId && typeof athOrId === 'object')
+      ? athOrId
+      : (Array.isArray(DB.a) ? DB.a.find(a => String(a.id) === String(athOrId)) : null);
+    const aidStr = ath ? String(ath.id) : (athOrId != null ? String(athOrId) : '');
+    const chNorm = (ath && ath.chest) ? String(ath.chest).trim().toUpperCase() : '';
+    const cVal = cat || (ath && ath.cat) || '';
+    const sVal = (sec != null) ? (sec || '') : (ath ? (ath.sec || '') : null);
+
+    for(let i = 0; i < DB.r.length; i++){
+      const r = DB.r[i];
+      if(!r || r.ev !== ev) continue;
+      if(cVal && r.cat !== cVal) continue;
+      if(sVal !== null && (r.sec || '') !== sVal) continue;
+      const wins = Array.isArray(r.win) ? r.win : [];
+      for(let j = 0; j < wins.length; j++){
+        const w = wins[j];
+        if(!w) continue;
+        if(aidStr && w.pid != null && String(w.pid) === aidStr) return true;
+        if(chNorm && w.chest && String(w.chest).trim().toUpperCase() === chNorm) return true;
+      }
+    }
+    return false;
+  };
+
+  window.saSyncResultAttendance183 = function(cat, sec, ev, winList, silent){
+    if(typeof DB === 'undefined' || !DB || !ev || !Array.isArray(winList) || !winList.length) return false;
+    DB.att = DB.att || {};
+    let changed = false;
+    const now = Date.now();
+    winList.forEach(w => {
+      const ath = findAthForResult183(cat, sec, w);
+      if(!ath) return;
+      const k = ath.id + '|' + ev;
+      const cur = DB.att[k];
+      const alreadyPres = cur === 1 || !!(cur && cur.st === 1);
+      if(!alreadyPres){
+        DB.att[k] = { st: 1, ts: now, by: 'result' };
+        changed = true;
+      }
+    });
+    if(changed && !silent && typeof sv === 'function'){
+      try { sv(); } catch(e){}
+    }
+    return changed;
+  };
+
+  window.saReconcileAllResultsAtt183 = function(doSave){
+    if(typeof DB === 'undefined' || !DB || !Array.isArray(DB.r)) return false;
+    let anyChanged = false;
+    DB.r.forEach(r => {
+      if(r && r.ev && Array.isArray(r.win)){
+        if(window.saSyncResultAttendance183(r.cat, r.sec || '', r.ev, r.win, true)){
+          anyChanged = true;
+        }
+      }
+    });
+    if(anyChanged && doSave && typeof sv === 'function'){
+      try { sv(); } catch(e){}
+    }
+    return anyChanged;
+  };
+
+  if(typeof window.draw === 'function'){
+    const _origDraw183 = window.draw;
+    window.draw = function(){
+      try { window.saReconcileAllResultsAtt183(false); } catch(e){}
+      return _origDraw183.apply(this, arguments);
+    };
+  }
+
+  window.addEventListener('storage', function(e){
+    if(e && e.key === window.SA_KEY){
+      setTimeout(function(){
+        try {
+          window.saReconcileAllResultsAtt183(false);
+          if(typeof window.saRefreshTvSlide === 'function') window.saRefreshTvSlide();
+        } catch(err){}
+      }, 60);
+    }
+  });
+
+  setTimeout(function(){
+    try { window.saReconcileAllResultsAtt183(false); } catch(e){}
+  }, 400);
+})();
+</script>
 </body></html>
