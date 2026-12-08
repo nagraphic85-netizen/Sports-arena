@@ -131,13 +131,13 @@ const secMeta={
 };
 const cm=catMeta[EC]||catMeta.boys;
 const catBtns=Object.keys(CN).map(k=>{const m=catMeta[k];const act=picked&&k===EC;return`<button type="button" class="b s${act?' on':''}" style="${act?`background:${m.btnBg};border-color:${m.bd};color:#fff;box-shadow:0 0 14px ${m.bd}`:`opacity:.85`}" onclick="window.saPickEntryCat('${k}')">${m.ico} ${CN[k]}${act?' ✓':''}</button>`}).join('');
-const secBtns=(picked&&EC!=='teach')?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px;align-items:center"><span class="mu" style="font-weight:700;color:#e2e8f0">উপ-বিভাগ:</span>${secs(EC).map(k=>{const sm=secMeta[k]||secMeta.A;const act=secPicked&&k===ES;return`<button type="button" class="b s${act?' on':''}" style="${act?`background:${sm.bg};border-color:${sm.bd};color:#fff;box-shadow:0 0 12px ${sm.bd}`:`opacity:.85`}" onclick="window.saPickEntrySec('${k}')">${SN[k]} বিভাগ${act?' ✓':''}</button>`}).join('')}</div>`:'';
+const secBtns=(picked&&EC!=='teach')?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px;align-items:center"><span class="mu" style="font-weight:700;color:var(--tx,inherit)">উপ-বিভাগ:</span>${secs(EC).map(k=>{const sm=secMeta[k]||secMeta.A;const act=secPicked&&k===ES;return`<button type="button" class="b s${act?' on':''}" style="${act?`background:${sm.bg};border-color:${sm.bd};color:#fff;box-shadow:0 0 12px ${sm.bd}`:`opacity:.85`}" onclick="window.saPickEntrySec('${k}')">${SN[k]} বিভাগ${act?' ✓':''}</button>`}).join('')}</div>`:'';
 const catBanner=!picked
   ? `<div style="background:#451a03;color:#fde68a;border:2px solid #f59e0b;border-radius:10px;padding:8px 12px;margin:6px 0 10px;font-weight:700;font-size:14px">⚠️ ১ম ধাপ: আগে ওপরের বাটন থেকে সঠিক বিভাগ (👦 বালক / 👧 বালিকা / 🎨 সাংস্কৃতিক / 👨‍🏫 শিক্ষক) সিলেক্ট করুন!</div>`
   : !secPicked
     ? `<div style="background:#451a03;color:#fde68a;border:2px solid #f59e0b;border-radius:10px;padding:8px 12px;margin:6px 0 10px;font-weight:700;font-size:14px">⚠️ ২য় ধাপ: এখন ওপরের বাটন থেকে সঠিক উপ-বিভাগ (${secs(EC).map(k=>SN[k]+' বিভাগ').join(' / ')}) বেছে নিন!</div>`
     : `<div style="background:${cm.bg};color:${cm.tx};border:2px solid ${cm.bd};border-radius:10px;padding:7px 12px;margin:6px 0 10px;font-weight:700;font-size:14.5px">${cm.ico} এখন এন্ট্রি হচ্ছে: <u>${CN[EC]}${EC==='teach'?'':' — '+SN[ES]+' বিভাগ'}</u></div>`;
-return`<div class="cd" style="${ready?`border:2px solid ${cm.bd}`:`border:2px solid #f59e0b`}"><h2>নতুন এন্ট্রি</h2><div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px">${catBtns}</div>${secBtns}${catBanner}<div class="g"><div><select onchange="window.saPickEntryCat(this.value)">${!picked?'<option value="" selected disabled>— আগে বিভাগ বেছে নিন —</option>':''}${Object.keys(CN).map(k=>`<option value="${k}"${picked&&k===EC?' selected':''}>${CN[k]}</option>`).join('')}</select>${EC==='teach'?'':`<select onchange="window.saPickEntrySec(this.value)">${!secPicked?'<option value="" selected disabled>— আগে ক/খ/গ বিভাগ বেছে নিন —</option>':''}${secs(EC).map(k=>`<option value="${k}"${secPicked&&k===ES?' selected':''}>${SN[k]} বিভাগ</option>`).join('')}</select>`}<input id="en" placeholder="নাম (ইংরেজি, বড় হাতের)" style="text-transform:uppercase" autocomplete="off" oninput="enIn(this)"><div id="bnv"></div><input id="eb" placeholder="নাম (বাংলা) — ইংরেজি লিখলে নিজে আসবে, ভুল হলে এখানে ঠিক করুন" oninput="BNE=this.value?1:0"><input id="ef" placeholder="বাবার নাম (ইংরেজি)" style="text-transform:uppercase" autocomplete="off" oninput="UP(this)"></div><div><label for="ed" class="mu" style="display:block;margin-top:4px;color:var(--tx);font-weight:600">জন্ম তারিখ</label><input id="ed" type="date"><select id="ecl" onchange="syncCultWarn()"><option value="">ক্লাস</option>${CLS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('')}</select>${isCult?`<div id="cultClsW" style="display:none;background:#451a03;color:#fde68a;border:1.5px solid #f59e0b;border-radius:10px;padding:6px 10px;margin:2px 0 8px;font-size:13px;font-weight:700"></div>`:''}<input id="ep" placeholder="PEN (ঐচ্ছিক)" style="text-transform:uppercase" oninput="UP(this)">${isCult?`<select id="e1"><option value="">ইভেন্ট</option>${op(l)}</select>`:`<select id="e1" onchange="syncE2()"><option value="">ইভেন্ট ১</option>${op(l)}</select><select id="e2" disabled><option value="">ইভেন্ট ২ (ঐচ্ছিক)</option>${op(l.filter(e=>!isExclEv(e)))}</select><div class="mu" id="e2h" style="margin:-4px 0 6px;color:#fde68a"></div>`}<input id="em" type="tel" placeholder="মোবাইল"></div></div><button class="b p" onclick="addA()">যোগ করুন</button></div>
+return`<div class="cd" style="${ready?`border:2px solid ${cm.bd}`:`border:2px solid #f59e0b`}"><h2>নতুন এন্ট্রি</h2><div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px">${catBtns}</div>${secBtns}${catBanner}<div class="g"><div><select onchange="window.saPickEntryCat(this.value)">${!picked?'<option value="" selected disabled>— আগে বিভাগ বেছে নিন —</option>':''}${Object.keys(CN).map(k=>`<option value="${k}"${picked&&k===EC?' selected':''}>${CN[k]}</option>`).join('')}</select>${EC==='teach'?'':`<select onchange="window.saPickEntrySec(this.value)">${!secPicked?'<option value="" selected disabled>— আগে ক/খ/গ বিভাগ বেছে নিন —</option>':''}${secs(EC).map(k=>`<option value="${k}"${secPicked&&k===ES?' selected':''}>${SN[k]} বিভাগ</option>`).join('')}</select>`}<input id="en" placeholder="নাম (ইংরেজি, বড় হাতের)" style="text-transform:uppercase" autocomplete="off" oninput="enIn(this)"><div id="bnv"></div><input id="eb" placeholder="নাম (বাংলা) — ইংরেজি লিখলে নিজে আসবে, ভুল হলে এখানে ঠিক করুন" oninput="BNE=this.value?1:0"><input id="ef" placeholder="বাবার নাম (ইংরেজি)" style="text-transform:uppercase" autocomplete="off" oninput="UP(this)"></div><div><label for="ed" class="mu" style="display:block;margin-top:4px;color:var(--tx);font-weight:600">জন্ম তারিখ</label><input id="ed" type="date"><select id="ecl" onchange="syncCultWarn()"><option value="">ক্লাস</option>${CLS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('')}</select>${isCult?`<div id="cultClsW" style="display:none;background:#451a03;color:#fde68a;border:1.5px solid #f59e0b;border-radius:10px;padding:6px 10px;margin:2px 0 8px;font-size:13px;font-weight:700"></div>`:''}<input id="ep" placeholder="PEN (ঐচ্ছিক)" style="text-transform:uppercase" oninput="UP(this)">${isCult?`<select id="e1"><option value="">ইভেন্ট</option>${op(l)}</select>`:`<select id="e1" onchange="syncE2()"><option value="">ইভেন্ট ১</option>${op(l)}</select><select id="e2" disabled><option value="">ইভেন্ট ২ (ঐচ্ছিক)</option>${op(l.filter(e=>!isExclEv(e)))}</select><div class="mu" id="e2h" style="margin:-4px 0 6px;color:var(--h,#b45309);font-weight:600"></div>`}<input id="em" type="tel" placeholder="মোবাইল"></div></div><button class="b p" onclick="addA()">যোগ করুন</button></div>
 <div class="cd"><h2>এক্সেল বাল্ক এন্ট্রি</h2><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px"><button type="button" class="b" data-tpl-mode="blank" onclick="window.tpl('blank')">📄 ব্ল্যাঙ্ক টেমপ্লেট (.xlsx)</button><button type="button" class="b p" data-tpl-mode="filled" onclick="window.tpl('filled')">👥 নামসহ এক্সেল (${DB.a.filter(x=>x.school===ME.id).length}) (.xlsx)</button></div><div class="mu" style="margin-bottom:4px">ব্ল্যাঙ্ক টেমপ্লেটে শুধু হেডিং থাকবে (কোনো নমুনা নাম নয়)। নামসহ এক্সেলে আগে এন্ট্রি করা প্রতিযোগীদের তালিকা থাকবে—নিচে নতুন নাম যোগ করে আপলোড করলে পুরোনো ডুপ্লিকেট সারি নিজে থেকেই বাদ যাবে।</div><input type="file" accept=".xlsx" onchange="bulk(this)"></div>${escForm()}`}
 function addA(){const n=$('en').value.trim().toUpperCase(),e1=$('e1').value,rawE2=(EC==='cult'||!$('e2'))?'':$('e2').value,e2=isExclEv(e1)?'':rawE2,cl=$('ecl').value.trim().toUpperCase();if(!n||!e1)return info('নাম ও ইভেন্ট দিন');const cw=cultClsWarn(ES,cl);if(cw)return info(cw);if(isExclEv(e1)&&rawE2)return info('যোগাসন বা জিমন্যাস্টিক্স নিলে দ্বিতীয় ইভেন্ট নেওয়া যাবে না');if(isExclEv(rawE2))return info('দ্বিতীয় ইভেন্ট হিসেবে যোগাসন বা জিমন্যাস্টিক্স নেওয়া যাবে না');if(e2&&e1===e2)return info('দুটি ইভেন্ট আলাদা হতে হবে');
 DB.a.push({id:Date.now()+Math.random(),school:ME.id,name:n,bn:$('eb').value,father:$('ef').value.trim().toUpperCase(),dob:$('ed').value,cls:$('ecl').value.trim().toUpperCase(),pen:$('ep').value.trim().toUpperCase(),mob:$('em').value,cat:EC,sec:EC==='teach'?'':ES,ev:[e1,...(e2?[e2]:[])],chest:''});BNW=[];BNE=0;sv();draw();info('যোগ হয়েছে ✔')}
@@ -520,7 +520,7 @@ let LASTSCH='';
 const V0=window.view;window.view=function(){let h=V0();
  if(TAB==='entry'&&ME&&!ME.locked&&needSch()){
   const lab=ME.lvl==='gp'?'জিপি':'সার্কেল',sp=ME.lvl==='gp'?'সার্কেল স্পোর্টস':'মহকুমা স্পোর্টস';
-  h=h.replace('<h2>নতুন এন্ট্রি</h2>',`<h2>নতুন এন্ট্রি</h2><div class="mu" style="margin-bottom:6px">${sp} • ${lab}: <b style="color:#fff">${esc(ME.name)}</b> (নিজে থেকে বসবে)</div>`);
+  h=h.replace('<h2>নতুন এন্ট্রি</h2>',`<h2>নতুন এন্ট্রি</h2><div class="mu" style="margin-bottom:6px">${sp} • ${lab}: <b style="color:var(--tx,inherit)">${esc(ME.name)}</b> (নিজে থেকে বসবে)</div>`);
   h=h.replace(/<input id="ef"[^>]*>/,m=>m+`<input id="es_" placeholder="বিদ্যালয়ের নাম (ইংরেজি) *" value="${esc(LASTSCH)}" style="text-transform:uppercase" autocomplete="off" autocapitalize="characters" oninput="UP(this)">`)}
  return h};
 const A0=window.addA;window.addA=function(){const need=needSch(),sc=need&&$('es_')?$('es_').value.trim().toUpperCase():'';
@@ -1012,7 +1012,7 @@ window.tpl=async function(mode){
  if(typeof ExcelJS==='undefined')return fallback();
  try{
   const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Entry'),ls=wb.addWorksheet('Lists',{state:'hidden'});
-  const evl=[...new Set([].concat(EA,EB,EC2,evs('cult','A'),evs('teach','')))];
+  const evl=[...new Set((typeof ALLEV!=='undefined'&&ALLEV.length?ALLEV.map(x=>x[2]):[]).concat(EA,EB,EC2,evs('cult','A'),evs('cult','B'),evs('teach','')))];
   evl.forEach((e,i)=>ls.getCell(i+1,1).value=e);
   ws.addRow(h);dataRows.forEach(r=>ws.addRow(r));
   const maxR=Math.max(501,dataRows.length+201);
@@ -1020,7 +1020,7 @@ window.tpl=async function(mode){
   [16,16,16,14,8,12,18,10,22,22,24].forEach((w,i)=>ws.getColumn(i+1).width=w);
   const dv=(col,f)=>{for(let i=2;i<=maxR;i++)ws.getCell(col+i).dataValidation={type:'list',allowBlank:true,formulae:[f],showErrorMessage:true,errorStyle:'warning',errorTitle:'তালিকা থেকে বাছুন',error:'তালিকার বাইরের মান দিলে এন্ট্রি বাদ যেতে পারে।'}};
   dv('E','"PP,I,II,III,IV,V"');dv('G','"boys,girls,cult,teach"');dv('H','"A,B,C"');
-  dv('I','Lists!$A$1:$A$'+evl.length);dv('J','Lists!$A$1:$A$'+evl.length);
+  dv('I','=Lists!$A$1:$A$'+evl.length);dv('J','=Lists!$A$1:$A$'+evl.length);
   const buf=await wb.xlsx.writeBuffer(),u=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),a=document.createElement('a');
   a.href=u;a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
  }catch(e){fallback()}};
@@ -1134,7 +1134,7 @@ window.afterDraw=function(){AF.apply(this,arguments);
 <script>
 /* ===== অ্যাডমিনের পাতায়: অধীনের পক্ষে এক্সেল বাল্ক এন্ট্রি (জিপি / সার্কেল / সাব-ডিভিশন) ===== */
 (function(){
-const AF=window.afterDraw,units=()=>schools(ME.id),ulab=u=>u.name+' ('+u.id+')',g=v=>v==null?'':String(v).trim();
+const AF=window.afterDraw,units=()=>ME&&ME.role==='owner'?DB.u.filter(u=>u.role==='school'):schools(ME.id),ulab=u=>u.name+' ('+u.id+')',g=v=>v==null?'':String(v).trim();
 const HDR=['Unit','Name','NameBn','Father','DOB(DD/MM/YYYY)','Class','PEN','Category(boys/girls/cult/teach)','Group(A/B/C)','Event1','Event2','School'];
 const fixD=v=>{if(/^\d{5}$/.test(v)){const n=+v;if(n>20000&&n<80000)return new Date(Math.round((n-25569)*864e5)).toISOString().slice(0,10)}return v};
 const dlBlob=(buf,name)=>{const u=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)};
@@ -1148,14 +1148,14 @@ window.ubTpl=async function(mode){const us=units();if(!us.length)return info('�
  const fname=isFilled?'unit-entry-with-data.xlsx':'unit-entry-template-blank.xlsx';
  try{
   if(typeof ExcelJS==='undefined')throw 0;
-  const evl=[...new Set([].concat(EA,EB,EC2,evs('cult','A'),evs('teach','')))],wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Entry'),ls=wb.addWorksheet('Lists',{state:'hidden'});
+  const evl=[...new Set((typeof ALLEV!=='undefined'&&ALLEV.length?ALLEV.map(x=>x[2]):[]).concat(EA,EB,EC2,evs('cult','A'),evs('cult','B'),evs('teach','')))],wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Entry'),ls=wb.addWorksheet('Lists',{state:'hidden'});
   evl.forEach((e,i)=>ls.getCell(i+1,1).value=e);us.forEach((u,i)=>ls.getCell(i+1,2).value=ulab(u));
   ws.addRow(HDR);dataRows.forEach(r=>ws.addRow(r));
   const maxR=Math.max(501,dataRows.length+201);
   ws.getRow(1).font={bold:true};ws.getColumn(5).numFmt='@';for(let i=2;i<=maxR;i++)ws.getCell('E'+i).numFmt='@';ws.views=[{state:'frozen',ySplit:1}];
   [30,16,16,16,14,8,12,18,10,22,22,24].forEach((w,i)=>ws.getColumn(i+1).width=w);
   const dv=(col,f)=>{for(let i=2;i<=maxR;i++)ws.getCell(col+i).dataValidation={type:'list',allowBlank:true,formulae:[f],showErrorMessage:true,errorStyle:'warning',errorTitle:'তালিকা থেকে বাছুন',error:'তালিকার বাইরের মান দিলে এন্ট্রি বাদ যেতে পারে।'}};
-  dv('A','Lists!$B$1:$B$'+us.length);dv('F','"PP,I,II,III,IV,V"');dv('H','"boys,girls,cult,teach"');dv('I','"A,B,C"');dv('J','Lists!$A$1:$A$'+evl.length);dv('K','Lists!$A$1:$A$'+evl.length);
+  dv('A','=Lists!$B$1:$B$'+us.length);dv('F','"PP,I,II,III,IV,V"');dv('H','"boys,girls,cult,teach"');dv('I','"A,B,C"');dv('J','=Lists!$A$1:$A$'+evl.length);dv('K','=Lists!$A$1:$A$'+evl.length);
   dlBlob(await wb.xlsx.writeBuffer(),fname);
  }catch(e){
   const w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,XLSX.utils.aoa_to_sheet([HDR].concat(dataRows)),'Entry');
@@ -1192,7 +1192,7 @@ window.ubUp=function(el){const f=el.files&&el.files[0];if(!f)return;
   el.value='';sv();draw();
   info('<b>'+ok+'টি যোগ হয়েছে, '+bad.length+'টি বাদ গেছে।</b>'+(bad.length?'<br><span class="mu">'+bad.slice(0,40).map(([r,m])=>'সারি '+r+': '+esc(m)).join('<br>')+(bad.length>40?'<br>…আরও '+(bad.length-40)+'টি':'')+'</span>':''))}).catch(()=>{el.value='';info('ফাইল পড়া যায়নি')})};
 window.afterDraw=function(){AF.apply(this,arguments);
- try{if(!ME||!['gp','circle','sub'].includes(ME.role)||TAB!=='ad'||document.getElementById('ubk')||document.getElementById('frz'))return;
+ try{if(!ME||!['owner','gp','circle','sub'].includes(ME.role)||TAB!=='ad'||document.getElementById('ubk')||document.getElementById('frz'))return;
   const a=document.getElementById('app');if(!a)return;
   const _uIds=new Set(units().map(u=>String(u.id))),_uCnt=(DB.a||[]).filter(x=>_uIds.has(String(x.school))).length;
   a.insertAdjacentHTML('beforeend','<div class="cd" id="ubk"><h2>এক্সেল বাল্ক এন্ট্রি (অধীনের পক্ষে)</h2><p class="mu">ব্ল্যাঙ্ক টেমপ্লেট বা আগে এন্ট্রি করা নামসহ এক্সেল নামিয়ে Unit কলামে ইউনিট বেছে নতুন এন্ট্রি ভরুন, তারপর আপলোড করুন। লক হওয়া ইউনিটের ও আগে থাকা ডুপ্লিকেট প্রতিযোগীর সারি বাদ যাবে।</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px"><button type="button" class="b" data-tpl-mode="blank" onclick="ubTpl(\'blank\')">📄 ব্ল্যাঙ্ক টেমপ্লেট (Unit সহ)</button><button type="button" class="b p" data-tpl-mode="filled" onclick="ubTpl(\'filled\')">👥 নামসহ এক্সেল ('+_uCnt+') (.xlsx)</button></div><input type="file" accept=".xlsx" onchange="ubUp(this)"></div>')
@@ -7332,9 +7332,9 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     if(typeof DB !== 'undefined' && DB && Array.isArray(DB.u)){
       const exact = DB.u.find(u => String(u.id || '').trim().toLowerCase() === low);
       if(exact){
-        const r = String(exact.role || exact.lvl || '').toLowerCase();
-        const lvl = String(exact.lvl || exact.role || '').toLowerCase();
-        return { role: r, altRole: lvl, user: exact, exact: true };
+        const r = String(exact.lvl || exact.role || '').toLowerCase();
+        const alt = String(exact.role || exact.lvl || '').toLowerCase();
+        return { role: r, altRole: alt, user: exact, exact: true };
       }
     }
 
@@ -7393,6 +7393,15 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     const selEnd = wasFocused ? idInp.selectionEnd : null;
 
     let switched = false;
+
+    /* ০. NA GRAPHIC (super) বনাম অ্যাডমিন লগইন (admin) টগল বাটন থাকলে আগে সঠিক মোডে সুইচ করা */
+    const needMode = (infoObj.role === 'owner') ? 'super' : 'admin';
+    const modeBtn = box.querySelector(`button[data-m="${needMode}"]`);
+    if(modeBtn && !modeBtn.classList.contains('on')){
+      isAutoSwitching = true;
+      modeBtn.click();
+      switched = true;
+    }
 
     /* ক. যদি স্তর বাছাই করার জন্য <select> ড্রপডাউন থাকে */
     const selects = [...box.querySelectorAll('select')].filter(s => s.offsetParent !== null);
@@ -24806,9 +24815,11 @@ else if(tab === 'audio'){
     padding: 3px 8px !important; font-size: 12px !important; min-height: 30px !important;
   }
 </style>
-<script id="sa-v179-enhancements">
+<script id="sa-v181-enhancements">
 (function(){
   if(window.__saV160Loaded) return;
+  window.__saV181EnhLoaded = true;
+  window.__saV180EnhLoaded = true;
   window.__saV179EnhLoaded = true;
   window.__saV178EnhLoaded = true;
   window.__saV177EnhLoaded = true;
