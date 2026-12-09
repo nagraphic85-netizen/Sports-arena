@@ -212,8 +212,8 @@ function bnR(T,ch){let o='',open=0;T.forEach((m,i)=>{const c=ch[i]||0;if(m.t==='
 function bnV(w){const T=bnTok(w),L=T.map(m=>m.t==='v'?m.d.length:m.t==='c'?m.o.length:1),base=T.map(()=>0),out=[],seen=new Set(),add=ch=>{const s=bnR(T,ch);if(!seen.has(s)&&out.length<10){seen.add(s);out.push(s)}};
 add(base);for(let i=0;i<T.length;i++)for(let a=1;a<L[i];a++){const c=base.slice();c[i]=a;add(c)}
 for(let i=0;i<T.length;i++)for(let j=i+1;j<T.length;j++)for(let a=1;a<L[i];a++)for(let b=1;b<L[j];b++){const c=base.slice();c[i]=a;c[j]=b;add(c)}
-return out}
-const isEn=w=>/^[A-Za-z]+$/.test(w),autoBn=n=>n.split(/\s+/).filter(Boolean).map(w=>isEn(w)?bnV(w)[0]:w).join(' ');
+try{const _dk=String(w||'').trim().toUpperCase(),_dm=(typeof DB!=='undefined'&&DB&&DB.nameDict&&DB.nameDict[_dk])?String(DB.nameDict[_dk]).trim():'';if(_dm){const _idx=out.indexOf(_dm);if(_idx>=0)out.splice(_idx,1);out.unshift(_dm);if(out.length>10)out.length=10;}}catch(_e){}return out}
+const isEn=w=>/^[A-Za-z]+$/.test(w),autoBn=n=>{const _raw=String(n||'').trim();if(!_raw)return'';try{const _fk=_raw.toUpperCase();if(typeof DB!=='undefined'&&DB&&DB.nameDict&&DB.nameDict[_fk])return String(DB.nameDict[_fk]).trim();}catch(_e){}return _raw.split(/\s+/).filter(Boolean).map(w=>isEn(w)?bnV(w)[0]:w).join(' ')};
 let BNW=[],BNE=0;
 function UP(el){const p=el.selectionStart;el.value=el.value.toUpperCase();try{el.setSelectionRange(p,p)}catch(e){}}
 function enIn(el){UP(el);const ws=el.value.trim().split(/\s+/).filter(Boolean);BNW=ws.map((w,i)=>{const o=BNW[i];return o&&o.w===w?o:{w,vs:isEn(w)?bnV(w):[w],sel:0}});bnFill();bnChips()}
@@ -337,8 +337,8 @@ for(let i=0;i<n;i++)r+=`<tr><td>${i+1}</td><td>${cell(TE[i])}</td><td>${cell(FE[
 return`<style>@page{size:A4 portrait;margin:6mm}table{font-size:9px!important}td,th{padding:1px 3px!important}</style><div class="pg"><div class="ttl"><b style="font-size:15px">${esc(DB.cfg.h)}</b><br>${esc(DB.cfg.s)} ${esc(DB.cfg.d)}<br><b>মাস্টার শিডিউল</b></div><table><tr><th>#</th><th>ট্র্যাক ইভেন্ট (ক্রমানুসারে; শিক্ষক/শিক্ষিকা সবার শেষে)</th><th>ফিল্ড / ইনডোর (জিমন্যাস্টিক্স ও বল ছোঁড়া ট্র্যাক শেষে)</th></tr>${r}</table><p style="font-size:9px">বিশেষ কারণে সময় পরিবর্তন হতে পারে। <span class="red">লাল</span> = কমন চেস্ট।</p></div>`};
 window.entH=function(u){const a=DB.a.filter(x=>x.school===u.id).sort(window.pCmp),e=escOf(u.id);if(!a.length&&!e.length)return null;
 const bnD=n=>String(n).replace(/[0-9]/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
-const sc=a.some(x=>x.sch),W=sc?[3,5,19,18,14,8,4,9,11,9]:[3,5,24,0,18,9,5,9,17,10],th=(t,i)=>`<th style="width:${W[i]}%">${t}</th>`,F='class="fit"';
-const mkRows=(items,startIdx)=>items.map((x,i)=>`<tr><td>${startIdx+i+1}</td><td>${esc(x.chest)}</td><td ${F}>${esc(x.name)}<br>${esc(x.bn)}</td>${sc?`<td ${F}>${esc(x.sch||'')}</td>`:''}<td ${F}>${esc(x.father)}</td><td>${dobf(x.dob)}</td><td>${esc(clsL(x.cls))}</td><td ${F}>${esc(x.pen)}</td><td ${F}>${esc(x.ev.join(', '))}</td><td ${F}>${esc(x.mob)}</td></tr>`).join('');
+const sc=a.some(x=>x.sch),W=sc?[3,5,17,17,13,8,4,12,12,9]:[3,5,22,0,17,9,5,12,17,10],th=(t,i)=>`<th style="width:${W[i]}%">${t}</th>`,F='class="fit"';
+const mkRows=(items,startIdx)=>items.map((x,i)=>`<tr><td>${startIdx+i+1}</td><td>${esc(x.chest)}</td><td ${F}>${esc(x.name)}<br>${esc(x.bn)}</td>${sc?`<td ${F}>${esc(x.sch||'')}</td>`:''}<td ${F}>${esc(x.father)}</td><td>${dobf(x.dob)}</td><td>${esc(clsL(x.cls))}</td><td class="fit" style="font-size:9.5px;word-break:break-all;overflow-wrap:anywhere;line-height:1.1">${esc(x.pen)}</td><td ${F}>${esc(x.ev.join(', '))}</td><td ${F}>${esc(x.mob)}</td></tr>`).join('');
 const mkTbl=(c,s,items,startIdx,tot)=>`<h3>${CN[c]}${s?' — '+SN[s]+' বিভাগ':''} (${tot} জন)</h3><table class="fx" style="table-layout:fixed;width:100%"><tr>${th('ক্রম',0)}${th('চেস্ট',1)}${th('নাম',2)}${sc?th('বিদ্যালয়',3):''}${th('বাবার নাম',4)}${th('জন্মতারিখ',5)}${th('ক্লাস',6)}${th('PEN',7)}${th('ইভেন্ট',8)}${th('মোবাইল',9)}</tr>${mkRows(items,startIdx)}</table>`;
 const pag=(title,catList,extraHtml)=>{
   const MAX=20,pages=[];let cur=[],cnt=0;
@@ -9344,6 +9344,12 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     .tv-body{flex:1;padding:22px 28px;overflow-y:auto;display:flex;flex-direction:column;justify-content:center}
     .tv-slide-hd{font-size:30px;font-weight:800;color:#fde047;margin:0 0 18px;text-align:center;letter-spacing:.3px;text-shadow:0 2px 6px rgba(0,0,0,.6)}
     .tv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px;max-width:1340px;width:100%;margin:0 auto}
+    .tv-grid-4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:1380px;width:100%;margin:0 auto}
+    .tv-grid-4 .tv-card{padding:12px 14px}
+    .tv-grid-4 .tv-card h3{font-size:17px;margin:0 0 8px;padding-bottom:5px}
+    .tv-grid-4 .tv-win-row{padding:6px 9px;margin:5px 0;font-size:15px}
+    .tv-grid-4 .tv-med{width:28px;height:28px;font-size:14px}
+    @media(max-width:860px){.tv-grid-4{grid-template-columns:1fr}}
     .tv-card{background:#0f172a;border:2px solid #38bdf8;border-radius:16px;padding:18px 20px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
     .tv-card h3{margin:0 0 12px;font-size:21px;font-weight:700;color:#fde047;border-bottom:2px solid #334155;padding-bottom:8px}
     .tv-win-row{display:flex;align-items:center;gap:12px;padding:10px 12px;margin:8px 0;background:#1e293b;border:1px solid #475569;border-radius:10px;font-size:18px;color:#ffffff}
@@ -9688,20 +9694,92 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
             unitNm = String(unitNm || '').trim();
             return `চেস্ট নম্বর ${x.chest}। ${x.bn || x.name}${unitNm ? ', ' + unitNm : ''}`;
           });
-          listStr = (absentOnly ? ' অনুপস্থিত প্রতিযোগীরা হলেন: ' : ' প্রতিযোগীরা হলেন: ') + entries.join('। ') + '।';
+          window._saCallVarIdx187 = window._saCallVarIdx187 || {};
+          const _pickVar = (k, arr) => {
+            if(!arr || !arr.length) return '';
+            const prev = window._saCallVarIdx187[k];
+            let ni = Math.floor(Math.random() * arr.length);
+            if(arr.length > 1 && ni === prev) ni = (prev + 1 + Math.floor(Math.random() * (arr.length - 1))) % arr.length;
+            window._saCallVarIdx187[k] = ni;
+            return arr[ni];
+          };
+          const _lead = absentOnly
+            ? _pickVar('lead_abs', [' যাঁরা এখনো উপস্থিত হননি, তাঁদের নাম ঘোষণা করা হচ্ছে: ', ' অনুপস্থিত প্রতিযোগীদের নাম ও চেস্ট নম্বর হলো: ', ' এখনো বাকি থাকা প্রতিযোগীরা হলেন: '])
+            : _pickVar('lead_all', [' প্রতিযোগীদের তালিকা হলো: ', ' যাঁদের নাম ও চেস্ট নম্বর ঘোষণা করা হচ্ছে: ', ' এবার চেস্ট নম্বর অনুযায়ী নাম পড়ে শোনানো হচ্ছে: ', ' অংশগ্রহণকারী প্রতিযোগীরা হলেন: ']);
+          listStr = _lead + entries.join('। ') + '।';
         }
       }
+
+      window._saCallVarIdx187 = window._saCallVarIdx187 || {};
+      const _pickV187 = (k, arr) => {
+        if(!arr || !arr.length) return '';
+        const prev = window._saCallVarIdx187[k];
+        let ni = Math.floor(Math.random() * arr.length);
+        if(arr.length > 1 && ni === prev) ni = (prev + 1 + Math.floor(Math.random() * (arr.length - 1))) % arr.length;
+        window._saCallVarIdx187[k] = ni;
+        return arr[ni];
+      };
+      const evSpeak = /শাটল/.test(ev) ? 'শাটল দৌড় অর্থাৎ আলু দৌড়' : ev;
+      const evFull = `${cLbl} ${sLbl}${evSpeak}`.replace(/\s+/g, ' ').trim();
+      const evTy187 = (typeof tyOf === 'function') ? tyOf(ev) : 'tr';
+      const _intro = _pickV187('intro', [
+        'সম্মানীয় উপস্থিতি ও প্রিয় প্রতিযোগী বন্ধুরা, মনোযোগ দিন।',
+        'মাঠের সকল প্রতিযোগী ও এসকর্ট শিক্ষকদের দৃষ্টি আকর্ষণ করছি।',
+        'এখন পরবর্তী প্রতিযোগিতার প্রস্তুতি শুরু হচ্ছে।',
+        'প্রিয় ছাত্রছাত্রীরা, তোমাদের জন্য গুরুত্বপূর্ণ ঘোষণা।'
+      ]);
 
       let txt = '';
       if(callNo === 1){
         window.saPlaySfx('bell');
-        txt = `প্রথম কল। ${cLbl} ${sLbl}${ev} প্রতিযোগিতার সকল প্রতিযোগীকে প্রস্তুত থাকার এবং ${destPhrase} অনুরোধ করা হচ্ছে।${listStr}`;
+        const _c1 = _pickV187('c1', [
+          `${_intro} প্রথম আহ্বান। ${evFull} প্রতিযোগিতার সকল প্রতিযোগীকে দ্রুত প্রস্তুত হয়ে ${destPhrase} অনুরোধ জানানো হচ্ছে।`,
+          `${_intro} এটি প্রথম কল। ${evFull} ইভেন্টে অংশগ্রহণকারী সকলকে দেরি না করে ${destPhrase} অনুরোধ করছি।`,
+          `প্রথম কল। ${evFull} প্রতিযোগিতা কিছুক্ষণের মধ্যেই শুরু হবে। সকল প্রতিযোগীকে প্রস্তুত হয়ে ${destPhrase} সাদর আহ্বান জানাচ্ছি।`,
+          `${_intro} ${evFull} প্রতিযোগিতার প্রথম ডাক দেওয়া হচ্ছে—সকল প্রতিযোগী অনুগ্রহ করে ${destPhrase} চলে আসুন।`
+        ]);
+        txt = _c1 + listStr;
       } else if(callNo === 2){
         window.saPlaySfx('bell');
-        txt = `দ্বিতীয় কল। ${cLbl} ${sLbl}${ev} ইভেন্টের প্রতিযোগীদের অবিলম্বে ${destPhrase} অনুরোধ করা হচ্ছে।${listStr}`;
+        const _c2 = _pickV187('c2', [
+          `${_intro} দ্বিতীয় আহ্বান। ${evFull} ইভেন্টের প্রতিযোগীদের আর দেরি না করে অবিলম্বে ${destPhrase} অনুরোধ করা হচ্ছে।`,
+          `দ্বিতীয় কল জানানো হচ্ছে। ${evFull} প্রতিযোগিতার যাঁরা এখনো পৌঁছাননি, তাঁরা দ্রুত ${destPhrase} চলে আসুন।`,
+          `${_intro} এটি দ্বিতীয় কল। ${evFull} প্রতিযোগিতার সকল প্রতিযোগী অনুগ্রহ করে তৎক্ষণাৎ ${destPhrase} হাজির হোন।`,
+          `মনোযোগ দিন, দ্বিতীয় কল। ${evFull} ইভেন্ট শুরু হতে আর বেশি সময় নেই—সবাই দ্রুত ${destPhrase} রিপোর্ট করুন।`
+        ]);
+        txt = _c2 + listStr;
       } else {
         window.saPlaySfx('whistle');
-        txt = `শেষ কল, ফাইনাল কল। ${cLbl} ${sLbl}${ev} প্রতিযোগিতা এখনই শুরু হতে চলেছে। সকল প্রতিযোগীকে দ্রুত ${destPhrase} শেষ বারের মতো অনুরোধ করা হচ্ছে।${listStr}`;
+        const _fHead = _pickV187('c3h', [
+          `শেষ কল, ফাইনাল কল। ${evFull} প্রতিযোগিতা এখনই শুরু হতে চলেছে। সকল প্রতিযোগীকে দ্রুত ${destPhrase} শেষবারের মতো অনুরোধ করা হচ্ছে।`,
+          `এটি চূড়ান্ত আহ্বান বা ফাইনাল কল। ${evFull} ইভেন্ট এখনই আরম্ভ হবে—সকল প্রতিযোগী অবিলম্বে ${destPhrase} পৌঁছে যান।`,
+          `মনোযোগ দিন, ফাইনাল কল। ${evFull} প্রতিযোগিতা শুরু হওয়ার চূড়ান্ত মুহূর্ত—সকল প্রতিযোগীকে দ্রুত ${destPhrase} আহ্বান জানানো হচ্ছে।`
+        ]);
+        let _fNote = '';
+        if(c === 'teach' || evTy187 === 'tr'){
+          _fNote = _pickV187('c3_tr', [
+            ' মাননীয় স্টার্টিং জাজ এবং ফিনিশিং জাজ মহাশয়দের অনুরোধ, অনুগ্রহ করে নিজ নিজ অবস্থানে প্রস্তুত থাকুন। সকল প্রতিযোগীকে বলছি—কোনো রকম তাড়াহুড়ো বা ভয় না পেয়ে মানসিকভাবে সম্পূর্ণ প্রস্তুত হয়ে স্টার্টিং লাইনে শৃঙ্খলাবদ্ধভাবে দাঁড়াও। বিশেষ অনুরোধ—এসকর্ট শিক্ষক-শিক্ষিকা, অভিভাবক বা প্রতিযোগী ছাড়া আর কেউ অনুগ্রহ করে মাঠের ভেতর বা ট্র্যাকে প্রবেশ করবেন না।',
+            ' স্টার্টিং জাজ ও ফিনিশিং জাজ মহাশয়দের দৃষ্টি আকর্ষণ করছি, অনুগ্রহ করে ট্র্যাকে নিজ নিজ দায়িত্বে প্রস্তুত থাকুন। প্রিয় প্রতিযোগীরা, শান্ত মনে আত্মবিশ্বাসের সঙ্গে স্টার্টিং লাইনে অবস্থান নাও। মাঠের শৃঙ্খলা বজায় রাখতে এসকর্ট শিক্ষক বা দর্শকদের কেউ যেন ট্র্যাকের ভেতরে প্রবেশ না করেন—এই বিনীত অনুরোধ জানাচ্ছি।'
+          ]);
+        } else if(evTy187 === 'lj' || evTy187 === 'hj'){
+          _fNote = _pickV187('c3_fld', [
+            ' ফিল্ড ও লম্ফন বিভাগের মাননীয় বিচারকমণ্ডলীকে অনুরোধ, অনুগ্রহ করে নিজ নিজ অবস্থানে প্রস্তুত থাকুন। প্রিয় প্রতিযোগীরা, কোনো ভয় না পেয়ে শান্ত ও মনোযোগী হয়ে নিজের সেরা চেষ্টা দাও। এসকর্ট শিক্ষক-শিক্ষিকা ও দর্শকদের বিনীত অনুরোধ, রানওয়ে ও জাম্প পিটের আশেপাশে ভিড় না করে নিরাপদ দূরত্ব বজায় রাখুন।',
+            ' লম্ফন ইভেন্টের মাননীয় ফিল্ড জাজ মহাশয়রা অনুগ্রহ করে প্রস্তুত থাকুন। সকল প্রতিযোগীকে বলছি—মানসিকভাবে স্থির থাকো এবং বিচারকের নির্দেশ মেনে অংশগ্রহণ করো। প্রতিযোগী ছাড়া এসকর্ট শিক্ষক বা অন্য কেউ যেন ফিল্ডের ভেতরে প্রবেশ না করেন।'
+          ]);
+        } else if(evTy187 === 'yg' || evTy187 === 'gy'){
+          _fNote = _pickV187('c3_yg', [
+            ' যোগাসন ও জিমন্যাস্টিক্স বিভাগের মাননীয় বিচারকমণ্ডলীকে নিজ নিজ আসনে প্রস্তুত থাকার অনুরোধ জানাচ্ছি। প্রিয় প্রতিযোগীরা, মানসিকভাবে শান্ত ও স্থির থেকে ম্যাটে নিজেদের প্রদর্শন করো। চারপাশে অপ্রয়োজনীয় ভিড় ও কোলাহল না করে সম্পূর্ণ শৃঙ্খলা বজায় রাখার জন্য সকলকে অনুরোধ করছি।',
+            ' মাননীয় বিচারকমণ্ডলীকে অনুরোধ, অনুগ্রহ করে নির্ধারিত স্থানে প্রস্তুত থাকুন। প্রতিযোগী বন্ধুরা, কোনো তাড়াহুড়ো না করে গভীর মনোযোগের সঙ্গে প্রস্তুত হও। এসকর্ট শিক্ষক ও দর্শকদের অনুরোধ, ম্যাটের আশেপাশে প্রবেশ না করে শান্ত পরিবেশ বজায় রাখুন।'
+          ]);
+        } else if(evTy187 === 'rec' || evTy187 === 'drw' || evTy187 === 'mnt'){
+          _fNote = _pickV187('c3_cult', [
+            ' সাংস্কৃতিক বিভাগের মাননীয় বিচারকমণ্ডলীকে নিজ নিজ আসনে প্রস্তুত থাকার জন্য সশ্রদ্ধ অনুরোধ জানাচ্ছি। প্রিয় প্রতিযোগীরা, শান্ত মনে ও আত্মবিশ্বাসের সঙ্গে নির্ধারিত কক্ষে বা মঞ্চে প্রস্তুত থাকো। এসকর্ট শিক্ষক ও উপস্থিত সকলের কাছে অনুরোধ, কক্ষের ভেতর ও মঞ্চের সামনে পূর্ণ নীরবতা ও শৃঙ্খলা বজায় রাখুন।',
+            ' সাংস্কৃতিক ইভেন্টের মাননীয় বিচারকবৃন্দ অনুগ্রহ করে প্রস্তুত থাকুন। সকল প্রতিযোগীকে বলছি—কোনো দ্বিধা না রেখে শান্ত মনে নিজেদের প্রস্তুতি সেরে নাও। প্রতিযোগিতা চলাকালীন মঞ্চ বা কক্ষের ভেতরে অনাবশ্যক প্রবেশ ও কথাবার্তা সম্পূর্ণ বন্ধ রাখার অনুরোধ করছি।'
+          ]);
+        } else {
+          _fNote = ' মাননীয় বিচারকমণ্ডলীকে নিজ নিজ অবস্থানে প্রস্তুত থাকার অনুরোধ জানাচ্ছি। সকল প্রতিযোগী মানসিকভাবে প্রস্তুত থাকো এবং এসকর্ট শিক্ষক বা প্রতিযোগী ছাড়া আর কেউ অনুগ্রহ করে মাঠের ভেতরে প্রবেশ করবেন না।';
+        }
+        txt = _fHead + listStr + _fNote;
       }
       const prof = (document.getElementById('sa-sb-voice') || {}).value;
       if(prof && typeof window.paSetVoiceProfile === 'function') window.paSetVoiceProfile(prof);
@@ -10459,6 +10537,8 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
         </div>
         <div class="tv-ctrl">
           <span id="tv-clock" style="font-weight:700;color:#fde047;margin-right:8px;font-size:15px"></span>
+          <button id="tv-jump-allres" onclick="window.saTvJumpSlide('allres')">🏆 সব ফলাফল</button>
+          <button id="tv-toggle-champ" onclick="window.saTvToggleChamp187()">🏅 চ্যাম্পিয়ন: বন্ধ</button>
           <button id="tv-jump-roster" onclick="window.saTvJumpSlide('roster')">📋 চেস্ট ও তালিকা</button>
           <button id="tv-jump-absent" onclick="window.saTvJumpSlide('absent')">❌ অনুপস্থিত (Absent)</button>
           <button id="tv-theme-btn" onclick="window.saTvToggleTheme()">${el.classList.contains('tv-light') ? '🌙 ডার্ক মোড' : '☀️ লাইট মোড'}</button>
@@ -10643,6 +10723,41 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     </div>`;
   }
 
+  let _tvShowChamp187 = false;
+
+  function tvGetLayout187(rs, evData){
+    const allResPages = [];
+    for(let i = 0; i < rs.length; i += 4) allResPages.push(rs.slice(i, i + 4));
+    if(!allResPages.length) allResPages.push([]);
+    const allResStart = 1;
+    const ptIdx = allResStart + allResPages.length;
+    const champIdx = _tvShowChamp187 ? (ptIdx + 1) : -1;
+    const schedIdx = _tvShowChamp187 ? (ptIdx + 2) : (ptIdx + 1);
+    const cerIdx = schedIdx + 1;
+    const rStart = cerIdx + 1;
+    const aStart = rStart + evData.rosterPages.length;
+    const slides = aStart + evData.absentPages.length;
+    return { allResPages, allResStart, ptIdx, champIdx, schedIdx, cerIdx, rStart, aStart, slides };
+  }
+
+  window.saTvToggleChamp187 = function(){
+    _tvShowChamp187 = !_tvShowChamp187;
+    const btn = document.getElementById('tv-toggle-champ');
+    if(btn){
+      btn.textContent = _tvShowChamp187 ? '🏅 চ্যাম্পিয়ন: চালু' : '🏅 চ্যাম্পিয়ন: বন্ধ';
+      btn.style.background = _tvShowChamp187 ? '#b45309' : '';
+    }
+    if(_tvShowChamp187){
+      const rs = (typeof ME !== 'undefined' && ME && typeof rsScope === 'function')
+        ? rsScope()
+        : ((DB && Array.isArray(DB.r)) ? DB.r : []);
+      const evData = tvBuildEventData183(rs);
+      const lay = tvGetLayout187(rs, evData);
+      if(lay.champIdx >= 0) tvIdx = lay.champIdx;
+    }
+    renderTvSlide();
+  };
+
   window.saTvJumpSlide = function(target){
     const el = ensureTvDom();
     if(!el.classList.contains('open')) window.saOpenLiveBoard();
@@ -10650,8 +10765,10 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       ? rsScope()
       : ((DB && Array.isArray(DB.r)) ? DB.r : []);
     const evData = tvBuildEventData183(rs);
-    if(target === 'roster') tvIdx = 6;
-    else if(target === 'absent') tvIdx = 6 + evData.rosterPages.length;
+    const lay = tvGetLayout187(rs, evData);
+    if(target === 'allres') tvIdx = lay.allResStart;
+    else if(target === 'roster') tvIdx = lay.rStart;
+    else if(target === 'absent') tvIdx = lay.aStart;
     tvPauseAuto183();
     renderTvSlide();
   };
@@ -10669,10 +10786,9 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       ? rsScope()
       : ((DB && Array.isArray(DB.r)) ? DB.r : []);
     const evData = tvBuildEventData183(rs);
-    const rStart = 6;
-    const aStart = 6 + evData.rosterPages.length;
-    if(tvIdx >= aStart) tvIdx = aStart;
-    else if(tvIdx >= rStart) tvIdx = rStart;
+    const lay = tvGetLayout187(rs, evData);
+    if(tvIdx >= lay.aStart) tvIdx = lay.aStart;
+    else if(tvIdx >= lay.rStart) tvIdx = lay.rStart;
     renderTvSlide();
     if(kind === 'q'){
       const ni = document.getElementById('tv-q-inp-183');
@@ -10697,45 +10813,68 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       : ((DB && Array.isArray(DB.r)) ? DB.r : []);
     const champ = computeChampionship('ALL');
     const evData = tvBuildEventData183(rs);
-    const rStart = 6;
-    const aStart = 6 + evData.rosterPages.length;
-    const slides = aStart + evData.absentPages.length;
+    const lay = tvGetLayout187(rs, evData);
+    const { allResPages, allResStart, ptIdx, champIdx, schedIdx, cerIdx, rStart, aStart, slides } = lay;
     tvIdx = ((tvIdx % slides) + slides) % slides;
     if(ind) ind.textContent = `স্লাইড ${toBnNum(tvIdx + 1)} / ${toBnNum(slides)}`;
 
+    const jarBtn = document.getElementById('tv-jump-allres');
     const jrBtn = document.getElementById('tv-jump-roster');
     const jaBtn = document.getElementById('tv-jump-absent');
+    const tcBtn = document.getElementById('tv-toggle-champ');
+    if(jarBtn) jarBtn.style.background = (tvIdx >= allResStart && tvIdx < ptIdx) ? '#15803d' : '';
     if(jrBtn) jrBtn.style.background = (tvIdx >= rStart && tvIdx < aStart) ? '#0284c7' : '';
     if(jaBtn) jaBtn.style.background = (tvIdx >= aStart) ? '#be123c' : '';
+    if(tcBtn){
+      tcBtn.textContent = _tvShowChamp187 ? '🏅 চ্যাম্পিয়ন: চালু' : '🏅 চ্যাম্পিয়ন: বন্ধ';
+      tcBtn.style.background = _tvShowChamp187 ? '#b45309' : '';
+    }
+
+    const mkResCardHtml = x => `
+      <div class="tv-card">
+        <h3>${(CN[x.cat]||x.cat)}${x.sec ? ' (' + (SN[x.sec]||x.sec) + ' বিভাগ)' : ''} — ${esc(x.ev)}</h3>
+        ${(x.win||[]).slice().sort((a,b)=>a.pos-b.pos).map(w => {
+          const meta = resolveWinnerMeta(x, w);
+          const sub = [meta.line1, meta.line2].filter(Boolean).join(' • ');
+          return `<div class="tv-win-row">
+            <div class="tv-med tv-m${Math.min(4, w.pos||4)}">${toBnNum(w.pos)}</div>
+            <div><b>${esc(w.name)}</b> <span class="tv-win-chest">(চেস্ট: ${esc(w.chest)})</span>${sub ? `<br><span class="tv-win-sub">${esc(sub)}</span>` : ''}</div>
+          </div>`;
+        }).join('')}
+      </div>`;
 
     if(tvIdx === 0){
       const latest = rs.slice(-2).reverse();
       if(!latest.length){
+        body.style.justifyContent = 'center';
         body.innerHTML = `<div class="tv-slide-hd">📢 সর্বশেষ প্রকাশিত ফলাফল</div><div class="tv-empty">এখনও কোনো ফলাফল প্রকাশিত হয়নি। ফলাফল প্রকাশিত হলেই এখানে স্বয়ংক্রিয়ভাবে দেখাবে।</div>`;
         return;
       }
-      body.innerHTML = `<div class="tv-slide-hd">📢 সর্বশেষ প্রকাশিত ফলাফল</div><div class="tv-grid">` +
-        latest.map(x => `
-          <div class="tv-card">
-            <h3>${(CN[x.cat]||x.cat)}${x.sec ? ' (' + (SN[x.sec]||x.sec) + ' বিভাগ)' : ''} — ${esc(x.ev)}</h3>
-            ${(x.win||[]).slice().sort((a,b)=>a.pos-b.pos).map(w => {
-              const meta = resolveWinnerMeta(x, w);
-              const sub = [meta.line1, meta.line2].filter(Boolean).join(' • ');
-              return `<div class="tv-win-row">
-                <div class="tv-med tv-m${Math.min(4, w.pos||4)}">${toBnNum(w.pos)}</div>
-                <div><b>${esc(w.name)}</b> <span class="tv-win-chest">(চেস্ট: ${esc(w.chest)})</span><br><span class="tv-win-sub">${esc(sub)}</span></div>
-              </div>`;
-            }).join('')}
-          </div>`).join('') + `</div>`;
+      body.style.justifyContent = 'center';
+      body.innerHTML = `<div class="tv-slide-hd">📢 সর্বশেষ প্রকাশিত ফলাফল</div><div class="tv-grid">` + latest.map(mkResCardHtml).join('') + `</div>`;
+      return;
     }
-    else if(tvIdx === 1){
+    else if(tvIdx >= allResStart && tvIdx < ptIdx){
+      const pgIdx = tvIdx - allResStart;
+      const items = allResPages[pgIdx] || [];
+      body.style.justifyContent = items.length ? 'flex-start' : 'center';
+      if(!items.length){
+        body.innerHTML = `<div class="tv-slide-hd">🏆 প্রকাশিত সকল ফলাফল</div><div class="tv-empty">এখনও কোনো ফলাফল প্রকাশিত হয়নি।</div>`;
+        return;
+      }
+      body.innerHTML = `<div class="tv-slide-hd">🏆 প্রকাশিত সকল ফলাফল (পৃষ্ঠা ${toBnNum(pgIdx + 1)} / ${toBnNum(allResPages.length)} • মোট ${toBnNum(rs.length)}টি ইভেন্ট)</div><div class="tv-grid-4">` + items.map(mkResCardHtml).join('') + `</div>`;
+      return;
+    }
+    else if(tvIdx === ptIdx){
       const list = champ.schoolsRank.slice(0, 8);
+      body.style.justifyContent = 'center';
       body.innerHTML = `<div class="tv-slide-hd">📊 শীর্ষ পয়েন্ট টেবিল</div>
         <div class="tv-card" style="max-width:960px;width:100%;margin:0 auto">
           ${list.length ? `<table class="tv-tbl"><tr><th>ক্রম</th><th>ইউনিট / বিদ্যালয়ের নাম</th><th style="text-align:right">মোট পয়েন্ট</th></tr>${list.map(([nm, pt], i) => `<tr><td>${i===0?'🥇':i===1?'🥈':i===2?'🥉':toBnNum(i+1)}</td><td><b>${esc(nm)}</b></td><td style="text-align:right" class="tv-pts">${toBnNum(pt)}</td></tr>`).join('')}</table>` : '<p class="tv-empty">পয়েন্ট টেবিল এখনও প্রস্তুত হয়নি।</p>'}
         </div>`;
+      return;
     }
-    else if(tvIdx === 2){
+    else if(champIdx >= 0 && tvIdx === champIdx){
       const mkBox = (arr, title) => `
         <div class="tv-card">
           <h3>${title}</h3>
@@ -10748,30 +10887,11 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
               <div class="tv-pts">${toBnNum(r.pts)} পয়েন্ট</div>
             </div>`).join('') : '<p class="tv-empty" style="font-size:16px">তথ্য নেই</p>'}
         </div>`;
+      body.style.justifyContent = 'center';
       body.innerHTML = `<div class="tv-slide-hd">🏆 ব্যক্তিগত চ্যাম্পিয়ন (Individual Champion)</div><div class="tv-grid">${mkBox(champ.boys, '🏃 বালক বিভাগ (শীর্ষ ৪)')}${mkBox(champ.girls, '🏃‍♀️ বালিকা বিভাগ (শীর্ষ ৪)')}</div>`;
+      return;
     }
-    else if(tvIdx === 3) {
-      const cultRs = rs.filter(x => x.cat === 'cult');
-      const teachRs = rs.filter(x => x.cat === 'teach');
-      const mkCatResBox = (arr, title) => `
-        <div class="tv-card">
-          <h3>${title}</h3>
-          ${arr.length ? arr.map(x => `
-            <div style="margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.12)">
-              <div style="font-weight:700;font-size:15px;margin-bottom:4px;color:#facc15">${x.sec ? (SN[x.sec]||x.sec) + ' বিভাগ — ' : ''}${esc(x.ev)}</div>
-              ${(x.win||[]).slice().sort((a,b)=>a.pos-b.pos).slice(0, 4).map(w => {
-                const meta = resolveWinnerMeta(x, w);
-                const sub = [meta.line1, meta.line2].filter(Boolean).join(' • ');
-                return `<div class="tv-win-row" style="padding:3px 0">
-                  <div class="tv-med tv-m${Math.min(4, w.pos||4)}">${toBnNum(w.pos)}</div>
-                  <div><b>${esc(w.name)}</b> <span class="tv-win-chest">(${esc(w.chest)})</span>${sub ? `<br><span class="tv-win-sub">${esc(sub)}</span>` : ''}</div>
-                </div>`;
-              }).join('')}
-            </div>`).join('') : '<p class="tv-empty" style="font-size:16px">এখনও ফলাফল প্রকাশিত হয়নি</p>'}
-        </div>`;
-      body.innerHTML = `<div class="tv-slide-hd">🎨 সাংস্কৃতিক ও 👨‍🏫 শিক্ষক-শিক্ষিকা বিভাগ</div><div class="tv-grid">${mkCatResBox(cultRs, '🎨 সাংস্কৃতিক বিভাগ')}${mkCatResBox(teachRs, '👨‍🏫 শিক্ষক-শিক্ষিকা বিভাগ')}</div>`;
-    }
-    else if(tvIdx === 4) {
+    else if(tvIdx === schedIdx) {
       let rows = [];
       try {
         const uid = (typeof ME !== 'undefined' && ME && ME.id) ? ME.id : 'default';
@@ -10788,17 +10908,20 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
           { time: '০২:৩০ - ০৩:৩০', track: 'শিক্ষক-শিক্ষিকা দৌড়', field: 'ফাইনাল ইভেন্ট', cult: 'পুরস্কার বিতরণী' }
         ];
       }
+      body.style.justifyContent = 'center';
       body.innerHTML = `<div class="tv-slide-hd">🕒 আজকের ক্রীড়া ও সাংস্কৃতিক সূচি</div>
         <div class="tv-card" style="max-width:1100px;width:100%;margin:0 auto">
           <table class="tv-tbl"><tr><th>সময়</th><th>ট্র্যাক ইভেন্ট</th><th>ফিল্ড ইভেন্ট</th><th>সাংস্কৃতিক / বিশেষ</th></tr>
             ${rows.slice(0, 7).map(r => `<tr><td class="tv-time">${esc(r.time)}</td><td>${esc(r.track||'-')}</td><td>${esc(r.field||'-')}</td><td>${esc(r.cult||'-')}</td></tr>`).join('')}
           </table>
         </div>`;
+      return;
     }
-    else if(tvIdx === 5) {
+    else if(tvIdx === cerIdx) {
       const seqList = (typeof window.saGetActiveCerSeq157 === 'function')
         ? window.saGetActiveCerSeq157().filter(it => !it.hidden)
         : [];
+      body.style.justifyContent = 'center';
       body.innerHTML = `<div class="tv-slide-hd">🎙️ আজকের মঞ্চ অনুষ্ঠান সূচি</div>
         <div class="tv-card" style="max-width:1050px;width:100%;margin:0 auto">
           ${seqList.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;text-align:left">
@@ -10808,6 +10931,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
             </div>`).join('')}
           </div>` : `<div class="tv-empty">এখনও কোনো মঞ্চ অনুষ্ঠান সূচি সেট করা হয়নি।</div>`}
         </div>`;
+      return;
     }
     else if(tvIdx >= rStart && tvIdx < aStart) {
       const pageBlocks = evData.rosterPages[tvIdx - rStart] || [];
@@ -10867,7 +10991,6 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
           </div>`).join('')}</div>` : `<div class="tv-empty" style="margin-top:24px">✅ সক্রিয় ইভেন্টগুলোতে কোনো প্রতিযোগী অনুপস্থিত (Absent) নেই!</div>`}`;
       return;
     }
-    body.style.justifyContent = 'center';
   }
 
   window.saRefreshTvSlide = function(){ const el = document.getElementById('sa-live-tv'); if(el && el.classList.contains('open')){ try{ renderTvSlide(); }catch(e){} } };
@@ -12197,23 +12320,24 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
 
     return `
       <div id="sa-mic-center-171">${typeof window.saRenderMicCenter171Html === 'function' ? window.saRenderMicCenter171Html() : ''}</div>
-      <div class="cd">
+      <div class="cd sa-rl-hc-187">
         <h2>📊 অফিশিয়াল সামারি রিপোর্ট ও লাইভ সেন্টার</h2>
         <div class="g" style="margin:10px 0">
-          <div class="res" style="text-align:center"><div class="mu" style="color:#e2e8f0;font-weight:600">মোট ${ME.role==='circle'?'জিপি':(ME.role==='sub'?'সার্কেল':'বিদ্যালয়')}</div><b style="font-size:22px;color:var(--a)">${ss.length}</b></div>
-          <div class="res" style="text-align:center"><div class="mu">মোট প্রতিযোগী</div><b style="font-size:22px;color:var(--a)">${ath.length}</b></div>
-          <div class="res" style="text-align:center"><div class="mu">সম্পন্ন ইভেন্ট</div><b style="font-size:22px;color:var(--ok)">${rs.length} / ${ALLEV.length}</b></div>
-          <div class="res" style="text-align:center"><div class="mu">QR উপস্থিতি</div><b style="font-size:22px;color:#facc15">${attCount}</b></div>
+          <div class="res sa-rl-stat-187"><div class="sa-rl-lbl-187">মোট ${ME.role==='circle'?'জিপি':(ME.role==='sub'?'সার্কেল':'বিদ্যালয়')}</div><b class="sa-rl-val-187" style="color:#38bdf8">${ss.length}</b></div>
+          <div class="res sa-rl-stat-187"><div class="sa-rl-lbl-187">মোট প্রতিযোগী</div><b class="sa-rl-val-187" style="color:#38bdf8">${ath.length}</b></div>
+          <div class="res sa-rl-stat-187"><div class="sa-rl-lbl-187">সম্পন্ন ইভেন্ট</div><b class="sa-rl-val-187" style="color:#4ade80">${rs.length} / ${ALLEV.length}</b></div>
+          <div class="res sa-rl-stat-187"><div class="sa-rl-lbl-187">QR উপস্থিতি</div><b class="sa-rl-val-187" style="color:#fde047">${attCount}</b></div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
           <button class="b p" onclick="window.saPrintSummaryReport()">📊 অফিশিয়াল সামারি রিপোর্ট (PDF)</button>
           <button class="b" onclick="window.saPrintLiveQrPoster()">📱 লাইভ ট্র্যাকার QR (গেট পোস্টার)</button>
           <button class="b" onclick="window.saDownloadWinnerPoster()">🖼️ বিজয়ী পোস্টার কার্ড (PNG)</button>
           <button class="b" onclick="window.saOpenScoreboard()">📺 লাইভ স্কোরবোর্ড (প্রজেক্টর মোড)</button>
+          <button class="b" onclick="window.saOpenVoiceCorrection && window.saOpenVoiceCorrection()">🎛️ ভয়েস ডিকশনারি / কারেকশন</button>
         </div>
       </div>
 
-      <div class="cd">
+      <div class="cd sa-rl-hc-187">
         <h2>💾 অফলাইন ডেটা ব্যাকআপ ও জাজ রেজাল্ট মার্জ</h2>
         <p class="mu">বিচারকদের ফোন থেকে আসা ফলাফলের JSON ফাইল এখানে আপলোড করলে আগের কোনো ডেটা না মুছেই মূল ফোনে জুড়ে যাবে।</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -12225,7 +12349,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
         </div>
       </div>
 
-      <div class="cd">
+      <div class="cd sa-rl-hc-187">
         <h2>⚖️ বিচারক প্যানেল (Judge) লগইন সেটিংস</h2>
         <p class="mu">হোম পেজে থাকা "⚖️ বিচারক প্যানেল"-এর ডিফল্ট আইডি ও পিন এখান থেকে পরিবর্তন করতে পারবেন।</p>
         <div class="g">
@@ -13657,7 +13781,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     `;
 
     const callingPinCard = `
-      <div class="cd">
+      <div class="cd sa-rl-hc-187">
         <h2>📢 কলিং রুম (Calling Room) লগইন সেটিংস</h2>
         <div class="g">
           <div><label class="mu">কলিং রুম আইডি</label><input id="sa-cid-set" value="${esc(getCallingId())}"></div>
@@ -13667,7 +13791,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       </div>
     `;
 
-    return monitorCard + baseHtml + callingPinCard;
+    return baseHtml + callingPinCard;
   };
 
   window.saMonitorPick = function(i){
@@ -30261,6 +30385,171 @@ else if(tab === 'audio'){
   setTimeout(function(){
     try { window.saReconcileAllResultsAtt183(false); } catch(e){}
   }, 400);
+})();
+</script>
+
+<style id="sa-v187-style">
+.sa-rl-hc-187{background:#0f172a!important;color:#f8fafc!important;border:1.5px solid #38bdf8!important}
+.sa-rl-hc-187 h2{color:#fde047!important;text-shadow:none!important}
+.sa-rl-hc-187 .mu,.sa-rl-hc-187 p,.sa-rl-hc-187 label{color:#e2e8f0!important;font-weight:600}
+.sa-rl-hc-187 input{background:#1e293b!important;color:#ffffff!important;border:1.5px solid #64748b!important}
+.sa-rl-stat-187{text-align:center;background:#1e293b!important;border:1.5px solid #475569!important;border-radius:10px;padding:10px}
+.sa-rl-lbl-187{color:#f1f5f9!important;font-size:14px;font-weight:700;margin-bottom:4px}
+.sa-rl-val-187{font-size:24px;font-weight:900;display:block}
+.sa-nd-tbl{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
+.sa-nd-tbl th,.sa-nd-tbl td{border:1px solid #334155;padding:6px 8px;color:#f8fafc}
+.sa-nd-tbl th{background:#1e3a5f;color:#fde047}
+</style>
+<script id="sa-v187-upgrades">
+(function(){
+  if(window._saV187Loaded) return;
+  window._saV187Loaded = true;
+
+  const STARTER_NAME_DICT = [
+    ['SK', 'শেখ'], ['MD', 'মহম্মদ'], ['ASRAFUL', 'আশরাফুল'], ['ALI', 'আলী'],
+    ['MAITY', 'মাইতি'], ['MANDAL', 'মণ্ডল'], ['MONDAL', 'মণ্ডল'], ['DAS', 'দাস'],
+    ['JANA', 'জানা'], ['BERA', 'বেড়া'], ['GHOSH', 'ঘোষ'], ['ROY', 'রায়'],
+    ['PATRA', 'পাত্র'], ['SANTRA', 'সাঁতরা'], ['DOLAI', 'দোলই'], ['MALIK', 'মালিক'],
+    ['MANNA', 'মান্না'], ['SAHOO', 'সাহু'], ['SAHU', 'সাহু'], ['PRADHAN', 'প্রধান'],
+    ['SHIT', 'শীট'], ['PAL', 'পাল'], ['KAR', 'কর'], ['DEY', 'দে'],
+    ['BANERJEE', 'ব্যানার্জী'], ['CHATTERJEE', 'চ্যাটার্জী'], ['MUKHERJEE', 'মুখার্জী'],
+    ['CHAKRABORTY', 'চক্রবর্তী'], ['DUTTA', 'দত্ত'], ['KHAN', 'খান'], ['BEGUM', 'বেগম'],
+    ['KHATUN', 'খাতুন'], ['BIBI', 'বিবি'], ['SHREE', 'শ্রী'], ['KUMAR', 'কুমার'],
+    ['KUMARI', 'কুমারী'], ['DEVI', 'দেবী'], ['RANI', 'রানী']
+  ];
+
+  function getDict(){
+    if(typeof DB === 'undefined' || !DB) return {};
+    if(!DB.nameDict || typeof DB.nameDict !== 'object') DB.nameDict = {};
+    return DB.nameDict;
+  }
+
+  window.saNdAdd187 = function(){
+    const eEl = document.getElementById('sa-nd-en-187');
+    const bEl = document.getElementById('sa-nd-bn-187');
+    const en = (eEl ? eEl.value : '').trim().toUpperCase();
+    const bn = (bEl ? bEl.value : '').trim();
+    if(!en || !bn) return info('⚠️ ইংরেজি ও বাংলা — দুটি ঘরই পূরণ করুন।');
+    const d = getDict();
+    d[en] = bn;
+    if(typeof sv === 'function') sv();
+    if(eEl) eEl.value = '';
+    if(bEl) bEl.value = '';
+    renderOwnerNameDictCard187();
+    info(`✅ ডিকশনারিতে সেভ হয়েছে: <b>${esc(en)}</b> → <b>${esc(bn)}</b>`);
+  };
+
+  window.saNdDel187 = function(key){
+    const d = getDict();
+    if(Object.prototype.hasOwnProperty.call(d, key)){
+      delete d[key];
+      if(typeof sv === 'function') sv();
+      renderOwnerNameDictCard187();
+    }
+  };
+
+  window.saNdDownloadXlsx187 = function(){
+    if(typeof XLSX === 'undefined') return info('⚠️ এক্সেল লাইব্রেরি এখনো লোড হয়নি, কয়েক সেকেন্ড পর আবার চেষ্টা করুন।');
+    const d = getDict();
+    const keys = Object.keys(d).sort();
+    const rows = [['English', 'Bengali']];
+    if(keys.length){
+      keys.forEach(k => rows.push([k, d[k]]));
+    } else {
+      STARTER_NAME_DICT.forEach(pair => rows.push(pair));
+    }
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols'] = [{ wch: 24 }, { wch: 28 }];
+    XLSX.utils.book_append_sheet(wb, ws, 'NameDictionary');
+    XLSX.writeFile(wb, 'english-bengali-name-dictionary.xlsx');
+  };
+
+  window.saNdUploadXlsx187 = function(inp){
+    const f = inp && inp.files && inp.files[0];
+    if(!f) return;
+    if(typeof XLSX === 'undefined') return info('⚠️ এক্সেল লাইব্রেরি লোড হয়নি।');
+    f.arrayBuffer().then(buf => {
+      const wb = XLSX.read(buf);
+      const ws = wb.Sheets.NameDictionary || wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+      const d = getDict();
+      let added = 0, updated = 0, skipped = 0;
+      rows.forEach((r, idx) => {
+        if(!Array.isArray(r) || r.length < 2) return;
+        const en = String(r[0] == null ? '' : r[0]).trim().toUpperCase();
+        const bn = String(r[1] == null ? '' : r[1]).trim();
+        if(!en || !bn) { if(idx > 0) skipped++; return; }
+        if(idx === 0 && (en === 'ENGLISH' || en === 'EN' || en === 'NAME')) return;
+        if(d[en]) updated++; else added++;
+        d[en] = bn;
+      });
+      if(typeof sv === 'function') sv();
+      inp.value = '';
+      renderOwnerNameDictCard187();
+      info(`✅ ডিকশনারি আপডেট সম্পন্ন!<br>নতুন যোগ: <b>${added}</b>টি | আপডেট: <b>${updated}</b>টি${skipped ? ` | বাদ: ${skipped}টি` : ''}`);
+    }).catch(() => info('⚠️ এক্সেল ফাইলটি পড়া যায়নি। অনুগ্রহ করে সঠিক .xlsx ফাইল আপলোড করুন।'));
+  };
+
+  window.saNdFilter187 = function(val){
+    window._saNdQ187 = String(val || '').trim().toLowerCase();
+    renderOwnerNameDictList187();
+  };
+
+  function renderOwnerNameDictList187(){
+    const wrap = document.getElementById('sa-nd-list-187');
+    if(!wrap) return;
+    const d = getDict();
+    const q = (window._saNdQ187 || '').toLowerCase();
+    const keys = Object.keys(d).sort().filter(k => !q || k.toLowerCase().includes(q) || String(d[k]||'').toLowerCase().includes(q));
+    if(!keys.length){
+      wrap.innerHTML = `<div class="mu" style="margin-top:6px">${Object.keys(d).length ? 'কোনো মিল পাওয়া যায়নি।' : 'এখনো কোনো নাম যোগ করা হয়নি। নিচে «ডিকশনারি এক্সেল ডাউনলোড» করে নাম সাজিয়ে আপলোড করতে পারেন বা সরাসরি যোগ করুন।'}</div>`;
+      return;
+    }
+    wrap.innerHTML = `<div style="max-height:260px;overflow-y:auto;margin-top:6px"><table class="sa-nd-tbl"><thead><tr><th>English</th><th>বাংলা (Bengali)</th><th style="width:74px">অ্যাকশন</th></tr></thead><tbody>` +
+      keys.slice(0, 200).map(k => `<tr><td><b>${esc(k)}</b></td><td>${esc(d[k])}</td><td><button type="button" class="b d s" onclick="window.saNdDel187(${esc(JSON.stringify(k))})">মুছুন</button></td></tr>`).join('') +
+      `</tbody></table></div>` + (keys.length > 200 ? `<div class="mu" style="margin-top:4px">মোট ${keys.length}টি এন্ট্রি (প্রথম ২০০টি দেখানো হচ্ছে, খুঁজতে ওপরের সার্চ বক্স ব্যবহার করুন)।</div>` : '');
+  }
+
+  function renderOwnerNameDictCard187(){
+    if(typeof ME === 'undefined' || !ME || ME.role !== 'owner' || typeof TAB === 'undefined' || TAB !== 'set') return;
+    const app = document.getElementById('app');
+    if(!app) return;
+    const d = getDict();
+    const cnt = Object.keys(d).length;
+    let card = document.getElementById('sa-namedict-card-187');
+    if(!card){
+      card = document.createElement('div');
+      card.id = 'sa-namedict-card-187';
+      card.className = 'cd sa-rl-hc-187';
+      app.appendChild(card);
+    }
+    card.innerHTML = `
+      <h2>📖 ইংরেজি → বাংলা নাম ডিকশনারি (${cnt}টি শব্দ)</h2>
+      <p class="mu">এখানে ইংরেজি নাম বা পদবির সঠিক বাংলা বানান সেভ করে রাখলে এন্ট্রি ফর্ম ও এক্সেল আপলোডে স্বয়ংক্রিয়ভাবে সেই সঠিক বাংলা নামটিই বসবে। ক্লাউড সিঙ্ক করলে সব জিপি ও স্কুলেও এটি কাজ করবে।</p>
+      <div class="g" style="margin:6px 0">
+        <div><label class="mu">ইংরেজি শব্দ / নাম (যেমন: ASRAFUL বা MAITY)</label><input id="sa-nd-en-187" placeholder="ENGLISH NAME" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()"></div>
+        <div><label class="mu">সঠিক বাংলা বানান (যেমন: আশরাফুল বা মাইতি)</label><input id="sa-nd-bn-187" placeholder="বাংলা বানান"></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 10px">
+        <button type="button" class="b p" onclick="window.saNdAdd187()">➕ যোগ / আপডেট করুন</button>
+        <button type="button" class="b" onclick="window.saNdDownloadXlsx187()">📄 ডিকশনারি এক্সেল ডাউনলোড (.xlsx)</button>
+        <label class="b" style="display:inline-flex;align-items:center;cursor:pointer">
+          ⬆ এক্সেল আপলোড (.xlsx)
+          <input type="file" accept=".xlsx,.xls" style="display:none" onchange="window.saNdUploadXlsx187(this)">
+        </label>
+      </div>
+      <input type="text" placeholder="🔎 ডিকশনারিতে খুঁজুন (ইংরেজি বা বাংলা)..." value="${esc(window._saNdQ187 || '')}" oninput="window.saNdFilter187(this.value)">
+      <div id="sa-nd-list-187"></div>
+    `;
+    renderOwnerNameDictList187();
+  }
+
+  const _origAfterDraw187 = window.afterDraw;
+  window.afterDraw = function(){
+    if(typeof _origAfterDraw187 === 'function') _origAfterDraw187.apply(this, arguments);
+    try { renderOwnerNameDictCard187(); } catch(e){}
+  };
 })();
 </script>
 </body></html>
