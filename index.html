@@ -281,9 +281,10 @@ return h}
 const CLS=[['PP','প্রি-প্রাইমারি'],['I','ক্লাস I'],['II','ক্লাস II'],['III','ক্লাস III'],['IV','ক্লাস IV'],['V','ক্লাস V']],CLM={PP:'প্রি-প্রাইমারি'};
 const clsL=c=>CLM[c]||c||'',dobf=d=>d?String(d).split('-').reverse().join('/'):'';
 const escOf=id=>(DB.e||[]).filter(e=>e.owner===id);
-function escList(){const l=escOf(ME.id);return l.length?`<div class="tw"><table><tr><th>নাম</th><th>মোবাইল</th><th></th></tr>${l.map(e=>`<tr><td>${esc(e.name)}</td><td>${esc(e.mob)}</td><td>${ME.locked?'':`<button class="b d s" onclick="delX(${e.id})">মুছুন</button>`}</td></tr>`).join('')}</table></div>`:'<p class="mu">কোনো এসকর্ট যোগ করা হয়নি</p>'}
-function escForm(){return`<div class="cd"><h2>এসকর্ট — ${LVL[ME.lvl||ME.role]||RN[ME.role]}: ${esc(ME.name)}</h2><div class="g"><input id="xn" placeholder="এসকর্টের নাম (ইংরেজি)" style="text-transform:uppercase" oninput="UP(this)"><input id="xm" type="tel" placeholder="মোবাইল নম্বর"></div><button class="b p" onclick="addX()">এসকর্ট যোগ করুন</button>${escList()}</div>`}
-function addX(){const n=$('xn').value.trim().toUpperCase(),m=$('xm').value.replace(/\D/g,'');if(!n)return info('এসকর্টের নাম দিন');if(m.length<10)return info('সঠিক মোবাইল নম্বর দিন');DB.e.push({id:Date.now()+Math.random(),owner:ME.id,name:n,mob:m});sv();draw()}
+const escChildLbl188=r=>({sub:'সার্কেল',circle:'জিপি',gp:'বিদ্যালয়'})[r]||'';
+function escList(){const l=escOf(ME.id),isAdm=['sub','circle','gp'].includes(ME.role),cl=escChildLbl188(ME.role);return l.length?`<div class="tw"><table><tr>${isAdm?`<th>${cl}-এর নাম</th>`:''}<th>নাম</th><th>মোবাইল</th><th></th></tr>${l.map(e=>`<tr>${isAdm?`<td>${esc(e.unit||'')}</td>`:''}<td>${esc(e.name)}</td><td>${window.saTelLink188?window.saTelLink188(e.mob):esc(e.mob)}</td><td>${ME.locked?'':`<button class="b d s" onclick="delX(${e.id})">মুছুন</button>`}</td></tr>`).join('')}</table></div>`:'<p class="mu">কোনো এসকর্ট যোগ করা হয়নি</p>'}
+function escForm(){const isAdm=['sub','circle','gp'].includes(ME.role),cl=escChildLbl188(ME.role),chList=isAdm?kids(ME.id).map(k=>k.name).filter(Boolean).sort():[];return`<div class="cd"><h2>এসকর্ট — ${LVL[ME.lvl||ME.role]||RN[ME.role]}: ${esc(ME.name)}</h2><div class="g">${isAdm?`<input id="xu" list="sa-esc-units-dl" placeholder="${cl}-এর নাম (বাছুন বা লিখুন)" autocomplete="off"><datalist id="sa-esc-units-dl">${chList.map(nm=>`<option value="${esc(nm)}"></option>`).join('')}</datalist>`:''}<input id="xn" placeholder="এসকর্টের নাম (ইংরেজি)" style="text-transform:uppercase" oninput="UP(this)"><input id="xm" type="tel" placeholder="মোবাইল নম্বর"></div><button class="b p" onclick="addX()">এসকর্ট যোগ করুন</button>${escList()}</div>`}
+function addX(){const isAdm=['sub','circle','gp'].includes(ME.role),cl=escChildLbl188(ME.role),un=isAdm&&$('xu')?$('xu').value.trim():'',n=$('xn').value.trim().toUpperCase(),m=$('xm').value.replace(/\D/g,'');if(isAdm&&!un)return info(`${cl}-এর নাম দিন`);if(!n)return info('এসকর্টের নাম দিন');if(m.length<10)return info('সঠিক মোবাইল নম্বর দিন');const rec={id:Date.now()+Math.random(),owner:ME.id,name:n,mob:m};if(isAdm)rec.unit=un;DB.e.push(rec);sv();draw()}
 const delX=id=>conf('এসকর্ট মুছবেন?',()=>{DB.e=DB.e.filter(e=>e.id!==id);sv();draw()});
 const lk=(id,v)=>{const run=un=>conf((v?'এই স্কুলের এন্ট্রি লক হবে (স্কুল আর পরিবর্তন করতে পারবে না)।':'এই স্কুলের এন্ট্রি আনলক হবে (সংশোধন করা যাবে)।')+(un?'<br><b>চেস্ট ফাইনালাইজও খুলে যাবে।</b>':''),()=>{if(un)ME.chLocked=false;const u=U(id);u.locked=!!v;if(v)u.lockedAt=Date.now();else delete u.lockedAt;sv();draw();if(un)setTimeout(()=>info('চেস্ট ফাইনালাইজ খুলে গেছে। নতুন এন্ট্রি হলে আবার চেস্ট তৈরি করে ফাইনালাইজ করুন।'),60)});if(!v&&ME&&ME.chLocked&&['gp','circle','sub'].includes(ME.role))window.askPin('চেস্ট ফাইনালাইজড আছে। ইউনিট আনলক করতে আপনার পিন দিন।',()=>run(true));else run(false)};
 function subList(){const ss=ME.role==='owner'?DB.u.filter(u=>u.role==='school'):schools(ME.id),cats=[['boys','A'],['boys','B'],['boys','C'],['girls','A'],['girls','B'],['girls','C'],['cult','A'],['cult','B'],['teach','']];let tot=0;
@@ -305,7 +306,7 @@ return`<div class="cd"><h2>📋 জমা তালিকা — ${ss.length}ট
 const orgLine=u=>['gp','circle','sub'].map(r=>{const x=up(u,r);return x&&x.id!==u.id?RN[r]+': '+esc(x.name):''}).filter(Boolean).join(' • ');
 const hdr=(u,t)=>`<div class="ttl"><b style="font-size:17px">${esc(DB.cfg.h)}</b><br>${esc(DB.cfg.s)} ${esc(DB.cfg.d)}<br><b>${RN[u.role]}: ${esc(u.name)}</b> <span style="font-size:11px">${orgLine(u)}</span><br><b>${t}</b></div>`;
 const sigBox=u=>`<div style="display:flex;justify-content:flex-end;margin-top:20mm"><div style="border-top:1px solid #000;padding:3px 16px;text-align:center">${u.role==='school'?'প্রধান শিক্ষকের স্বাক্ষর ও সিল':'দায়িত্বপ্রাপ্ত কর্তৃপক্ষের স্বাক্ষর ও সিল'}</div></div>`;
-const escTbl=(u,l)=>l.length?`<h3>এসকর্ট (${l.length} জন)</h3><table><tr><th>ক্রম</th><th>নাম</th><th>মোবাইল</th><th>${LVL[u.lvl||u.role]||RN[u.role]}</th></tr>${l.map((e,i)=>`<tr><td>${i+1}</td><td>${esc(e.name)}</td><td>${esc(e.mob)}</td><td>${esc(u.name)}</td></tr>`).join('')}</table>`:'';
+const escTbl=(u,l)=>{if(!l.length)return'';const isAdm=u&&['sub','circle','gp'].includes(u.role),cl=escChildLbl188(u.role);return`<h3>এসকর্ট (${l.length} জন)</h3><table><tr><th>ক্রম</th>${isAdm?`<th>${cl}-এর নাম</th>`:''}<th>নাম</th><th>মোবাইল</th>${isAdm?'':`<th>${LVL[u.lvl||u.role]||RN[u.role]}</th>`}</tr>${l.map((e,i)=>`<tr><td>${i+1}</td>${isAdm?`<td>${esc(e.unit||u.name)}</td>`:''}<td>${esc(e.name)}</td><td>${window.saTelLink188?window.saTelLink188(e.mob):esc(e.mob)}</td>${isAdm?'':`<td>${esc(u.name)}</td>`}</tr>`).join('')}</table>`};
 function entTbl(a,c,s){const l=a.filter(x=>x.cat===c&&x.sec===s);if(!l.length)return'';return`<h3>${CN[c]}${s?' — '+SN[s]+' বিভাগ':''} (${l.length} জন)</h3><table><tr><th>ক্রম</th><th>চেস্ট</th><th>নাম</th><th>বাবার নাম</th><th>জন্মতারিখ</th><th>ক্লাস</th><th>PEN</th><th>ইভেন্ট</th><th>মোবাইল</th></tr>${l.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.chest)}</td><td>${esc(x.name)}<br>${esc(x.bn)}</td><td>${esc(x.father)}</td><td>${dobf(x.dob)}</td><td>${esc(clsL(x.cls))}</td><td>${esc(x.pen)}</td><td>${esc(x.ev.join(', '))}</td><td>${esc(x.mob)}</td></tr>`).join('')}</table>`}
 function entH(u){const a=DB.a.filter(x=>x.school===u.id).sort(window.pCmp),e=escOf(u.id);if(!a.length&&!e.length)return null;
 const p1=['boys','girls'].map(c=>secs(c).map(s=>entTbl(a,c,s)).join('')).join(''),p2=['cult'].map(c=>secs(c).map(s=>entTbl(a,c,s)).join('')).join('')+entTbl(a,'teach','')+escTbl(u,e);
@@ -338,7 +339,7 @@ return`<style>@page{size:A4 portrait;margin:6mm}table{font-size:9px!important}td
 window.entH=function(u){const a=DB.a.filter(x=>x.school===u.id).sort(window.pCmp),e=escOf(u.id);if(!a.length&&!e.length)return null;
 const bnD=n=>String(n).replace(/[0-9]/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 const sc=a.some(x=>x.sch),W=sc?[3,5,17,17,13,8,4,12,12,9]:[3,5,22,0,17,9,5,12,17,10],th=(t,i)=>`<th style="width:${W[i]}%">${t}</th>`,F='class="fit"';
-const mkRows=(items,startIdx)=>items.map((x,i)=>`<tr><td>${startIdx+i+1}</td><td>${esc(x.chest)}</td><td ${F}>${esc(x.name)}<br>${esc(x.bn)}</td>${sc?`<td ${F}>${esc(x.sch||'')}</td>`:''}<td ${F}>${esc(x.father)}</td><td>${dobf(x.dob)}</td><td>${esc(clsL(x.cls))}</td><td class="fit" style="font-size:9.5px;word-break:break-all;overflow-wrap:anywhere;line-height:1.1">${esc(x.pen)}</td><td ${F}>${esc(x.ev.join(', '))}</td><td ${F}>${esc(x.mob)}</td></tr>`).join('');
+const mkRows=(items,startIdx)=>items.map((x,i)=>`<tr><td>${startIdx+i+1}</td><td>${esc(x.chest)}</td><td ${F}>${esc(x.name)}<br>${esc(x.bn)}</td>${sc?`<td ${F}>${esc(x.sch||'')}</td>`:''}<td ${F}>${esc(x.father)}</td><td>${dobf(x.dob)}</td><td>${esc(clsL(x.cls))}</td><td class="fit" style="font-size:9.5px;word-break:break-all;overflow-wrap:anywhere;line-height:1.1">${esc(x.pen)}</td><td ${F}>${esc(x.ev.join(', '))}</td><td class="fit" style="font-size:9.5px">${window.saTelLink188?window.saTelLink188(x.mob):esc(x.mob)}</td></tr>`).join('');
 const mkTbl=(c,s,items,startIdx,tot)=>`<h3>${CN[c]}${s?' — '+SN[s]+' বিভাগ':''} (${tot} জন)</h3><table class="fx" style="table-layout:fixed;width:100%"><tr>${th('ক্রম',0)}${th('চেস্ট',1)}${th('নাম',2)}${sc?th('বিদ্যালয়',3):''}${th('বাবার নাম',4)}${th('জন্মতারিখ',5)}${th('ক্লাস',6)}${th('PEN',7)}${th('ইভেন্ট',8)}${th('মোবাইল',9)}</tr>${mkRows(items,startIdx)}</table>`;
 const pag=(title,catList,extraHtml)=>{
   const MAX=20,pages=[];let cur=[],cnt=0;
@@ -585,8 +586,8 @@ window.editA=function(id){const a=DB.a.find(y=>y.id===id);if(!a||ME.locked)retur
   if(sc)a.sch=$('x_s').value.trim().toUpperCase();
   sv();$('md').style.display='none';draw()}};
 /* প্রতিযোগী-টেবিল: বিদ্যালয়ের কলামসহ */
-window.entTbl=function(a,c,s){const l=a.filter(x=>x.cat===c&&x.sec===s);if(!l.length)return'';const sc=a.some(x=>x.sch),W=sc?[3,5,19,18,14,8,4,9,11,9]:[3,5,24,0,18,9,5,9,17,10],th=(t,i)=>`<th style="width:${W[i]}%">${t}</th>`,F='class="fit"';
- return`<h3>${CN[c]}${s?' — '+SN[s]+' বিভাগ':''} (${l.length} জন)</h3><table style="table-layout:fixed"><tr>${th('ক্রম',0)}${th('চেস্ট',1)}${th('নাম',2)}${sc?th('বিদ্যালয়',3):''}${th('বাবার নাম',4)}${th('জন্মতারিখ',5)}${th('ক্লাস',6)}${th('PEN',7)}${th('ইভেন্ট',8)}${th('মোবাইল',9)}</tr>${l.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.chest)}</td><td ${F}>${esc(x.name)}<br>${esc(x.bn)}</td>${sc?`<td ${F}>${esc(x.sch||'')}</td>`:''}<td ${F}>${esc(x.father)}</td><td>${dobf(x.dob)}</td><td>${esc(clsL(x.cls))}</td><td>${esc(x.pen)}</td><td>${esc(x.ev.join(', '))}</td><td>${esc(x.mob)}</td></tr>`).join('')}</table>`};
+window.entTbl=function(a,c,s){const l=a.filter(x=>x.cat===c&&x.sec===s);if(!l.length)return'';const sc=a.some(x=>x.sch),W=sc?[3,5,17,17,13,8,4,12,12,9]:[3,5,22,0,17,9,5,12,17,10],th=(t,i)=>`<th style="width:${W[i]}%">${t}</th>`,F='class="fit"';
+ return`<h3>${CN[c]}${s?' — '+SN[s]+' বিভাগ':''} (${l.length} জন)</h3><table class="fx" style="table-layout:fixed;width:100%"><tr>${th('ক্রম',0)}${th('চেস্ট',1)}${th('নাম',2)}${sc?th('বিদ্যালয়',3):''}${th('বাবার নাম',4)}${th('জন্মতারিখ',5)}${th('ক্লাস',6)}${th('PEN',7)}${th('ইভেন্ট',8)}${th('মোবাইল',9)}</tr>${l.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.chest)}</td><td ${F}>${esc(x.name)}<br>${esc(x.bn)}</td>${sc?`<td ${F}>${esc(x.sch||'')}</td>`:''}<td ${F}>${esc(x.father)}</td><td>${dobf(x.dob)}</td><td>${esc(clsL(x.cls))}</td><td class="fit" style="font-size:9.5px;word-break:break-all;overflow-wrap:anywhere;line-height:1.1">${esc(x.pen)}</td><td ${F}>${esc(x.ev.join(', '))}</td><td class="fit" style="font-size:9.5px">${window.saTelLink188?window.saTelLink188(x.mob):esc(x.mob)}</td></tr>`).join('')}</table>`};
 /* অ্যাডমিনের জমা তালিকার A4: জিপি→স্কুল অনুযায়ী, সার্কেল→জিপি অনুযায়ী, মহকুমা→সার্কেল অনুযায়ী */
 window.subH=function(){const c0=DB.cfg;DB.cfg=effS();try{
  const ss=ME.role==='owner'?DB.u.filter(u=>u.role==='school'):schools(ME.id),lab={gp:'স্কুল অনুযায়ী',circle:'জিপি অনুযায়ী',sub:'সার্কেল অনুযায়ী'}[ME.role]||'ইউনিট অনুযায়ী';let body='',tot=0;
@@ -667,8 +668,8 @@ window.schedH=(o=>function(){let h=o();if(!h)return h;const t=document.createEle
 window.pcH=wc(function(){const us=schools(ME.id);if(!us.length)return null;const C=['boys','girls','cult','teach'];let T=[0,0,0,0],rows=us.map((u,i)=>{const a=DB.a.filter(x=>x.school===u.id),n=C.map(c=>a.filter(x=>x.cat===c).length);n.forEach((v,j)=>T[j]+=v);return`<tr><td>${i+1}</td><td>${esc(u.name)}</td>${n.map(v=>`<td>${v}</td>`).join('')}<td><b>${n.reduce((s,v)=>s+v,0)}</b></td></tr>`}).join('');
  return`<style>@page{size:A4 portrait;margin:8mm}</style><div class="pg">${hdr(ME,'মোট অংশগ্রহণকারী ('+UL[ME.role]+' অনুযায়ী)')}<table><tr><th>ক্রম</th><th>${UL[ME.role]}র নাম</th><th>বালক</th><th>বালিকা</th><th>সাংস্কৃতিক</th><th>শিক্ষক/শিক্ষিকা</th><th>মোট</th></tr>${rows}<tr><th></th><th>সর্বমোট</th>${T.map(v=>`<th>${v}</th>`).join('')}<th>${T.reduce((s,v)=>s+v,0)}</th></tr></table>${sigBox(ME)}</div>`});
 window.sqH=wc(function(){const ids=desc(ME.id),l=(DB.e||[]).filter(e=>ids.includes(e.owner)).sort((x,y)=>(U(x.owner).name>U(y.owner).name?1:-1));if(!l.length)return null;
- return`<style>@page{size:A4 portrait;margin:8mm}</style><div class="pg">${hdr(ME,'স্কোয়াড মাস্টার শিট')}<table><tr><th>ক্রম</th><th>${UL[ME.role]}র নাম</th><th>স্কোয়াডের নাম</th><th>মোবাইল নম্বর</th></tr>${l.map((e,i)=>`<tr><td>${i+1}</td><td>${esc(U(e.owner).name)}</td><td>${esc(e.name)}</td><td>${esc(e.mob)}</td></tr>`).join('')}</table>${sigBox(ME)}</div>`});
-const addX0=window.addX;window.addX=function(){if(escOf(ME.id).length>=2)return info('প্রতি এককে সর্বোচ্চ ২ জন স্কোয়াড যোগ করা যাবে');addX0()};
+ return`<style>@page{size:A4 portrait;margin:8mm}</style><div class="pg">${hdr(ME,'স্কোয়াড মাস্টার শিট')}<table><tr><th>ক্রম</th><th>${UL[ME.role]}র নাম</th><th>স্কোয়াডের নাম</th><th>মোবাইল নম্বর</th></tr>${l.map((e,i)=>`<tr><td>${i+1}</td><td>${esc(U(e.owner).name)}</td><td>${esc(e.name)}</td><td>${window.saTelLink188?window.saTelLink188(e.mob):esc(e.mob)}</td></tr>`).join('')}</table>${sigBox(ME)}</div>`});
+const addX0=window.addX;window.addX=function(){if(ME&&ME.role==='school'&&escOf(ME.id).length>=2)return info('প্রতি এককে সর্বোচ্চ ২ জন স্কোয়াড যোগ করা যাবে');addX0()};
 PVF.pc=()=>pvShow(pcH(),'অংশগ্রহণকারী');PVF.sq=()=>pvShow(sqH(),'স্কোয়াড মাস্টার শিট');
 
 /* ===== ধাপ ৭: ফলাফল ===== */
@@ -9733,53 +9734,26 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       if(callNo === 1){
         window.saPlaySfx('bell');
         const _c1 = _pickV187('c1', [
-          `${_intro} প্রথম আহ্বান। ${evFull} প্রতিযোগিতার সকল প্রতিযোগীকে দ্রুত প্রস্তুত হয়ে ${destPhrase} অনুরোধ জানানো হচ্ছে।`,
-          `${_intro} এটি প্রথম কল। ${evFull} ইভেন্টে অংশগ্রহণকারী সকলকে দেরি না করে ${destPhrase} অনুরোধ করছি।`,
-          `প্রথম কল। ${evFull} প্রতিযোগিতা কিছুক্ষণের মধ্যেই শুরু হবে। সকল প্রতিযোগীকে প্রস্তুত হয়ে ${destPhrase} সাদর আহ্বান জানাচ্ছি।`,
-          `${_intro} ${evFull} প্রতিযোগিতার প্রথম ডাক দেওয়া হচ্ছে—সকল প্রতিযোগী অনুগ্রহ করে ${destPhrase} চলে আসুন।`
+          `${_intro} প্রথম আহ্বান। ${evFull} প্রতিযোগিতার সকল প্রতিযোগীকে, দ্রুত প্রস্তুত হয়ে ${destPhrase} অনুরোধ জানানো হচ্ছে।`,
+          `${_intro} এটি প্রথম কল। ${evFull} ইভেন্টে অংশগ্রহণকারী সকলকে, দেরি না করে ${destPhrase} অনুরোধ করছি।`,
+          `প্রথম কল। ${evFull} প্রতিযোগিতা, কিছুক্ষণের মধ্যেই শুরু হবে। সকল প্রতিযোগীকে, প্রস্তুত হয়ে ${destPhrase} সাদর আহ্বান জানাচ্ছি।`,
+          `${_intro} ${evFull} প্রতিযোগিতার প্রথম ডাক দেওয়া হচ্ছে। সকল প্রতিযোগী, অনুগ্রহ করে ${destPhrase} চলে আসুন।`
         ]);
         txt = _c1 + listStr;
       } else if(callNo === 2){
         window.saPlaySfx('bell');
         const _c2 = _pickV187('c2', [
-          `${_intro} দ্বিতীয় আহ্বান। ${evFull} ইভেন্টের প্রতিযোগীদের আর দেরি না করে অবিলম্বে ${destPhrase} অনুরোধ করা হচ্ছে।`,
+          `${_intro} দ্বিতীয় আহ্বান। ${evFull} ইভেন্টের প্রতিযোগীদের, আর দেরি না করে, অবিলম্বে ${destPhrase} অনুরোধ করা হচ্ছে।`,
           `দ্বিতীয় কল জানানো হচ্ছে। ${evFull} প্রতিযোগিতার যাঁরা এখনো পৌঁছাননি, তাঁরা দ্রুত ${destPhrase} চলে আসুন।`,
-          `${_intro} এটি দ্বিতীয় কল। ${evFull} প্রতিযোগিতার সকল প্রতিযোগী অনুগ্রহ করে তৎক্ষণাৎ ${destPhrase} হাজির হোন।`,
-          `মনোযোগ দিন, দ্বিতীয় কল। ${evFull} ইভেন্ট শুরু হতে আর বেশি সময় নেই—সবাই দ্রুত ${destPhrase} রিপোর্ট করুন।`
+          `${_intro} এটি দ্বিতীয় কল। ${evFull} প্রতিযোগিতার সকল প্রতিযোগী, অনুগ্রহ করে তৎক্ষণাৎ ${destPhrase} হাজির হোন।`,
+          `মনোযোগ দিন, দ্বিতীয় কল। ${evFull} ইভেন্ট শুরু হতে আর বেশি সময় নেই। সবাই দ্রুত ${destPhrase} রিপোর্ট করুন।`
         ]);
         txt = _c2 + listStr;
       } else {
         window.saPlaySfx('whistle');
-        const _fHead = _pickV187('c3h', [
-          `শেষ কল, ফাইনাল কল। ${evFull} প্রতিযোগিতা এখনই শুরু হতে চলেছে। সকল প্রতিযোগীকে দ্রুত ${destPhrase} শেষবারের মতো অনুরোধ করা হচ্ছে।`,
-          `এটি চূড়ান্ত আহ্বান বা ফাইনাল কল। ${evFull} ইভেন্ট এখনই আরম্ভ হবে—সকল প্রতিযোগী অবিলম্বে ${destPhrase} পৌঁছে যান।`,
-          `মনোযোগ দিন, ফাইনাল কল। ${evFull} প্রতিযোগিতা শুরু হওয়ার চূড়ান্ত মুহূর্ত—সকল প্রতিযোগীকে দ্রুত ${destPhrase} আহ্বান জানানো হচ্ছে।`
-        ]);
-        let _fNote = '';
-        if(c === 'teach' || evTy187 === 'tr'){
-          _fNote = _pickV187('c3_tr', [
-            ' মাননীয় স্টার্টিং জাজ এবং ফিনিশিং জাজ মহাশয়দের অনুরোধ, অনুগ্রহ করে নিজ নিজ অবস্থানে প্রস্তুত থাকুন। সকল প্রতিযোগীকে বলছি—কোনো রকম তাড়াহুড়ো বা ভয় না পেয়ে মানসিকভাবে সম্পূর্ণ প্রস্তুত হয়ে স্টার্টিং লাইনে শৃঙ্খলাবদ্ধভাবে দাঁড়াও। বিশেষ অনুরোধ—এসকর্ট শিক্ষক-শিক্ষিকা, অভিভাবক বা প্রতিযোগী ছাড়া আর কেউ অনুগ্রহ করে মাঠের ভেতর বা ট্র্যাকে প্রবেশ করবেন না।',
-            ' স্টার্টিং জাজ ও ফিনিশিং জাজ মহাশয়দের দৃষ্টি আকর্ষণ করছি, অনুগ্রহ করে ট্র্যাকে নিজ নিজ দায়িত্বে প্রস্তুত থাকুন। প্রিয় প্রতিযোগীরা, শান্ত মনে আত্মবিশ্বাসের সঙ্গে স্টার্টিং লাইনে অবস্থান নাও। মাঠের শৃঙ্খলা বজায় রাখতে এসকর্ট শিক্ষক বা দর্শকদের কেউ যেন ট্র্যাকের ভেতরে প্রবেশ না করেন—এই বিনীত অনুরোধ জানাচ্ছি।'
-          ]);
-        } else if(evTy187 === 'lj' || evTy187 === 'hj'){
-          _fNote = _pickV187('c3_fld', [
-            ' ফিল্ড ও লম্ফন বিভাগের মাননীয় বিচারকমণ্ডলীকে অনুরোধ, অনুগ্রহ করে নিজ নিজ অবস্থানে প্রস্তুত থাকুন। প্রিয় প্রতিযোগীরা, কোনো ভয় না পেয়ে শান্ত ও মনোযোগী হয়ে নিজের সেরা চেষ্টা দাও। এসকর্ট শিক্ষক-শিক্ষিকা ও দর্শকদের বিনীত অনুরোধ, রানওয়ে ও জাম্প পিটের আশেপাশে ভিড় না করে নিরাপদ দূরত্ব বজায় রাখুন।',
-            ' লম্ফন ইভেন্টের মাননীয় ফিল্ড জাজ মহাশয়রা অনুগ্রহ করে প্রস্তুত থাকুন। সকল প্রতিযোগীকে বলছি—মানসিকভাবে স্থির থাকো এবং বিচারকের নির্দেশ মেনে অংশগ্রহণ করো। প্রতিযোগী ছাড়া এসকর্ট শিক্ষক বা অন্য কেউ যেন ফিল্ডের ভেতরে প্রবেশ না করেন।'
-          ]);
-        } else if(evTy187 === 'yg' || evTy187 === 'gy'){
-          _fNote = _pickV187('c3_yg', [
-            ' যোগাসন ও জিমন্যাস্টিক্স বিভাগের মাননীয় বিচারকমণ্ডলীকে নিজ নিজ আসনে প্রস্তুত থাকার অনুরোধ জানাচ্ছি। প্রিয় প্রতিযোগীরা, মানসিকভাবে শান্ত ও স্থির থেকে ম্যাটে নিজেদের প্রদর্শন করো। চারপাশে অপ্রয়োজনীয় ভিড় ও কোলাহল না করে সম্পূর্ণ শৃঙ্খলা বজায় রাখার জন্য সকলকে অনুরোধ করছি।',
-            ' মাননীয় বিচারকমণ্ডলীকে অনুরোধ, অনুগ্রহ করে নির্ধারিত স্থানে প্রস্তুত থাকুন। প্রতিযোগী বন্ধুরা, কোনো তাড়াহুড়ো না করে গভীর মনোযোগের সঙ্গে প্রস্তুত হও। এসকর্ট শিক্ষক ও দর্শকদের অনুরোধ, ম্যাটের আশেপাশে প্রবেশ না করে শান্ত পরিবেশ বজায় রাখুন।'
-          ]);
-        } else if(evTy187 === 'rec' || evTy187 === 'drw' || evTy187 === 'mnt'){
-          _fNote = _pickV187('c3_cult', [
-            ' সাংস্কৃতিক বিভাগের মাননীয় বিচারকমণ্ডলীকে নিজ নিজ আসনে প্রস্তুত থাকার জন্য সশ্রদ্ধ অনুরোধ জানাচ্ছি। প্রিয় প্রতিযোগীরা, শান্ত মনে ও আত্মবিশ্বাসের সঙ্গে নির্ধারিত কক্ষে বা মঞ্চে প্রস্তুত থাকো। এসকর্ট শিক্ষক ও উপস্থিত সকলের কাছে অনুরোধ, কক্ষের ভেতর ও মঞ্চের সামনে পূর্ণ নীরবতা ও শৃঙ্খলা বজায় রাখুন।',
-            ' সাংস্কৃতিক ইভেন্টের মাননীয় বিচারকবৃন্দ অনুগ্রহ করে প্রস্তুত থাকুন। সকল প্রতিযোগীকে বলছি—কোনো দ্বিধা না রেখে শান্ত মনে নিজেদের প্রস্তুতি সেরে নাও। প্রতিযোগিতা চলাকালীন মঞ্চ বা কক্ষের ভেতরে অনাবশ্যক প্রবেশ ও কথাবার্তা সম্পূর্ণ বন্ধ রাখার অনুরোধ করছি।'
-          ]);
-        } else {
-          _fNote = ' মাননীয় বিচারকমণ্ডলীকে নিজ নিজ অবস্থানে প্রস্তুত থাকার অনুরোধ জানাচ্ছি। সকল প্রতিযোগী মানসিকভাবে প্রস্তুত থাকো এবং এসকর্ট শিক্ষক বা প্রতিযোগী ছাড়া আর কেউ অনুগ্রহ করে মাঠের ভেতরে প্রবেশ করবেন না।';
-        }
-        txt = _fHead + listStr + _fNote;
+        txt = (typeof window.saBuildFinalCall188 === 'function')
+          ? window.saBuildFinalCall188(c, s, ev, destPhrase, listStr)
+          : `শেষ কল, ফাইনাল কল। ${evFull} প্রতিযোগিতা এখনই শুরু হতে চলেছে।${listStr}`;
       }
       const prof = (document.getElementById('sa-sb-voice') || {}).value;
       if(prof && typeof window.paSetVoiceProfile === 'function') window.paSetVoiceProfile(prof);
@@ -29363,16 +29337,16 @@ else if(tab === 'audio'){
     }
 
     if(callNo === 3){
-      const evLabel = (typeof window.saFormatEventLabel === 'function')
-        ? window.saFormatEventLabel(c, s, ev)
-        : `${(CN && CN[c]) || c}${(s && SN && SN[s]) ? ', ' + SN[s] + ' বিভাগ' : ''}, ${ev}`;
-      const startTxt = `মনোযোগ দিন। এখন ${evLabel} প্রতিযোগিতা শুরু হতে চলেছে। সংশ্লিষ্ট সকল প্রতিযোগী, এসকর্ট শিক্ষক এবং বিচারকমণ্ডলীকে দ্রুত মাঠে প্রস্তুত হওয়ার জন্য সাদর অনুরোধ করা হচ্ছে।`;
       st.c3 = true;
       st.c3At = tm;
       saveMicState171(k);
       micPulseActive172('c3', 8000);
       micRefresh171();
-      speak159(startTxt);
+      if(typeof window.saPlaySfx === 'function') window.saPlaySfx('whistle');
+      const startTxt = (typeof window.saBuildFinalCall188 === 'function')
+        ? window.saBuildFinalCall188(c, s, ev, _micDest171 === 'field' ? 'মাঠে উপস্থিত হওয়ার জন্য' : 'কলিং রুমে রিপোর্ট করার জন্য', '')
+        : `শেষ কল, ফাইনাল কল। ${ev} প্রতিযোগিতা এখনই শুরু হতে চলেছে।`;
+      setTimeout(() => speak159(startTxt), 420);
     }
   };
 
@@ -30396,9 +30370,11 @@ else if(tab === 'audio'){
 .sa-rl-stat-187{text-align:center;background:#1e293b!important;border:1.5px solid #475569!important;border-radius:10px;padding:10px}
 .sa-rl-lbl-187{color:#f1f5f9!important;font-size:14px;font-weight:700;margin-bottom:4px}
 .sa-rl-val-187{font-size:24px;font-weight:900;display:block}
-.sa-nd-tbl{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
-.sa-nd-tbl th,.sa-nd-tbl td{border:1px solid #334155;padding:6px 8px;color:#f8fafc}
-.sa-nd-tbl th{background:#1e3a5f;color:#fde047}
+.sa-nd-tbl{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px;background:#0f172a!important}
+.sa-nd-tbl th{background:#1e3a5f!important;color:#fde047!important;border:1px solid #475569!important;padding:7px 8px!important;font-weight:700!important}
+.sa-nd-tbl td{background:#0f172a!important;color:#ffffff!important;border:1px solid #334155!important;padding:6px 8px!important;font-weight:600!important}
+.sa-nd-tbl tbody tr:nth-child(even) td{background:#1e293b!important;color:#ffffff!important}
+.sa-nd-tbl td b{color:#7dd3fc!important}
 </style>
 <script id="sa-v187-upgrades">
 (function(){
@@ -30549,6 +30525,76 @@ else if(tab === 'audio'){
   window.afterDraw = function(){
     if(typeof _origAfterDraw187 === 'function') _origAfterDraw187.apply(this, arguments);
     try { renderOwnerNameDictCard187(); } catch(e){}
+  };
+})();
+</script>
+
+<script id="sa-v188-helpers">
+(function(){
+  if(window._saV188Loaded) return;
+  window._saV188Loaded = true;
+
+  window.saTelLink188 = function(m){
+    const raw = String(m == null ? '' : m).trim();
+    if(!raw) return '';
+    const clean = raw.replace(/[^\d+]/g, '');
+    const digitsOnly = clean.replace(/\D/g, '');
+    if(digitsOnly.length < 7) return (typeof esc === 'function') ? esc(raw) : raw;
+    const eFn = (typeof esc === 'function') ? esc : (s => String(s));
+    return `<a href="tel:${eFn(clean)}" style="color:inherit;text-decoration:none">${eFn(raw)}</a>`;
+  };
+
+  window.saBuildFinalCall188 = function(c, s, ev, destPhrase, listStr){
+    window._saCallVarIdx188 = window._saCallVarIdx188 || {};
+    const pick = (k, arr) => {
+      if(!arr || !arr.length) return '';
+      const prev = window._saCallVarIdx188[k];
+      let ni = Math.floor(Math.random() * arr.length);
+      if(arr.length > 1 && ni === prev) ni = (prev + 1 + Math.floor(Math.random() * (arr.length - 1))) % arr.length;
+      window._saCallVarIdx188[k] = ni;
+      return arr[ni];
+    };
+    const cLbl = (typeof CN !== 'undefined' && CN[c]) ? CN[c] : (c || '');
+    const sLbl = (s && typeof SN !== 'undefined' && SN[s]) ? (SN[s] + ' বিভাগ, ') : '';
+    const evSpeak = /শাটল/.test(ev) ? 'শাটল দৌড় অর্থাৎ আলু দৌড়' : ev;
+    const evFull = `${cLbl} ${sLbl}${evSpeak}`.replace(/\s+/g, ' ').trim();
+    const evTy = (typeof tyOf === 'function') ? tyOf(ev) : 'tr';
+    const dest = destPhrase || 'মাঠে উপস্থিত হওয়ার জন্য';
+    const namesPart = listStr || '';
+
+    const head = pick('fhead', [
+      `শেষ কল, ফাইনাল কল। ${evFull} প্রতিযোগিতা এখনই শুরু হতে চলেছে। সকল প্রতিযোগীকে দ্রুত ${dest} শেষবারের মতো অনুরোধ করা হচ্ছে।`,
+      `এটি চূড়ান্ত আহ্বান, ফাইনাল কল। ${evFull} ইভেন্ট এখনই আরম্ভ হবে। সকল প্রতিযোগী অবিলম্বে ${dest} পৌঁছে যান।`,
+      `মনোযোগ দিন, ফাইনাল কল। ${evFull} প্রতিযোগিতা শুরু হওয়ার চূড়ান্ত মুহূর্ত। সকল প্রতিযোগীকে দ্রুত ${dest} আহ্বান জানানো হচ্ছে।`
+    ]);
+
+    let note = '';
+    if(c === 'teach' || evTy === 'tr'){
+      note = pick('f_tr', [
+        ' মাননীয় স্টার্টিং জাজ এবং ফিনিশিং লাইনের জাজ মহাশয়দের অনুরোধ, অনুগ্রহ করে নিজ নিজ অবস্থানে প্রস্তুত থাকুন। সকল প্রতিযোগীকে বলছি, কোনো রকম তাড়াহুড়ো বা ভয় না পেয়ে, মানসিকভাবে সম্পূর্ণ প্রস্তুত হয়ে, স্টার্টিং লাইনে শৃঙ্খলাবদ্ধভাবে দাঁড়াও। বিশেষ অনুরোধ, এসকর্ট শিক্ষক-শিক্ষিকা, অভিভাবক বা প্রতিযোগী ছাড়া আর কেউ অনুগ্রহ করে মাঠের ভেতর বা ট্র্যাকে প্রবেশ করবেন না।',
+        ' স্টার্টিং জাজ ও ফিনিশিং জাজ মহাশয়দের দৃষ্টি আকর্ষণ করছি, অনুগ্রহ করে ট্র্যাকে নিজ নিজ দায়িত্বে প্রস্তুত থাকুন। প্রিয় প্রতিযোগীরা, শান্ত মনে ও আত্মবিশ্বাসের সঙ্গে স্টার্টিং লাইনে অবস্থান নাও। মাঠের শৃঙ্খলা বজায় রাখতে, এসকর্ট শিক্ষক বা দর্শকদের কেউ যেন ট্র্যাকের ভেতরে প্রবেশ না করেন, এই বিনীত অনুরোধ জানাচ্ছি।',
+        ' মাননীয় স্টার্টিং জাজ এবং ফিনিশিং বিচারকমণ্ডলীকে প্রস্তুত থাকার জন্য অনুরোধ করছি। প্রিয় প্রতিযোগী বন্ধুরা, মন শান্ত রাখো এবং বাঁশির সংকেতের জন্য প্রস্তুত থেকো। ট্র্যাকের ভেতরে প্রতিযোগী ছাড়া অন্য কারও প্রবেশ সম্পূর্ণ নিষেধ, অনুগ্রহ করে মাঠ ফাঁকা রাখুন।'
+      ]);
+    } else if(evTy === 'lj' || evTy === 'hj'){
+      note = pick('f_fld', [
+        ' ফিল্ড এবং লম্ফন বিভাগের মাননীয় বিচারকমণ্ডলীকে অনুরোধ, অনুগ্রহ করে নিজ নিজ অবস্থানে প্রস্তুত থাকুন। প্রিয় প্রতিযোগীরা, কোনো ভয় না পেয়ে, শান্ত ও মনোযোগী হয়ে নিজের সেরা চেষ্টা দাও। এসকর্ট শিক্ষক-শিক্ষিকা ও দর্শকদের বিনীত অনুরোধ, রানওয়ে এবং জাম্প পিটের আশেপাশে ভিড় না করে, নিরাপদ দূরত্ব বজায় রাখুন।',
+        ' লম্ফন ইভেন্টের মাননীয় ফিল্ড জাজ মহাশয়রা অনুগ্রহ করে প্রস্তুত থাকুন। সকল প্রতিযোগীকে বলছি, মানসিকভাবে স্থির থাকো এবং বিচারকের নির্দেশ মেনে অংশগ্রহণ করো। প্রতিযোগী ছাড়া এসকর্ট শিক্ষক বা অন্য কেউ যেন ফিল্ডের ভেতরে প্রবেশ না করেন।'
+      ]);
+    } else if(evTy === 'yg' || evTy === 'gy'){
+      note = pick('f_yg', [
+        ' যোগাসন ও জিমন্যাস্টিক্স বিভাগের মাননীয় বিচারকমণ্ডলীকে, নিজ নিজ আসনে প্রস্তুত থাকার অনুরোধ জানাচ্ছি। প্রিয় প্রতিযোগীরা, মানসিকভাবে শান্ত ও স্থির থেকে ম্যাটে নিজেদের প্রদর্শন করো। চারপাশে অপ্রয়োজনীয় ভিড় ও কোলাহল না করে, সম্পূর্ণ শৃঙ্খলা বজায় রাখার জন্য সকলকে অনুরোধ করছি।',
+        ' মাননীয় বিচারকমণ্ডলীকে অনুরোধ, অনুগ্রহ করে নির্ধারিত স্থানে প্রস্তুত থাকুন। প্রতিযোগী বন্ধুরা, কোনো তাড়াহুড়ো না করে, গভীর মনোযোগের সঙ্গে প্রস্তুত হও। এসকর্ট শিক্ষক ও দর্শকদের অনুরোধ, ম্যাটের আশেপাশে প্রবেশ না করে শান্ত পরিবেশ বজায় রাখুন।'
+      ]);
+    } else if(evTy === 'rec' || evTy === 'drw' || evTy === 'mnt'){
+      note = pick('f_cult', [
+        ' সাংস্কৃতিক বিভাগের মাননীয় বিচারকমণ্ডলীকে, নিজ নিজ আসনে প্রস্তুত থাকার জন্য সশ্রদ্ধ অনুরোধ জানাচ্ছি। প্রিয় প্রতিযোগীরা, শান্ত মনে ও আত্মবিশ্বাসের সঙ্গে নির্ধারিত কক্ষে বা মঞ্চে প্রস্তুত থাকো। এসকর্ট শিক্ষক ও উপস্থিত সকলের কাছে অনুরোধ, কক্ষের ভেতর ও মঞ্চের সামনে পূর্ণ নীরবতা ও শৃঙ্খলা বজায় রাখুন।',
+        ' সাংস্কৃতিক ইভেন্টের মাননীয় বিচারকবৃন্দ অনুগ্রহ করে প্রস্তুত থাকুন। সকল প্রতিযোগীকে বলছি, কোনো দ্বিধা না রেখে শান্ত মনে নিজেদের প্রস্তুতি সেরে নাও। প্রতিযোগিতা চলাকালীন মঞ্চ বা কক্ষের ভেতরে অনাবশ্যক প্রবেশ ও কথাবার্তা সম্পূর্ণ বন্ধ রাখার অনুরোধ করছি।'
+      ]);
+    } else {
+      note = ' মাননীয় বিচারকমণ্ডলীকে নিজ নিজ অবস্থানে প্রস্তুত থাকার অনুরোধ জানাচ্ছি। সকল প্রতিযোগী মানসিকভাবে প্রস্তুত থাকো, এবং এসকর্ট শিক্ষক বা প্রতিযোগী ছাড়া আর কেউ অনুগ্রহ করে মাঠের ভেতরে প্রবেশ করবেন না।';
+    }
+
+    return head + namesPart + note;
   };
 })();
 </script>
