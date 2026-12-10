@@ -15357,7 +15357,18 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     if(localDB.vdict || remoteDB.vdict){
       out.vdict = Object.assign({}, remoteDB.vdict || {}, localDB.vdict || {});
     }
-    if(localDB.nameDict || remoteDB.nameDict){
+    const lNdClr = Number(localDB._ndClrAt) || 0, rNdClr = Number(remoteDB._ndClrAt) || 0;
+    const maxNdClr = Math.max(lNdClr, rNdClr);
+    const lNdMod = Number(localDB._ndModAt) || 0, rNdMod = Number(remoteDB._ndModAt) || 0;
+    if(maxNdClr) out._ndClrAt = maxNdClr;
+    if(Math.max(lNdMod, rNdMod)) out._ndModAt = Math.max(lNdMod, rNdMod);
+    if(maxNdClr > 0 && maxNdClr >= lNdMod && maxNdClr >= rNdMod){
+      out.nameDict = {};
+    } else if(lNdClr > rNdMod && lNdClr >= rNdClr){
+      out.nameDict = Object.assign({}, localDB.nameDict || {});
+    } else if(rNdClr > lNdMod && rNdClr >= lNdClr){
+      out.nameDict = Object.assign({}, remoteDB.nameDict || {});
+    } else if(localDB.nameDict || remoteDB.nameDict){
       out.nameDict = Object.assign({}, remoteDB.nameDict || {}, localDB.nameDict || {});
     }
     ['vd', 'ctx', 'sg', 'vaudio'].forEach(k => {
@@ -30666,6 +30677,7 @@ else if(tab === 'audio'){
     if(!en || !bn) return info('⚠️ ইংরেজি ও বাংলা — দুটি ঘরই পূরণ করুন।');
     const d = getDict();
     d[en] = bn;
+    if(typeof DB !== 'undefined' && DB) DB._ndModAt = Date.now();
     if(typeof sv === 'function') sv();
     if(eEl) eEl.value = '';
     if(bEl) bEl.value = '';
@@ -30677,8 +30689,33 @@ else if(tab === 'audio'){
     const d = getDict();
     if(Object.prototype.hasOwnProperty.call(d, key)){
       delete d[key];
+      if(typeof DB !== 'undefined' && DB) DB._ndModAt = Date.now();
       if(typeof sv === 'function') sv();
       renderOwnerNameDictCard187();
+    }
+  };
+
+  window.saNdClearAll193 = function(){
+    const d = getDict();
+    const cnt = Object.keys(d).length;
+    if(!cnt) return info('ℹ️ ডিকশনারি ইতিমধ্যেই খালি আছে।');
+    const go = () => {
+      if(typeof DB !== 'undefined' && DB){
+        DB.nameDict = {};
+        DB._ndClrAt = Date.now();
+        if(typeof svNow === 'function') svNow();
+        else if(typeof sv === 'function') sv();
+      }
+      renderOwnerNameDictCard187();
+      if(typeof window.saSmartSyncNow === 'function'){
+        try { window.saSmartSyncNow(document.getElementById('sa-sync-btn')); } catch(e){}
+      }
+      info(`🗑️ ডিকশনারির সব <b>${cnt}টি</b> শব্দ মুছে ফেলা হয়েছে এবং ক্লাউডে সিঙ্ক পাঠানো হয়েছে। এতে অ্যাপ অনেক হালকা ও দ্রুত হবে।`);
+    };
+    if(typeof conf === 'function'){
+      conf(`ডিকশনারির সব <b>${cnt}টি</b> শব্দ একবারে মুছে ফেলবেন? (প্রতিযোগী, ইউনিট বা ফলাফলের কোনো ক্ষতি হবে না; ক্লাউড থেকেও এটি খালি হয়ে যাবে।)`, go);
+    } else if(confirm(`ডিকশনারির সব ${cnt}টি শব্দ মুছে ফেলবেন?`)){
+      go();
     }
   };
 
@@ -30718,6 +30755,7 @@ else if(tab === 'audio'){
         if(d[en]) updated++; else added++;
         d[en] = bn;
       });
+      if(typeof DB !== 'undefined' && DB) DB._ndModAt = Date.now();
       if(typeof sv === 'function') sv();
       inp.value = '';
       renderOwnerNameDictCard187();
@@ -30772,6 +30810,7 @@ else if(tab === 'audio'){
           ⬆ এক্সেল আপলোড (.xlsx)
           <input type="file" accept=".xlsx,.xls" style="display:none" onchange="window.saNdUploadXlsx187(this)">
         </label>
+        ${cnt > 0 ? `<button type="button" class="b d" onclick="window.saNdClearAll193()">🗑️ পুরো ডিকশনারি মুছুন (ক্লাউডসহ)</button>` : ''}
       </div>
       <input type="text" placeholder="🔎 ডিকশনারিতে খুঁজুন (ইংরেজি বা বাংলা)..." value="${esc(window._saNdQ187 || '')}" oninput="window.saNdFilter187(this.value)">
       <div id="sa-nd-list-187"></div>
