@@ -590,17 +590,40 @@ window.entTbl=function(a,c,s){const l=a.filter(x=>x.cat===c&&x.sec===s);if(!l.le
  return`<h3>${CN[c]}${s?' — '+SN[s]+' বিভাগ':''} (${l.length} জন)</h3><table class="fx" style="table-layout:fixed;width:100%"><tr>${th('ক্রম',0)}${th('চেস্ট',1)}${th('নাম',2)}${sc?th('বিদ্যালয়',3):''}${th('বাবার নাম',4)}${th('জন্মতারিখ',5)}${th('ক্লাস',6)}${th('PEN',7)}${th('ইভেন্ট',8)}${th('মোবাইল',9)}</tr>${l.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.chest)}</td><td ${F}>${esc(x.name)}<br>${esc(x.bn)}</td>${sc?`<td ${F}>${esc(x.sch||'')}</td>`:''}<td ${F}>${esc(x.father)}</td><td>${dobf(x.dob)}</td><td>${esc(clsL(x.cls))}</td><td class="fit" style="font-size:9.5px;word-break:break-all;overflow-wrap:anywhere;line-height:1.1">${esc(x.pen)}</td><td ${F}>${esc(x.ev.join(', '))}</td><td class="fit" style="font-size:9.5px">${window.saTelLink188?window.saTelLink188(x.mob):esc(x.mob)}</td></tr>`).join('')}</table>`};
 /* অ্যাডমিনের জমা তালিকার A4: জিপি→স্কুল অনুযায়ী, সার্কেল→জিপি অনুযায়ী, মহকুমা→সার্কেল অনুযায়ী */
 window.subH=function(){const c0=DB.cfg;DB.cfg=effS();try{
- const ss=ME.role==='owner'?DB.u.filter(u=>u.role==='school'):schools(ME.id),lab={gp:'স্কুল অনুযায়ী',circle:'জিপি অনুযায়ী',sub:'সার্কেল অনুযায়ী'}[ME.role]||'ইউনিট অনুযায়ী';let body='',tot=0;
+ const ss=ME.role==='owner'?DB.u.filter(u=>u.role==='school'):schools(ME.id),lab={gp:'স্কুল অনুযায়ী',circle:'জিপি অনুযায়ী',sub:'সার্কেল অনুযায়ী'}[ME.role]||'ইউনিট অনুযায়ী';let tot=0;
+ const bnD=n=>String(n).replace(/[0-9]/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
  const SGL={school:['প্রধান শিক্ষক/শিক্ষিকার স্বাক্ষর','ডেটা এন্ট্রি অ্যাডমিনের স্বাক্ষর'],gp:['অঞ্চল প্রধান / জিপি প্রধানের স্বাক্ষর ও সিল','ডেটা এন্ট্রি অ্যাডমিনের স্বাক্ষর'],circle:['অবর বিদ্যালয় পরিদর্শক (S.I.S.)-এর স্বাক্ষর','ডেটা এন্ট্রি অ্যাডমিনের স্বাক্ষর']};
- const sgn=u=>{const L=SGL[u.lvl||u.role];if(!L)return sigBox(u);const bx=t=>`<div style="border-top:1px solid #000;padding:3px 16px;text-align:center;min-width:60mm">${t}</div>`;return`<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:22mm">${bx(L[0])}${bx(L[1])}</div>`};
+ const sgn=u=>{const L=SGL[u.lvl||u.role];if(!L)return`<div class="subsig">${sigBox(u)}</div>`;const bx=t=>`<div style="border-top:1px solid #000;padding:2px 14px;text-align:center;min-width:58mm;font-size:11px">${t}</div>`;return`<div class="subsig" style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:10mm;padding-bottom:11mm">${bx(L[0])}${bx(L[1])}</div>`};
  const pgs=[];
  ss.forEach(u=>{const a=DB.a.filter(x=>x.school===u.id).sort(window.pCmp),e=escOf(u.id);if(!a.length&&!e.length)return;tot+=a.length;
-  const lv=LVL[u.lvl||u.role],P=(t,b)=>{if(b)pgs.push(`<div class="pg"><div class="ttl"><b style="font-size:17px">${esc(DB.cfg.h)}</b><br>${esc(DB.cfg.s)} ${esc(DB.cfg.d)}<br><b>${lv}: ${esc(u.name)}</b> <span style="font-size:11px">${orgLine(u)}</span><br><b>${t}</b></div>${b}${sgn(u)}</div>`)};
-  P('প্রতিযোগীর তালিকা — বালক বিভাগ',secs('boys').map(s=>entTbl(a,'boys',s)).join(''));
-  P('প্রতিযোগীর তালিকা — বালিকা বিভাগ',secs('girls').map(s=>entTbl(a,'girls',s)).join(''));
-  P('প্রতিযোগীর তালিকা — সাংস্কৃতিক, শিক্ষক/শিক্ষিকা ও এসকর্ট',secs('cult').map(s=>entTbl(a,'cult',s)).join('')+entTbl(a,'teach','')+escTbl(u,e).replace('<th>'+RN[u.role]+'</th>','<th>'+lv+'</th>'))});
+  const lv=LVL[u.lvl||u.role],sc=a.some(x=>x.sch),W=sc?[3,5,17,17,13,8,4,12,12,9]:[3,5,22,0,17,9,5,12,17,10],th=(t,i)=>`<th style="width:${W[i]}%">${t}</th>`,F='class="fit"';
+  const mkRows=(items,startIdx)=>items.map((x,i)=>`<tr><td>${startIdx+i+1}</td><td>${esc(x.chest)}</td><td ${F}>${esc(x.name)}<br>${esc(x.bn)}</td>${sc?`<td ${F}>${esc(x.sch||'')}</td>`:''}<td ${F}>${esc(x.father)}</td><td>${dobf(x.dob)}</td><td>${esc(clsL(x.cls))}</td><td class="fit" style="font-size:9.5px;word-break:break-all;overflow-wrap:anywhere;line-height:1.1">${esc(x.pen)}</td><td ${F}>${esc(x.ev.join(', '))}</td><td class="fit" style="font-size:9.5px">${window.saTelLink188?window.saTelLink188(x.mob):esc(x.mob)}</td></tr>`).join('');
+  const mkTbl=(c,s,items,startIdx,cntTot)=>`<h3>${CN[c]}${s?' — '+SN[s]+' বিভাগ':''} (${cntTot} জন)</h3><table class="fx" style="table-layout:fixed;width:100%"><tr>${th('ক্রম',0)}${th('চেস্ট',1)}${th('নাম',2)}${sc?th('বিদ্যালয়',3):''}${th('বাবার নাম',4)}${th('জন্মতারিখ',5)}${th('ক্লাস',6)}${th('PEN',7)}${th('ইভেন্ট',8)}${th('মোবাইল',9)}</tr>${mkRows(items,startIdx)}</table>`;
+  const pag=(title,catList,extraHtml)=>{
+   const MAX=18,pages=[];let cur=[],cnt=0;
+   catList.forEach(([c,s])=>{
+    const l=a.filter(x=>x.cat===c&&x.sec===s);if(!l.length)return;
+    let idx=0;
+    while(idx<l.length){
+     if(cnt>=MAX){pages.push(cur);cur=[];cnt=0}
+     const take=Math.min(MAX-cnt,l.length-idx);
+     cur.push(mkTbl(c,s,l.slice(idx,idx+take),idx,l.length));
+     idx+=take;cnt+=take;
+    }
+   });
+   if(extraHtml){if(cnt>=MAX){pages.push(cur);cur=[];cnt=0}cur.push(extraHtml)}
+   if(cur.length)pages.push(cur);
+   pages.forEach((pg,i)=>{
+    const pt=pages.length>1?`${title} — পাতা ${bnD(i+1)}`:title;
+    pgs.push(`<div class="pg subpg"><div class="ttl"><b style="font-size:16px">${esc(DB.cfg.h)}</b><br>${esc(DB.cfg.s)} ${esc(DB.cfg.d)}<br><b>${lv}: ${esc(u.name)}</b> <span style="font-size:10.5px">${orgLine(u)}</span><br><b>${pt}</b></div>${pg.join('')}${i===pages.length-1?sgn(u):''}</div>`);
+   });
+  };
+  pag('প্রতিযোগীর তালিকা — বালক বিভাগ',secs('boys').map(s=>['boys',s]),'');
+  pag('প্রতিযোগীর তালিকা — বালিকা বিভাগ',secs('girls').map(s=>['girls',s]),'');
+  pag('প্রতিযোগীর তালিকা — সাংস্কৃতিক, শিক্ষক/শিক্ষিকা ও এসকর্ট',secs('cult').map(s=>['cult',s]).concat([['teach','']]),escTbl(u,e).replace('<th>'+RN[u.role]+'</th>','<th>'+lv+'</th>'));
+ });
  if(!pgs.length)return null;
- return`<style>@page{size:A4 portrait;margin:8mm}</style>${pgs.join('')}`}finally{DB.cfg=c0}};
+ return`<style>@page{size:A4 portrait;margin:6mm}.subpg{font-size:10.5px;line-height:1.18}.subpg .ttl{margin-bottom:3px;line-height:1.22}.subpg h3{margin:4px 0 2px;font-size:12px}.subpg table{table-layout:fixed;width:100%;font-size:10px;line-height:1.14;break-inside:auto}.subpg tr{break-inside:avoid}.subpg th,.subpg td{padding:2px 3px;overflow-wrap:break-word;word-break:break-word}.subpg .fit{white-space:normal;overflow:hidden;overflow-wrap:break-word;line-height:1.14}.subpg .subsig{break-inside:avoid;page-break-inside:avoid}.subpg .subsig>div{margin-top:0!important}</style>${pgs.join('')}`}finally{DB.cfg=c0}};
 PVF.sb=()=>pvShow(subH(),'জমা তালিকা');
 const V0=window.view;window.view=function(){let h=V0();if(TAB==='sb')h+='<div id="pv"></div>';return h};
 /* অন-স্ক্রিন জমা তালিকায় বিদ্যালয়ের নাম */
