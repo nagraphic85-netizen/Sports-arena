@@ -9695,28 +9695,17 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
         }
         list.sort((p, q) => (parseInt(String(p.chest).replace(/\D/g, ''), 10) || 0) - (parseInt(String(q.chest).replace(/\D/g, ''), 10) || 0));
         if(list.length){
-          const findAnc155 = (u, targetRole) => {
-            let cur = u, g = 0;
-            while(cur && g++ < 8){
-              if(cur.role === targetRole || (cur.role === 'school' && cur.lvl === targetRole)) return cur.name || '';
-              cur = (typeof U === 'function' && cur.parent) ? U(cur.parent) : null;
-            }
-            return '';
-          };
-          const roleNow = (typeof ME !== 'undefined' && ME) ? ME.role : 'gp';
-          const entries = list.map(x => {
+          const isFast192 = !!(optOverride && optOverride.fastMode);
+          const getUnitNm192 = (x) => {
+            if(typeof window.saMicUnitName192 === 'function') return window.saMicUnitName192(x);
             const schObj = (typeof U === 'function') ? U(x.school) : null;
-            const rawSch = (x.sch || (schObj ? schObj.name : '') || '').trim();
-            let unitNm = rawSch;
-            if(roleNow === 'circle'){
-              unitNm = (schObj ? findAnc155(schObj, 'gp') : '') || rawSch;
-            } else if(roleNow === 'sub'){
-              unitNm = (schObj ? findAnc155(schObj, 'circle') : '') || rawSch;
-            } else if(roleNow === 'owner' && schObj && (schObj.lvl === 'gp' || schObj.lvl === 'circle')){
-              unitNm = schObj.name || rawSch;
-            }
-            unitNm = String(unitNm || '').trim();
-            return `চেস্ট নম্বর ${x.chest}। ${x.bn || x.name}${unitNm ? ', ' + unitNm : ''}`;
+            return String((schObj ? schObj.name : '') || x.sch || '').trim();
+          };
+          const entries = list.map(x => {
+            const unitNm = getUnitNm192(x);
+            return isFast192
+              ? `চেস্ট ${x.chest}, ${x.bn || x.name}${unitNm ? ', ' + unitNm : ''}`
+              : `চেস্ট নম্বর ${x.chest}। ${x.bn || x.name}${unitNm ? ', ' + unitNm : ''}`;
           });
           window._saCallVarIdx187 = window._saCallVarIdx187 || {};
           const _pickVar = (k, arr) => {
@@ -9727,9 +9716,11 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
             window._saCallVarIdx187[k] = ni;
             return arr[ni];
           };
-          const _lead = absentOnly
-            ? _pickVar('lead_abs', [' যাঁরা এখনো উপস্থিত হননি, তাঁদের নাম ঘোষণা করা হচ্ছে: ', ' অনুপস্থিত প্রতিযোগীদের নাম ও চেস্ট নম্বর হলো: ', ' এখনো বাকি থাকা প্রতিযোগীরা হলেন: '])
-            : _pickVar('lead_all', [' প্রতিযোগীদের তালিকা হলো: ', ' যাঁদের নাম ও চেস্ট নম্বর ঘোষণা করা হচ্ছে: ', ' এবার চেস্ট নম্বর অনুযায়ী নাম পড়ে শোনানো হচ্ছে: ', ' অংশগ্রহণকারী প্রতিযোগীরা হলেন: ']);
+          const _lead = isFast192
+            ? ' '
+            : (absentOnly
+                ? _pickVar('lead_abs', [' যাঁরা এখনো উপস্থিত হননি, তাঁদের নাম ঘোষণা করা হচ্ছে: ', ' অনুপস্থিত প্রতিযোগীদের নাম ও চেস্ট নম্বর হলো: ', ' এখনো বাকি থাকা প্রতিযোগীরা হলেন: '])
+                : _pickVar('lead_all', [' প্রতিযোগীদের তালিকা হলো: ', ' যাঁদের নাম ও চেস্ট নম্বর ঘোষণা করা হচ্ছে: ', ' এবার চেস্ট নম্বর অনুযায়ী নাম পড়ে শোনানো হচ্ছে: ', ' অংশগ্রহণকারী প্রতিযোগীরা হলেন: ']));
           listStr = _lead + entries.join('। ') + '।';
         }
       }
@@ -9753,30 +9744,46 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
         'প্রিয় ছাত্রছাত্রীরা, তোমাদের জন্য গুরুত্বপূর্ণ ঘোষণা।'
       ]);
 
+      const isFastMode192 = !!(optOverride && optOverride.fastMode);
+      const destShort192 = dest === 'field' ? 'মাঠে' : 'কলিং রুমে';
       let txt = '';
       if(callNo === 1){
         window.saPlaySfx('bell');
-        const _c1 = _pickV187('c1', [
-          `${_intro} প্রথম আহ্বান। ${evFull} প্রতিযোগিতার সকল প্রতিযোগীকে, দ্রুত প্রস্তুত হয়ে ${destPhrase} অনুরোধ জানানো হচ্ছে।`,
-          `${_intro} এটি প্রথম কল। ${evFull} ইভেন্টে অংশগ্রহণকারী সকলকে, দেরি না করে ${destPhrase} অনুরোধ করছি।`,
-          `প্রথম কল। ${evFull} প্রতিযোগিতা, কিছুক্ষণের মধ্যেই শুরু হবে। সকল প্রতিযোগীকে, প্রস্তুত হয়ে ${destPhrase} সাদর আহ্বান জানাচ্ছি।`,
-          `${_intro} ${evFull} প্রতিযোগিতার প্রথম ডাক দেওয়া হচ্ছে। সকল প্রতিযোগী, অনুগ্রহ করে ${destPhrase} চলে আসুন।`
-        ]);
-        txt = _c1 + listStr;
+        if(isFastMode192){
+          txt = `${evFull}-এর প্রতিযোগীরা দ্রুত ${destShort192} আসুন।` + listStr;
+        } else {
+          const _c1 = _pickV187('c1', [
+            `${_intro} প্রথম আহ্বান। ${evFull} প্রতিযোগিতার সকল প্রতিযোগীকে, দ্রুত প্রস্তুত হয়ে ${destPhrase} অনুরোধ জানানো হচ্ছে।`,
+            `${_intro} এটি প্রথম কল। ${evFull} ইভেন্টে অংশগ্রহণকারী সকলকে, দেরি না করে ${destPhrase} অনুরোধ করছি।`,
+            `প্রথম কল। ${evFull} প্রতিযোগিতা, কিছুক্ষণের মধ্যেই শুরু হবে। সকল প্রতিযোগীকে, প্রস্তুত হয়ে ${destPhrase} সাদর আহ্বান জানাচ্ছি।`,
+            `${_intro} ${evFull} প্রতিযোগিতার প্রথম ডাক দেওয়া হচ্ছে। সকল প্রতিযোগী, অনুগ্রহ করে ${destPhrase} চলে আসুন।`
+          ]);
+          txt = _c1 + listStr;
+        }
       } else if(callNo === 2){
         window.saPlaySfx('bell');
-        const _c2 = _pickV187('c2', [
-          `${_intro} দ্বিতীয় আহ্বান। ${evFull} ইভেন্টের প্রতিযোগীদের, আর দেরি না করে, অবিলম্বে ${destPhrase} অনুরোধ করা হচ্ছে।`,
-          `দ্বিতীয় কল জানানো হচ্ছে। ${evFull} প্রতিযোগিতার যাঁরা এখনো পৌঁছাননি, তাঁরা দ্রুত ${destPhrase} চলে আসুন।`,
-          `${_intro} এটি দ্বিতীয় কল। ${evFull} প্রতিযোগিতার সকল প্রতিযোগী, অনুগ্রহ করে তৎক্ষণাৎ ${destPhrase} হাজির হোন।`,
-          `মনোযোগ দিন, দ্বিতীয় কল। ${evFull} ইভেন্ট শুরু হতে আর বেশি সময় নেই। সবাই দ্রুত ${destPhrase} রিপোর্ট করুন।`
-        ]);
-        txt = _c2 + listStr;
+        if(isFastMode192){
+          txt = (absentOnly
+            ? `${evFull}-এর অনুপস্থিত প্রতিযোগীরা দ্রুত ${destShort192} রিপোর্ট করুন।`
+            : `${evFull}, দ্বিতীয় কল। দ্রুত ${destShort192} রিপোর্ট করুন।`) + listStr;
+        } else {
+          const _c2 = _pickV187('c2', [
+            `${_intro} দ্বিতীয় আহ্বান। ${evFull} ইভেন্টের প্রতিযোগীদের, আর দেরি না করে, অবিলম্বে ${destPhrase} অনুরোধ করা হচ্ছে।`,
+            `দ্বিতীয় কল জানানো হচ্ছে। ${evFull} প্রতিযোগিতার যাঁরা এখনো পৌঁছাননি, তাঁরা দ্রুত ${destPhrase} চলে আসুন।`,
+            `${_intro} এটি দ্বিতীয় কল। ${evFull} প্রতিযোগিতার সকল প্রতিযোগী, অনুগ্রহ করে তৎক্ষণাৎ ${destPhrase} হাজির হোন।`,
+            `মনোযোগ দিন, দ্বিতীয় কল। ${evFull} ইভেন্ট শুরু হতে আর বেশি সময় নেই। সবাই দ্রুত ${destPhrase} রিপোর্ট করুন।`
+          ]);
+          txt = _c2 + listStr;
+        }
       } else {
         window.saPlaySfx('whistle');
-        txt = (typeof window.saBuildFinalCall188 === 'function')
-          ? window.saBuildFinalCall188(c, s, ev, destPhrase, listStr)
-          : `শেষ কল, ফাইনাল কল। ${evFull} প্রতিযোগিতা এখনই শুরু হতে চলেছে।${listStr}`;
+        if(isFastMode192){
+          txt = `শেষ কল। ${evFull} এখনই শুরু হচ্ছে, দ্রুত ${destShort192} আসুন।` + listStr;
+        } else {
+          txt = (typeof window.saBuildFinalCall188 === 'function')
+            ? window.saBuildFinalCall188(c, s, ev, destPhrase, listStr)
+            : `শেষ কল, ফাইনাল কল। ${evFull} প্রতিযোগিতা এখনই শুরু হতে চলেছে।${listStr}`;
+        }
       }
       const prof = (document.getElementById('sa-sb-voice') || {}).value;
       if(prof && typeof window.paSetVoiceProfile === 'function') window.paSetVoiceProfile(prof);
@@ -27296,10 +27303,14 @@ else if(tab === 'audio'){
   }
 
   function updateTtsCacheBadge169(){
+    const cntTxt = bnNum(_cacheStats169.count);
+    const statTxt = `ক্যাশ করা অডিও অংশ: ${cntTxt} / ৩,০০০টি • মোট আকার: ${fmtMb169(_cacheStats169.bytes)} / ৫০০ MB`;
     const b = document.getElementById('sa-tts-cache-cnt-169');
-    if(b) b.textContent = bnNum(_cacheStats169.count);
+    if(b) b.textContent = cntTxt;
+    document.querySelectorAll('.sa-tts-cache-cnt-sync').forEach(el => { el.textContent = cntTxt; });
     const s = document.getElementById('sa-tts-cache-stats-169');
-    if(s) s.textContent = `ক্যাশ করা অডিও অংশ: ${bnNum(_cacheStats169.count)} / ৩,০০০টি • মোট আকার: ${fmtMb169(_cacheStats169.bytes)} / ৫০০ MB`;
+    if(s) s.textContent = statTxt;
+    document.querySelectorAll('.sa-tts-cache-stats-sync').forEach(el => { el.textContent = statTxt; });
   }
 
   function getActiveOnlineVoiceParams169(){
@@ -27406,13 +27417,13 @@ else if(tab === 'audio'){
 
   function updatePrecacheUi169(){
     const st = _precacheState169;
+    const pct = st.total > 0 ? Math.round((st.done / st.total) * 100) : 0;
+    const html = st.total > 0
+      ? `<div style="margin-top:6px"><div style="height:8px;background:#cbd5e1;border-radius:999px;overflow:hidden"><div style="height:100%;width:${pct}%;background:#0284c7;transition:width .2s"></div></div><div style="font-size:11.5px;color:#0f172a;margin-top:3px;font-weight:600">${eFn(st.msg || '')} (${bnNum(st.done)}/${bnNum(st.total)} • নতুন: ${bnNum(st.added)}, আগে ছিল: ${bnNum(st.skipped)}${st.failed ? `, ব্যর্থ: ${bnNum(st.failed)}` : ''})</div></div>`
+      : (st.msg ? `<div style="font-size:11.5px;color:#0f172a;margin-top:4px;font-weight:600">${eFn(st.msg)}</div>` : '');
     const pEl = document.getElementById('sa-tts-precache-prog-169');
-    if(pEl){
-      const pct = st.total > 0 ? Math.round((st.done / st.total) * 100) : 0;
-      pEl.innerHTML = st.total > 0
-        ? `<div style="margin-top:6px"><div style="height:8px;background:#cbd5e1;border-radius:999px;overflow:hidden"><div style="height:100%;width:${pct}%;background:#0284c7;transition:width .2s"></div></div><div style="font-size:11.5px;color:#0f172a;margin-top:3px;font-weight:600">${eFn(st.msg || '')} (${bnNum(st.done)}/${bnNum(st.total)} • নতুন: ${bnNum(st.added)}, আগে ছিল: ${bnNum(st.skipped)}${st.failed ? `, ব্যর্থ: ${bnNum(st.failed)}` : ''})</div></div>`
-        : (st.msg ? `<div style="font-size:11.5px;color:#0f172a;margin-top:4px;font-weight:600">${eFn(st.msg)}</div>` : '');
-    }
+    if(pEl) pEl.innerHTML = html;
+    document.querySelectorAll('.sa-tts-precache-prog-sync').forEach(el => { el.innerHTML = html; });
     updateTtsCacheBadge169();
   }
 
@@ -27489,6 +27500,179 @@ else if(tab === 'audio'){
           : '✅ সব স্থির ঘোষণা সফলভাবে ক্যাশে জমা হয়েছে! অফলাইনেও বাজবে।');
     await ttsCacheStats169();
     renderCerRunner159();
+    try { if(document.getElementById('sa-mic-center-171') && typeof micRefresh171 === 'function') micRefresh171(); } catch(e){}
+    updatePrecacheUi169();
+  };
+
+  /* ===== v192: ইউনিট নাম রেজলভার (জিপি→স্কুল, সার্কেল→জিপি, সাব-ডিভিশন→সার্কেল), দ্রুত মোড ও খেলা শুরুর প্রস্তুতি ঘোষণা ===== */
+  const DEFAULT_READY_ANN_192 = 'মনোযোগ দিন। এখনই আমাদের মূল ক্রীড়া প্রতিযোগিতা শুরু হতে চলেছে। নিজ নিজ টেন্টে থাকা সব প্রতিযোগী ও তাঁদের এসকর্ট শিক্ষক-শিক্ষিকাদের অনুরোধ করা হচ্ছে—চেস্ট নম্বর পরে সম্পূর্ণ প্রস্তুত হয়ে থাকুন। পাশাপাশি সকল সম্মানীয় ক্রীড়া বিচারক ও মাঠের দায়িত্বপ্রাপ্ত জাজ মহাশয়দের নিজ নিজ ইভেন্টের নির্দিষ্ট স্থানে উপস্থিত হওয়ার জন্য সনির্বন্ধ অনুরোধ জানাচ্ছি।';
+  let _micReadyOpen192 = false;
+  let _micFastMode192 = false;
+  try { _micFastMode192 = localStorage.getItem('sa_mic_fast_192') === '1'; } catch(e){}
+
+  window.saMicUnitName192 = function(x){
+    if(!x) return '';
+    const schObj = (typeof U === 'function' && x.school) ? U(x.school) : null;
+    const rawSch = String((schObj ? schObj.name : '') || x.sch || '').trim();
+    const findAnc = (u, targetRole) => {
+      let cur = u, g = 0;
+      while(cur && g++ < 8){
+        if(cur.role === targetRole || (cur.role === 'school' && cur.lvl === targetRole)) return cur.name || '';
+        cur = (typeof U === 'function' && cur.parent) ? U(cur.parent) : null;
+      }
+      return '';
+    };
+    const roleNow = (typeof ME !== 'undefined' && ME) ? ME.role : 'gp';
+    if(roleNow === 'circle'){
+      return String((schObj ? findAnc(schObj, 'gp') : '') || rawSch).trim();
+    }
+    if(roleNow === 'sub'){
+      return String((schObj ? findAnc(schObj, 'circle') : '') || rawSch).trim();
+    }
+    if(roleNow === 'owner' && schObj && (schObj.lvl === 'gp' || schObj.lvl === 'circle')){
+      return String(schObj.name || rawSch).trim();
+    }
+    return rawSch;
+  };
+
+  function getReadyAnnText192(){
+    try {
+      const saved = (typeof DB !== 'undefined' && DB && DB.cfg && DB.cfg.micReadyText) ? String(DB.cfg.micReadyText).trim() : '';
+      return saved || DEFAULT_READY_ANN_192;
+    } catch(e){ return DEFAULT_READY_ANN_192; }
+  }
+
+  window.saMic192ToggleReadyBar = function(){
+    _micReadyOpen192 = !_micReadyOpen192;
+    try { if(typeof micRefresh171 === 'function') micRefresh171(); } catch(e){}
+  };
+
+  window.saMic192SpeakReady = function(){
+    const el = document.getElementById('sa-mic-ready-txt-192');
+    const txt = (el && el.value.trim()) ? el.value.trim() : getReadyAnnText192();
+    if(!txt) return;
+    if(typeof window.saPlaySfx === 'function') window.saPlaySfx('bell');
+    micPulseActive172('ready192', 9000);
+    try { if(typeof micRefresh171 === 'function') micRefresh171(); } catch(e){}
+    setTimeout(() => speak159(txt), 380);
+  };
+
+  window.saMic192SaveReady = function(){
+    const el = document.getElementById('sa-mic-ready-txt-192');
+    if(!el) return;
+    const txt = el.value.trim();
+    if(typeof DB !== 'undefined' && DB){
+      DB.cfg = DB.cfg || {};
+      DB.cfg.micReadyText = txt || DEFAULT_READY_ANN_192;
+      if(typeof sv === 'function') sv();
+    }
+    if(typeof info === 'function') info('✅ খেলা শুরুর প্রস্তুতি ঘোষণা সেভ হয়েছে।');
+  };
+
+  window.saMic192ResetReady = function(){
+    const el = document.getElementById('sa-mic-ready-txt-192');
+    if(el) el.value = DEFAULT_READY_ANN_192;
+    if(typeof DB !== 'undefined' && DB && DB.cfg){
+      delete DB.cfg.micReadyText;
+      if(typeof sv === 'function') sv();
+    }
+    try { if(typeof micRefresh171 === 'function') micRefresh171(); } catch(e){}
+  };
+
+  window.saMic192ToggleFastMode = function(){
+    _micFastMode192 = !_micFastMode192;
+    try { localStorage.setItem('sa_mic_fast_192', _micFastMode192 ? '1' : '0'); } catch(e){}
+    try { if(typeof micRefresh171 === 'function') micRefresh171(); } catch(e){}
+  };
+
+  /* ===== v191: মাইকিং পরিচালনা (Report & Live) অডিও ক্যাশ কন্ট্রোল ও ইভেন্ট প্রি-ক্যাশ ===== */
+  let _micCacheOpen191 = false;
+  window.saMic191ToggleCacheBar = function(){
+    _micCacheOpen191 = !_micCacheOpen191;
+    try { if(typeof micRefresh171 === 'function') micRefresh171(); } catch(e){}
+    ttsCacheStats169().then(updateTtsCacheBadge169).catch(()=>{});
+  };
+
+  function collectMicTexts191(){
+    const raw = [getReadyAnnText192()];
+    if(typeof ALLEV === 'undefined' || !ALLEV.length) return [];
+    const destLbl = (_micDest171 === 'field') ? 'সরাসরি মাঠে' : 'কলিং রুমে';
+    ALLEV.forEach(it => {
+      const [c, s, ev] = it;
+      const evTitle = `${(CN && CN[c]) || c}${(s && SN && SN[s]) ? ' ' + SN[s] + ' বিভাগ' : ''} — ${ev}`;
+      raw.push(`মনোযোগ দিন। ${evTitle} প্রতিযোগিতার প্রথম কল দেওয়া হচ্ছে। অংশগ্রহণকারী প্রতিযোগীদের দ্রুত ${destLbl} রিপোর্ট করার জন্য অনুরোধ করা হচ্ছে।`);
+      raw.push(`মনোযোগ দিন। ${evTitle} প্রতিযোগিতার দ্বিতীয় কল দেওয়া হচ্ছে। অংশগ্রহণকারী প্রতিযোগীদের অবিলম্বে ${destLbl} চলে আসার জন্য অনুরোধ করা হচ্ছে।`);
+      raw.push(`মনোযোগ দিন। ${evTitle} প্রতিযোগিতার শেষ কল দেওয়া হচ্ছে। এই প্রতিযোগিতা এখনই শুরু হবে, সব প্রতিযোগীকে দ্রুত ${destLbl} হাজির হওয়ার জন্য অনুরোধ করা হচ্ছে।`);
+    });
+    const out = [], seen = new Set();
+    raw.forEach(t => {
+      const prep = (typeof window.saPrepVoiceText === 'function') ? window.saPrepVoiceText(t) : t;
+      splitSafely169(prep, 280).forEach(ch => {
+        if(ch && !seen.has(ch)){ seen.add(ch); out.push(ch); }
+      });
+    });
+    return out;
+  }
+
+  window.saMic191StartPrecache = async function(){
+    if(_precacheState169.running) return;
+    if(typeof navigator !== 'undefined' && navigator.onLine === false){
+      return (typeof info === 'function' ? info('⚠️ প্রি-ক্যাশ করার জন্য ইন্টারনেট সংযোগ চালু থাকা দরকার।') : alert('ইন্টারনেট চালু করুন।'));
+    }
+    checkPersistStorage170(true).catch(()=>{});
+    const params = getActiveOnlineVoiceParams169();
+    const chunks = collectMicTexts191();
+    if(!chunks.length){
+      _precacheState169 = { running: false, cancel: false, total: 0, done: 0, added: 0, skipped: 0, failed: 0, msg: '⚠️ ক্যাশ করার মতো কোনো ইভেন্ট ঘোষণা পাওয়া যায়নি।' };
+      updatePrecacheUi169();
+      return;
+    }
+    _precacheState169 = {
+      running: true, cancel: false, total: chunks.length, done: 0, added: 0, skipped: 0, failed: 0,
+      msg: `⏳ "${params.label}" ভয়েসে সব ইভেন্টের কলিং ঘোষণা ক্যাশ হচ্ছে...`
+    };
+    try { if(typeof micRefresh171 === 'function') micRefresh171(); } catch(e){}
+    updatePrecacheUi169();
+
+    for(const ch of chunks){
+      if(_precacheState169.cancel) break;
+      const key = `${params.voice}|${params.rate}|${params.pitch}|${ch}`;
+      const exists = await ttsCacheHas169(key);
+      if(exists){
+        _precacheState169.skipped++;
+        _precacheState169.done++;
+        updatePrecacheUi169();
+        continue;
+      }
+      const url = `${TTS_ENDPOINT}?voice=${encodeURIComponent(params.voice)}&rate=${encodeURIComponent(params.rate)}&pitch=${encodeURIComponent(params.pitch)}&text=${encodeURIComponent(ch)}`;
+      try {
+        const r = await fetch(url);
+        if(!r.ok) throw new Error('HTTP ' + r.status);
+        const ct = r.headers.get('content-type') || '';
+        if(!ct.includes('audio')) throw new Error('Not audio');
+        const ab = await r.arrayBuffer();
+        if(!ab || ab.byteLength < 600) throw new Error('Incomplete');
+        await ttsCachePut169(key, ab);
+        _precacheState169.added++;
+      } catch(e){
+        _precacheState169.failed++;
+      }
+      _precacheState169.done++;
+      updatePrecacheUi169();
+      await new Promise(r => setTimeout(r, 120));
+    }
+
+    const wasCancelled = _precacheState169.cancel;
+    _precacheState169.running = false;
+    _precacheState169.cancel = false;
+    _precacheState169.msg = wasCancelled
+      ? '⏹ প্রি-ক্যাশ থামানো হয়েছে (ডাউনলোড হওয়া অংশ সেভ আছে)।'
+      : (_precacheState169.failed
+          ? `✅ ইভেন্ট মাইকিং ক্যাশ শেষ (${bnNum(_precacheState169.failed)}টি অংশ ব্যর্থ — পরে আবার চেষ্টা করতে পারেন)।`
+          : '✅ সব ইভেন্টের ১ম/২য়/শেষ কল সফলভাবে ক্যাশে সেভ হয়েছে! অফলাইনেও বাজবে।');
+    await ttsCacheStats169();
+    try { if(typeof micRefresh171 === 'function') micRefresh171(); } catch(e){}
+    renderCerRunner159();
     updatePrecacheUi169();
   };
 
@@ -27522,6 +27706,7 @@ else if(tab === 'audio'){
       ? '🔒 Persistent Storage চালু হয়েছে! ব্রাউজার নিজে থেকে এই ক্যাশ সহজে মুছবে না।'
       : 'ℹ️ এই ব্রাউজার সরাসরি Persistent অনুমতি দেয়নি; তবে নিরাপদে রাখতে "📤 ক্যাশ এক্সপোর্ট" করে লোকাল ফাইলে ব্যাকআপ রাখতে পারেন।';
     renderCerRunner159();
+    try { if(document.getElementById('sa-mic-center-171') && typeof micRefresh171 === 'function') micRefresh171(); } catch(e){}
     updatePrecacheUi169();
   };
 
@@ -27678,6 +27863,7 @@ else if(tab === 'audio'){
       _precacheState169.cancel = false;
       _precacheState169.msg = `✅ ইম্পোর্ট সম্পন্ন! নতুন যোগ: ${bnNum(_precacheState169.added)}টি, আগে ছিল: ${bnNum(_precacheState169.skipped)}টি${_precacheState169.failed ? `, বাদ: ${bnNum(_precacheState169.failed)}টি` : ''}।`;
       renderCerRunner159();
+      try { if(document.getElementById('sa-mic-center-171') && typeof micRefresh171 === 'function') micRefresh171(); } catch(e){}
       updatePrecacheUi169();
     } catch(e){
       _precacheState169.running = false;
@@ -27695,6 +27881,7 @@ else if(tab === 'audio'){
       await ttsCacheClear169();
       _precacheState169 = { running: false, cancel: false, total: 0, done: 0, added: 0, skipped: 0, failed: 0, msg: '🗑️ সব ক্যাশ করা TTS অডিও মুছে ফেলা হয়েছে।' };
       renderCerRunner159();
+      try { if(document.getElementById('sa-mic-center-171') && typeof micRefresh171 === 'function') micRefresh171(); } catch(e){}
       updatePrecacheUi169();
     };
     if(typeof conf === 'function'){
@@ -29337,7 +29524,7 @@ else if(tab === 'audio'){
       micPulseActive172('c1', 9000);
       micRefresh171();
       if(typeof window.saQuickCallout === 'function'){
-        window.saQuickCallout(1, idx, { dest: _micDest171, withNames: _micWithNames171, absentOnly: false });
+        window.saQuickCallout(1, idx, { dest: _micDest171, withNames: _micWithNames171, absentOnly: false, fastMode: _micFastMode192 });
       }
       return;
     }
@@ -29357,7 +29544,7 @@ else if(tab === 'audio'){
       micPulseActive172('c2', 9000);
       micRefresh171();
       if(typeof window.saQuickCallout === 'function'){
-        window.saQuickCallout(2, idx, { dest: _micDest171, withNames: true, absentOnly: true });
+        window.saQuickCallout(2, idx, { dest: _micDest171, withNames: true, absentOnly: true, fastMode: _micFastMode192 });
       }
       return;
     }
@@ -29369,9 +29556,12 @@ else if(tab === 'audio'){
       micPulseActive172('c3', 8000);
       micRefresh171();
       if(typeof window.saPlaySfx === 'function') window.saPlaySfx('whistle');
-      const startTxt = (typeof window.saBuildFinalCall188 === 'function')
-        ? window.saBuildFinalCall188(c, s, ev, _micDest171 === 'field' ? 'মাঠে উপস্থিত হওয়ার জন্য' : 'কলিং রুমে রিপোর্ট করার জন্য', '')
-        : `শেষ কল, ফাইনাল কল। ${ev} প্রতিযোগিতা এখনই শুরু হতে চলেছে।`;
+      const evFull3 = `${(CN && CN[c]) || c}${(s && SN && SN[s]) ? ' ' + SN[s] + ' বিভাগ, ' : ' '}${ev}`.replace(/\s+/g,' ').trim();
+      const startTxt = _micFastMode192
+        ? `শেষ কল। ${evFull3} এখনই শুরু হচ্ছে, দ্রুত ${_micDest171 === 'field' ? 'মাঠে' : 'কলিং রুমে'} আসুন।`
+        : ((typeof window.saBuildFinalCall188 === 'function')
+            ? window.saBuildFinalCall188(c, s, ev, _micDest171 === 'field' ? 'মাঠে উপস্থিত হওয়ার জন্য' : 'কলিং রুমে রিপোর্ট করার জন্য', '')
+            : `শেষ কল, ফাইনাল কল। ${ev} প্রতিযোগিতা এখনই শুরু হতে চলেছে।`);
       setTimeout(() => speak159(startTxt), 420);
     }
   };
@@ -29394,7 +29584,7 @@ else if(tab === 'audio'){
     micPulseActive172('absAll', 9000);
     micRefresh171();
     if(typeof window.saQuickCallout === 'function'){
-      window.saQuickCallout(2, idx, { dest: _micDest171, withNames: true, absentOnly: true });
+      window.saQuickCallout(2, idx, { dest: _micDest171, withNames: true, absentOnly: true, fastMode: _micFastMode192 });
     }
   };
 
@@ -29600,9 +29790,11 @@ else if(tab === 'audio'){
       const safeAid = aidStr.replace(/'/g, "\\'");
       const calledN = Number(absOneMap[aidStr]) || 0;
       const isAct = (_micActiveBtn172 === 'abs_' + aidStr);
-      const schName = (typeof U === 'function' && U(x.school)) ? U(x.school).name : '';
+      const schName = window.saMicUnitName192(x);
       const nmBn = (x.bn && x.bn.trim()) ? x.bn.trim() : x.name;
-      const oneTxt = `মনোযোগ দিন। ${evTitle} প্রতিযোগিতার অনুপস্থিত প্রতিযোগী, চেস্ট নম্বর ${bnNum(x.chest)}, ${nmBn}${schName ? ', ' + schName : ''}— তোমাকে দ্রুত ${destLbl} রিপোর্ট করার জন্য অনুরোধ করা হচ্ছে।`;
+      const oneTxt = _micFastMode192
+        ? `${evTitle}, চেস্ট ${bnNum(x.chest)}, ${nmBn}${schName ? ', ' + schName : ''}— দ্রুত ${destLbl} রিপোর্ট করো।`
+        : `মনোযোগ দিন। ${evTitle} প্রতিযোগিতার অনুপস্থিত প্রতিযোগী, চেস্ট নম্বর ${bnNum(x.chest)}, ${nmBn}${schName ? ', ' + schName : ''}— তোমাকে দ্রুত ${destLbl} রিপোর্ট করার জন্য অনুরোধ করা হচ্ছে।`;
       const rowBg = isAct ? '#e0f2fe' : (calledN ? '#dcfce7' : '#ffffff');
       const rowBd = isAct ? '#0284c7' : (calledN ? '#16a34a' : '#fdba74');
       const btnSty = isAct
@@ -29663,13 +29855,52 @@ else if(tab === 'audio'){
             </select>
             ${typeof window.saSpeedSelectHtml === 'function' ? window.saSpeedSelectHtml('width:auto;min-width:102px;min-height:30px !important;padding:2px 5px !important;font-size:11.5px !important;margin:0;background:#fff;color:#0f172a;border:1px solid #7dd3fc') : ''}
             ${window.saVolControlHtml('light')}
+            <button type="button" class="sa-btn c159-mini ${_micReadyOpen192?'sa-btn-ok':''}" onclick="window.saMic192ToggleReadyBar()" title="টেন্টে ফেরার পর প্রতিযোগী, এসকর্ট ও বিচারকদের প্রস্তুত হওয়ার ঘোষণা">📣 খেলা শুরুর প্রস্তুতি ${_micReadyOpen192?'▴':'▾'}</button>
             <button type="button" class="sa-btn c159-mini ${_micQuickOpen172?'sa-btn-warn':''}" onclick="window.saMic172ToggleQuickMic()" title="তাৎক্ষণিক জরুরি ঘোষণা বক্স">🎤 জরুরি মাইক ${_micQuickOpen172?'▴':'▾'}</button>
+            <button type="button" class="sa-btn c159-mini ${_micCacheOpen191?'sa-btn-pri':''}" onclick="window.saMic191ToggleCacheBar()" title="ভয়েস অডিও ক্যাশ সেভ, এক্সপোর্ট/ইম্পোর্ট ও ডিলিট করুন">💾 অডিও ক্যাশ (<span class="sa-tts-cache-cnt-sync">${bnNum(_cacheStats169.count)}</span>) ${_micCacheOpen191?'▴':'▾'}</button>
             <button type="button" class="sa-btn c159-mini sa-btn-pri" onclick="window.saOpenQrScan && window.saOpenQrScan('micevent')">📷 QR</button>
             <button type="button" class="sa-btn c159-mini" onclick="window.saSmartSyncNow && window.saSmartSyncNow(this)">☁️ সিঙ্ক</button>
             <button type="button" class="sa-btn c159-mini" onclick="window.saMic171ResetTicks()" title="সব ইভেন্টের কল ও ঘোষণার টিক পরিষ্কার">🔄 সব রিসেট</button>
             <button type="button" class="sa-btn c159-mini sa-btn-red" style="font-weight:800" onclick="window.saMic172ClearActive();window.saCer159StopAll && window.saCer159StopAll()">⏹ থামান</button>
           </div>
         </div>
+
+        ${_micReadyOpen192 ? `<div style="margin-top:8px;padding:9px 11px;background:linear-gradient(135deg,#f0fdf4 0%,#dcfce7 100%);border:1.5px solid #16a34a;border-radius:9px;color:#0f172a">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px">
+            <b style="font-size:13px;color:#14532d">📣 খেলা শুরুর পূর্বপ্রস্তুতির ঘোষণা (প্রতিযোগী, এসকর্ট ও ক্রীড়া বিচারক)</b>
+            <div style="display:flex;gap:5px;flex-wrap:wrap">
+              <button type="button" class="sa-btn c159-mini sa-btn-ok" style="font-weight:800" onclick="window.saMic192SpeakReady()">${_micActiveBtn172==='ready192'?'🔊 ঘোষণা চলছে...':'🔊 এখনই ঘোষণা করুন'}</button>
+              <button type="button" class="sa-btn c159-mini sa-btn-pri" onclick="window.saMic192SaveReady()">💾 লেখা সেভ</button>
+              <button type="button" class="sa-btn c159-mini" onclick="window.saMic192ResetReady()">↩ ডিফল্ট</button>
+            </div>
+          </div>
+          <textarea id="sa-mic-ready-txt-192" rows="3" style="width:100%;font-size:12.5px;padding:6px 8px;border:1.5px solid #86efac;border-radius:7px;background:#fff;color:#0f172a;margin:0;line-height:1.4">${eFn(getReadyAnnText192())}</textarea>
+        </div>` : ''}
+        ${_micCacheOpen191 ? (() => {
+          const vp = getActiveOnlineVoiceParams169();
+          const ps = _precacheState169;
+          return `<div style="margin-top:8px;padding:9px 11px;background:linear-gradient(135deg,#ffffff 0%,#e0f2fe 100%);border:1.5px solid #0284c7;border-radius:9px;color:#0f172a">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <div>
+                <b style="font-size:13px;color:#0c4a6e">💾 ভয়েস অডিও ক্যাশ মেমোরি (অফলাইন সেভ ও ডিলিট)</b>
+                <div class="sa-tts-cache-stats-sync" style="font-size:12px;color:#334155;font-weight:700">ক্যাশ করা অডিও অংশ: ${bnNum(_cacheStats169.count)} / ৩,০০০টি • মোট আকার: ${fmtMb169(_cacheStats169.bytes)} / ৫০০ MB</div>
+                <div style="font-size:11.5px;margin-top:2px;color:#0f172a">স্টোরেজ সুরক্ষা: <b style="color:${_ttsPersistState170==='granted'?'#15803d':'#b45309'}">${_ttsPersistState170==='granted'?'🔒 সুরক্ষিত (Persistent)':(_ttsPersistState170==='unsupported'?'ℹ️ সাধারণ':'🔓 সাধারণ (মুছতে পারে)')}</b>${_ttsPersistState170==='denied'?` <button type="button" class="sa-btn c159-mini" style="padding:1px 6px;font-size:10.5px;min-height:22px" onclick="window.saCer170RequestPersist()">🔒 সুরক্ষিত করুন</button>`:''} &nbsp;|&nbsp; ভয়েস: <b style="color:#0369a1">${eFn(vp.label)}</b></div>
+              </div>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
+                ${ps.running
+                  ? `<button type="button" class="sa-btn c159-mini sa-btn-danger" onclick="window.saCer169StopPrecache()">⏹ প্রি-ক্যাশ থামান</button>`
+                  : `<button type="button" class="sa-btn c159-mini sa-btn-ok" onclick="window.saMic191StartPrecache()" title="সব ইভেন্টের ১ম, ২য় ও শেষ কল অফলাইনের জন্য ক্যাশে সেভ করুন">⬇️ ইভেন্ট মাইকিং ক্যাশ সেভ</button>
+                     <button type="button" class="sa-btn c159-mini" onclick="window.saCer169StartPrecache()" title="অনুষ্ঠান পরিচালনার সব ঘোষণা ক্যাশে সেভ করুন">⬇️ অনুষ্ঠান ঘোষণা সেভ</button>`
+                }
+                <button type="button" class="sa-btn c159-mini sa-btn-pri" ${ps.running?'disabled':''} onclick="window.saCer170ExportCache()" title="ক্যাশ করা সব অডিও .sacache ফাইলে সেভ করুন">📤 ব্যাকআপ সেভ (.sacache)</button>
+                <button type="button" class="sa-btn c159-mini" ${ps.running?'disabled':''} onclick="window.saCer170TriggerImport()" title="আগে সেভ করা .sacache ফাইল লোড করুন">📥 ব্যাকআপ লোড</button>
+                <button type="button" class="sa-btn c159-mini sa-btn-danger" ${ps.running?'disabled':''} onclick="window.saCer169ClearCache()" title="জমা থাকা সব ভয়েস ক্যাশ অডিও ডিলিট করুন">🗑️ সব ক্যাশ ডিলিট</button>
+              </div>
+            </div>
+            <div class="sa-tts-precache-prog-sync">${ps.msg ? `<div style="font-size:11.5px;color:#0f172a;margin-top:4px;font-weight:600">${eFn(ps.msg)}${ps.total ? ` (${bnNum(ps.done)}/${bnNum(ps.total)})` : ''}</div>` : ''}</div>
+            <div style="font-size:11px;color:#475569;margin-top:4px">ℹ️ যেকোনো অনলাইন ঘোষণা একবার বাজালেই তা নিজে থেকে ক্যাশে সেভ হয়। চাইলে ওপরের বাটন থেকে আগেই সব ইভেন্টের কলিং অডিও সেভ করে রাখতে পারেন বা <b>🗑️ সব ক্যাশ ডিলিট</b> দিয়ে খালি করতে পারেন।</div>
+          </div>`;
+        })() : ''}
 
         <!-- অটো-প্রগ্রেস বার -->
         <div style="margin-top:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:#1e293b;font-weight:700">
@@ -29752,8 +29983,9 @@ else if(tab === 'audio'){
           <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;font-size:12px">
             <button type="button" class="sa-btn c159-mini ${_micDest171==='calling'?'sa-btn-pri':''}" onclick="window.saMic171SetDest('calling')">📢 কলিং রুমে</button>
             <button type="button" class="sa-btn c159-mini ${_micDest171==='field'?'sa-btn-pri':''}" onclick="window.saMic171SetDest('field')">🏟️ সরাসরি মাঠে</button>
+            <button type="button" class="sa-btn c159-mini ${_micFastMode192?'sa-btn-warn':''}" style="${_micFastMode192?'font-weight:800':''}" onclick="window.saMic192ToggleFastMode()" title="তাড়াহুড়োর সময় লম্বা ভূমিকা বাদ দিয়ে দ্রুত সংক্ষিপ্ত ঘোষণা">${_micFastMode192?'⚡ দ্রুত মোড: চালু':'⚡ দ্রুত মোড (সংক্ষিপ্ত)'}</button>
             <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;color:#0f172a;font-weight:600;margin:0">
-              <input type="checkbox" style="width:auto;min-height:auto !important;margin:0" ${_micWithNames171?'checked':''} onchange="window.saMic171SetNames(this.checked)"> ১ম কলে চেস্ট ও নামসহ
+              <input type="checkbox" style="width:auto;min-height:auto !important;margin:0" ${_micWithNames171?'checked':''} onchange="window.saMic171SetNames(this.checked)"> ১ম কলে চেস্ট, নাম ও ইউনিটসহ
             </label>
           </div>
         </div>
