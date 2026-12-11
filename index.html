@@ -30960,4 +30960,272 @@ else if(tab === 'audio'){
   }
 })();
 </script>
+
+<script id="sa-v196-compact-office">
+(function(){
+  if(window._saV196CompactOfficeLoaded) return;
+  window._saV196CompactOfficeLoaded = true;
+
+  // Options state (safe defaults for maximum compactness: 3-4 pages)
+  window._saOcLayout = '2col';      // '2col' (Boys|Girls side-by-side) or '1col' (sequential)
+  window._saOcOri    = 'portrait';  // 'portrait' or 'landscape'
+  window._saOcFont   = '8.5';       // '8', '8.5', '9.5'
+  window._saOcShowBn = false;       // optional Bengali name inline
+  window._saOcHideEmpty = true;     // skip events with 0 participants
+
+  function getEffCfg196(){
+    try {
+      const ADM = ['gp','circle','sub'];
+      let u = ME;
+      while(u && !ADM.includes(u.role)) u = U(u.parent);
+      const h = (u && DB.hd && DB.hd[u.id]) || {};
+      const v = (u && DB.vd && DB.vd[u.id]) || {};
+      return { h: h.h || (DB.cfg && DB.cfg.h) || '', s: h.s || '', d: v.d || '' };
+    } catch(e){
+      return { h: (DB && DB.cfg && DB.cfg.h) || '', s: '', d: '' };
+    }
+  }
+
+  function unitAndSchool196(a){
+    const u = U(a.school) || {};
+    const isDirectSchool = ((u.lvl || u.role) === 'school');
+    if(isDirectSchool){
+      const gp = (typeof up === 'function') ? up(u, 'gp') : null;
+      return { unit: (gp && gp.id !== ME.id) ? gp.name : '', sch: u.name || '' };
+    }
+    return { unit: u.name || '', sch: a.sch || '' };
+  }
+
+  function makeEvQr196(c, s, e){
+    try {
+      if(typeof window.saMakeQr !== 'function') return '';
+      const evIdx = ALLEV.findIndex(v => v[0] === c && v[1] === s && v[2] === e);
+      const evLv = (typeof LVX === 'function') ? LVX() : 'all';
+      const evHash = (typeof window.saEvHash === 'function') ? window.saEvHash(c, s || '', e) : '';
+      return window.saMakeQr(`SA|E|${c}|${s || ''}|${evIdx}|${evLv}|${evHash}`, 96);
+    } catch(_e){ return ''; }
+  }
+
+  function cmpChest196(x, y){
+    const a = parseInt(String(x.chest || '').replace(/\D/g, ''), 10) || 0;
+    const b = parseInt(String(y.chest || '').replace(/\D/g, ''), 10) || 0;
+    return a - b || String(x.chest || '').localeCompare(String(y.chest || ''));
+  }
+
+  window.saCompactOfficeH = function(){
+    if(!ME) return null;
+    const ids = (ME.role === 'owner')
+      ? DB.u.filter(u => u.role === 'school').map(s => s.id)
+      : schools(ME.id).map(s => s.id);
+    const allA = DB.a.filter(x => ids.includes(x.school) && x.chest);
+    if(!allA.length) return null;
+
+    const cfg = getEffCfg196();
+    const layout = window._saOcLayout || '2col';
+    const ori = window._saOcOri || 'portrait';
+    const fz = parseFloat(window._saOcFont) || 8.5;
+    const showBn = !!window._saOcShowBn;
+    const hideEmpty = (window._saOcHideEmpty !== false);
+
+    // Check if Unit column is needed (e.g. Circle/Sub-Division/Owner where participants have unit + school)
+    const hasUnitCol = allA.some(a => !!unitAndSchool196(a).unit);
+    const unitLabel = ({ circle: 'জিপি', sub: 'সার্কেল', owner: 'ইউনিট', gp: 'জিপি' })[ME.role] || 'ইউনিট';
+
+    function renderEventCard(c, s, e){
+      const list = allA
+        .filter(x => x.cat === c && (x.sec || '') === (s || '') && (x.ev || []).includes(e))
+        .sort(cmpChest196);
+      if(hideEmpty && !list.length) return '';
+
+      const evQr = makeEvQr196(c, s || '', e);
+      const secTxt = s ? ` ${SN[s]} বিভাগ` : '';
+      const hdrBg = (c === 'boys') ? '#dbeafe' : (c === 'girls') ? '#fce7f3' : (c === 'cult') ? '#dcfce7' : '#ffedd5';
+      const hdrBd = (c === 'boys') ? '#1e40af' : (c === 'girls') ? '#9d174d' : (c === 'cult') ? '#166534' : '#9a3412';
+
+      const rows = list.length
+        ? list.map(x => {
+            const ls = unitAndSchool196(x);
+            const nm = esc(x.name) + (showBn && x.bn ? ` <span style="font-size:${(fz-1).toFixed(1)}px">(${esc(x.bn)})</span>` : '');
+            return `<tr><td class="oc-ch">${esc(x.chest)}</td><td class="oc-nm">${nm}</td>${hasUnitCol ? `<td class="oc-un">${esc(ls.unit)}</td>` : ''}<td class="oc-sc">${esc(ls.sch)}</td></tr>`;
+          }).join('')
+        : `<tr><td colspan="${hasUnitCol ? 4 : 3}" style="text-align:center;color:#555">প্রতিযোগী নেই</td></tr>`;
+
+      const cols = hasUnitCol
+        ? `<colgroup><col style="width:12%"><col style="width:36%"><col style="width:22%"><col style="width:30%"></colgroup>`
+        : `<colgroup><col style="width:14%"><col style="width:46%"><col style="width:40%"></colgroup>`;
+
+      return `
+        <div class="oc-box" style="border:1px solid #000;border-top:2.5px solid ${hdrBd};break-inside:avoid;page-break-inside:avoid">
+          <div class="oc-hdr" style="background:${hdrBg};border-bottom:1px solid #000;display:flex;justify-content:space-between;align-items:center;gap:4px;padding:2px 4px">
+            <div style="line-height:1.2">
+              <div style="font-weight:700;font-size:${(fz+1).toFixed(1)}px;color:#000">${CN[c]}${secTxt} — ${esc(e)}</div>
+              <div style="font-size:${(fz-0.8).toFixed(1)}px;color:#222">মোট: ${list.length} জন</div>
+            </div>
+            ${evQr ? `<img src="${evQr}" style="width:11.5mm;height:11.5mm;background:#fff;padding:0.4mm;border:0.8px solid #333;flex-shrink:0;display:block" alt="QR">` : ''}
+          </div>
+          <table class="oc-tbl">
+            ${cols}
+            <tr><th>চেস্ট</th><th>প্রতিযোগীর নাম</th>${hasUnitCol ? `<th>${unitLabel}</th>` : ''}<th>বিদ্যালয়</th></tr>
+            ${rows}
+          </table>
+        </div>`;
+    }
+
+    // Build ordered event blocks: Boys & Girls paired per group & event, then Cultural, then Teachers
+    const blocks = [];
+
+    ['A','B','C'].forEach(sec => {
+      const bEvs = evs('boys', sec) || [];
+      const gEvs = evs('girls', sec) || [];
+      const mergedEvs = [...new Set(bEvs.concat(gEvs))];
+      mergedEvs.forEach(ev => {
+        const bHtml = bEvs.includes(ev) ? renderEventCard('boys', sec, ev) : '';
+        const gHtml = gEvs.includes(ev) ? renderEventCard('girls', sec, ev) : '';
+        if(!bHtml && !gHtml) return;
+        if(layout === '2col'){
+          blocks.push(`<div class="oc-pair">${bHtml || '<div class="oc-empty"></div>'}${gHtml || '<div class="oc-empty"></div>'}</div>`);
+        } else {
+          if(bHtml) blocks.push(`<div class="oc-single">${bHtml}</div>`);
+          if(gHtml) blocks.push(`<div class="oc-single">${gHtml}</div>`);
+        }
+      });
+    });
+
+    // Cultural & Teachers
+    const miscCards = [];
+    ['A','B'].forEach(sec => {
+      (evs('cult', sec) || []).forEach(ev => {
+        const h = renderEventCard('cult', sec, ev);
+        if(h) miscCards.push(h);
+      });
+    });
+    (evs('teach', '') || []).forEach(ev => {
+      const h = renderEventCard('teach', '', ev);
+      if(h) miscCards.push(h);
+    });
+
+    if(layout === '2col'){
+      for(let i = 0; i < miscCards.length; i += 2){
+        blocks.push(`<div class="oc-pair">${miscCards[i]}${miscCards[i+1] || '<div class="oc-empty"></div>'}</div>`);
+      }
+    } else {
+      miscCards.forEach(h => blocks.push(`<div class="oc-single">${h}</div>`));
+    }
+
+    if(!blocks.length) return null;
+
+    const css = `
+      <style>
+        @page{size:A4 ${ori};margin:5mm}
+        .oc-wrap{padding:1mm!important}
+        .oc-ttl{text-align:center;border-bottom:1.5px solid #000;padding-bottom:2px;margin-bottom:4px;line-height:1.25}
+        .oc-pair{display:grid;grid-template-columns:1fr 1fr;gap:3mm;margin-bottom:3mm;align-items:start;break-inside:avoid;page-break-inside:avoid}
+        .oc-single{margin-bottom:3mm;break-inside:avoid;page-break-inside:avoid}
+        .oc-tbl{width:100%;border-collapse:collapse;table-layout:fixed;font-size:${fz}px!important;line-height:1.15!important;margin:0}
+        .oc-tbl th,.oc-tbl td{border:0.7px solid #333!important;padding:1.2px 2.5px!important;overflow-wrap:break-word;word-break:break-word;vertical-align:middle}
+        .oc-tbl th{background:#d4d4d8!important;font-weight:700;font-size:${(fz-0.3).toFixed(1)}px!important}
+        .oc-ch{text-align:center!important;font-weight:700;white-space:nowrap}
+        .oc-nm{font-weight:600}
+      </style>`;
+
+    return `${css}<div class="pg oc-wrap"><div class="oc-ttl"><b style="font-size:13.5px">${esc(cfg.h)}</b>${cfg.s ? ' • ' + esc(cfg.s) : ''}${cfg.d ? ' • ' + esc(cfg.d) : ''}<br><b style="font-size:11.5px">⚡ এক নজরে অফিস কপি (ইভেন্টভিত্তিক সংক্ষিপ্ত তালিকা ও QR) — ${esc(ME.name)}</b></div>${blocks.join('')}</div>`;
+  };
+
+  window.saPrintCompactOfficeNow = function(){
+    const h = window.saCompactOfficeH();
+    if(!h) return (typeof info === 'function') && info('আগে চেস্ট নম্বর তৈরি করুন — কোনো প্রতিযোগী পাওয়া যায়নি।');
+    if(typeof PD === 'function') PD(h, 'এক-নজরে-অফিস-কপি');
+  };
+
+  // Register preview handler in PVF
+  if(typeof PVF === 'object' && PVF){
+    PVF.oc = () => pvShow(window.saCompactOfficeH(), 'এক-নজরে-অফিস-কপি');
+  }
+
+  // Render view when TAB === 'oc'
+  const _origView196 = window.view;
+  window.view = function(){
+    if(ME && TAB === 'oc'){
+      return `
+        <div class="cd">
+          <div class="top" style="margin-bottom:6px">
+            <h2>⚡ এক নজরে অফিস কপি (কম পাতায় সব ইভেন্ট + QR)</h2>
+            <button type="button" class="b p" onclick="window.saPrintCompactOfficeNow()">🖨️ সরাসরি প্রিন্ট / PDF</button>
+          </div>
+          <div class="mu" style="margin-bottom:8px">একই ইভেন্টের বালক ও বালিকা পরপর (বা পাশাপাশি ২ কলামে) সাজানো থাকবে এবং প্রতিটি ইভেন্টের পাশে স্ক্যানযোগ্য QR কোড থাকবে — ফলে মাত্র ৩–৫ পাতায় পুরো প্রতিযোগিতার অফিস কপি প্রিন্ট করা যাবে।</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
+            <b>সাজানো:</b>
+            <button type="button" class="b s${window._saOcLayout==='2col'?' on':''}" onclick="window._saOcLayout='2col';draw()">২ কলাম (বালক | বালিকা পাশাপাশি — সবচেয়ে কম পাতা)</button>
+            <button type="button" class="b s${window._saOcLayout==='1col'?' on':''}" onclick="window._saOcLayout='1col';draw()">১ কলাম (বালক-এর নিচে বালিকা পরপর)</button>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
+            <b>পাতা:</b>
+            <button type="button" class="b s${window._saOcOri==='portrait'?' on':''}" onclick="window._saOcOri='portrait';draw()">Portrait (লম্বা)</button>
+            <button type="button" class="b s${window._saOcOri==='landscape'?' on':''}" onclick="window._saOcOri='landscape';draw()">Landscape (চওড়া)</button>
+            <b style="margin-left:8px">ফন্ট সাইজ:</b>
+            <button type="button" class="b s${window._saOcFont==='8'?' on':''}" onclick="window._saOcFont='8';draw()">অতি ছোট (8px)</button>
+            <button type="button" class="b s${window._saOcFont==='8.5'?' on':''}" onclick="window._saOcFont='8.5';draw()">ছোট (8.5px)</button>
+            <button type="button" class="b s${window._saOcFont==='9.5'?' on':''}" onclick="window._saOcFont='9.5';draw()">মাঝারি (9.5px)</button>
+          </div>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:13.5px;margin-top:4px">
+            <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer">
+              <input type="checkbox" style="width:auto;min-height:auto;margin:0" ${window._saOcHideEmpty!==false?'checked':''} onchange="window._saOcHideEmpty=this.checked;draw()"> ফাঁকা ইভেন্ট বাদ দিন
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer">
+              <input type="checkbox" style="width:auto;min-height:auto;margin:0" ${window._saOcShowBn?'checked':''} onchange="window._saOcShowBn=this.checked;draw()"> নামের পাশে বাংলা নাম দেখান
+            </label>
+          </div>
+        </div>
+        <div id="pv"></div>`;
+    }
+    return _origView196.apply(this, arguments);
+  };
+
+  // Inject into both .navg (☰ মেনু grid) and .tabs (fallback) without touching draw()
+  const _origAfterDraw196 = window.afterDraw;
+  window.afterDraw = function(){
+    _origAfterDraw196.apply(this, arguments);
+    try {
+      if(!ME || !['gp','circle','sub','owner'].includes(ME.role)) return;
+      const label = '⚡ এক নজরে অফিস কপি';
+
+      // 1. Update ☰ মেনু button title when TAB === 'oc'
+      if(TAB === 'oc'){
+        const navBtn = document.querySelector('.navb button.tile');
+        if(navBtn && !navBtn.textContent.includes(label)){
+          navBtn.textContent = (typeof NAVO !== 'undefined' && NAVO ? '✕ বন্ধ করুন' : '☰ মেনু') + ' — ' + label;
+        }
+      }
+
+      // 2. Inject into open ☰ মেনু grid (.navg)
+      const navg = document.querySelector('.navg');
+      if(navg && !navg.querySelector('[data-sa-tab="oc"]')){
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.saTab = 'oc';
+        btn.className = 'tile t3' + (TAB === 'oc' ? ' on' : '');
+        btn.textContent = label;
+        btn.onclick = function(){ if(typeof NAVO !== 'undefined') NAVO = false; setT('oc'); };
+        const shBtn = [...navg.children].find(b => b.textContent.trim() === 'ইভেন্ট শিট');
+        if(shBtn && shBtn.nextSibling) navg.insertBefore(btn, shBtn.nextSibling);
+        else navg.insertBefore(btn, navg.lastElementChild);
+      }
+
+      // 3. Fallback if .tabs is present directly
+      const tb = document.querySelector('.tabs');
+      if(tb && !tb.querySelector('[data-sa-tab="oc"]')){
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.saTab = 'oc';
+        btn.className = 'b' + (TAB === 'oc' ? ' on' : '');
+        btn.textContent = label;
+        btn.onclick = () => setT('oc');
+        const shBtn = [...tb.children].find(b => b.textContent.trim() === 'ইভেন্ট শিট');
+        if(shBtn && shBtn.nextSibling) tb.insertBefore(btn, shBtn.nextSibling);
+        else tb.insertBefore(btn, tb.lastElementChild);
+      }
+    } catch(_e){}
+  };
+})();
+</script>
 </body></html>
