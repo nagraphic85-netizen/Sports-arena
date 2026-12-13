@@ -670,7 +670,7 @@ window.cardsH=wc(function(o){const ids=schools(ME.id).map(s=>s.id),a=sch(ids).fi
  if(window.CPM==='ev'){const seen=new Set();G=ALLEV.map(([c,s,e])=>a.filter(x=>x.cat===c&&x.sec===s&&x.ev.includes(e)&&!seen.has(x)).map(x=>{seen.add(x);return x}))}
  else{const m={};a.forEach(x=>(m[x.school]=m[x.school]||[]).push(x));G=Object.keys(m).sort((p,q)=>String((U(p)||{}).name||p).localeCompare(String((U(q)||{}).name||q))).map(id=>m[id])}
  G=G.filter(l=>l.length);return G.length?cardPagesG(G,o):null});
-const CH0=window.chest;window.chest=function(){const h=CH0.apply(this,arguments),lab=(UL[ME.role]||'ইউনিট')+' অনুযায়ী',k=oriBtns()+'</div>',bt=`<div style="margin-top:8px"><b>প্রিন্টের ধরন:</b> <button class="b${window.CPM!=='ev'?' on':''}" onclick="CPM='unit';draw()">১. ${lab}</button><button class="b${window.CPM==='ev'?' on':''}" onclick="CPM='ev';draw()">২. ইভেন্ট অনুযায়ী</button></div><div style="margin-top:6px"><b>কার্ডের রঙের মোড:</b> <button class="b${!window.CHBW?' on':''}" onclick="window.CHBW=false;draw()">🎨 প্রিমিয়াম রঙিন (3D)</button><button class="b${window.CHBW?' on':''}" onclick="window.CHBW=true;draw()">🖨 সাদা-কালো জেরক্স (হাই-কন্ট্রাস্ট)</button></div>`;return h.includes(k)?h.replace(k,oriBtns()+bt+'</div>'):h};
+const CH0=window.chest;window.chest=function(){const h=CH0.apply(this,arguments),lab=(UL[ME.role]||'ইউনিট')+' অনুযায়ী',k=oriBtns()+'</div>',bt=`<div style="margin-top:8px"><b>প্রিন্টের ধরন:</b> <button class="b${window.CPM!=='ev'?' on':''}" onclick="CPM='unit';draw()">১. ${lab}</button><button class="b${window.CPM==='ev'?' on':''}" onclick="CPM='ev';draw()">২. ইভেন্ট অনুযায়ী</button></div><div style="margin-top:6px"><b>কার্ডের রঙের মোড:</b> <button class="b${!window.CHBW?' on':''}" onclick="window.CHBW=false;draw()">🎨 প্রিমিয়াম রঙিন (3D)</button><button class="b${window.CHBW?' on':''}" onclick="window.CHBW=true;draw()">🖨 সাদা-কালো জেরক্স (হাই-কন্ট্রাস্ট)</button></div><div style="margin-top:6px"><b>📷 চেস্ট কার্ডে QR কোড:</b> <button class="b${window.CHQR===false?'':' on'}" onclick="window.CHQR=true;draw()">হ্যাঁ (নিচে মাঝে QR)</button><button class="b${window.CHQR===false?' on':''}" onclick="window.CHQR=false;draw()">না (আরও বড় নম্বর)</button></div>`;return h.includes(k)?h.replace(k,oriBtns()+bt+'</div>'):h};
 
 /* ইভেন্ট শিট: বাংলা+ইংরেজি নাম, জিপি+স্কুল / সার্কেল+স্কুল কলাম */
 window.sheetsH=(o=>function(one){let h=o(one);if(!h)return h;
@@ -4228,50 +4228,66 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     try {
       const ori = o==='landscape' ? 'landscape' : 'portrait';
       const isBw = !!window.CHBW;
+      const showQr = (window.CHQR !== false);
+      /* v227: 16 distinct, prominent, high-contrast themes so every GP/unit stands out clearly */
       const CARD_THEMES = [
-        { bd:'#c81e1e', s1:'#b91c1c', s2:'#ef4444', s3:'#fca5a5', gold:'#f5c542', hdr1:'#0b3b8c', hdr2:'#071d4d' },
-        { bd:'#ea580c', s1:'#c2410c', s2:'#f97316', s3:'#fdba74', gold:'#fbbf24', hdr1:'#0b3b8c', hdr2:'#071d4d' },
-        { bd:'#b45309', s1:'#92400e', s2:'#d97706', s3:'#fcd34d', gold:'#fde047', hdr1:'#0c357a', hdr2:'#071b42' },
-        { bd:'#047857', s1:'#065f46', s2:'#10b981', s3:'#6ee7b7', gold:'#fbbf24', hdr1:'#0b3b8c', hdr2:'#071d4d' },
-        { bd:'#6d28d9', s1:'#5b21b6', s2:'#8b5cf6', s3:'#c4b5fd', gold:'#f5c542', hdr1:'#1e1b4b', hdr2:'#0f172a' },
-        { bd:'#be123c', s1:'#9f1239', s2:'#f43f5e', s3:'#fda4af', gold:'#fbbf24', hdr1:'#0b3b8c', hdr2:'#071d4d' },
-        { bd:'#0369a1', s1:'#075985', s2:'#0ea5e9', s3:'#7dd3fc', gold:'#f5c542', hdr1:'#0a2a6b', hdr2:'#06173d' },
-        { bd:'#a21caf', s1:'#86198f', s2:'#d946ef', s3:'#f0abfc', gold:'#fbbf24', hdr1:'#1e1b4b', hdr2:'#0c1536' }
+        { bd:'#dc2626', s1:'#991b1b', s2:'#ef4444', s3:'#f87171', gold:'#f5c542', hdr1:'#0b3b8c', hdr2:'#071d4d' },
+        { bd:'#1d4ed8', s1:'#1e3a8a', s2:'#2563eb', s3:'#60a5fa', gold:'#f5c542', hdr1:'#0b3b8c', hdr2:'#071d4d' },
+        { bd:'#059669', s1:'#065f46', s2:'#10b981', s3:'#34d399', gold:'#fbbf24', hdr1:'#0b3b8c', hdr2:'#071d4d' },
+        { bd:'#ea580c', s1:'#9a3412', s2:'#f97316', s3:'#fb923c', gold:'#fde047', hdr1:'#0b3b8c', hdr2:'#071d4d' },
+        { bd:'#7c3aed', s1:'#4c1d95', s2:'#8b5cf6', s3:'#a78bfa', gold:'#f5c542', hdr1:'#1e1b4b', hdr2:'#0f172a' },
+        { bd:'#0d9488', s1:'#115e59', s2:'#14b8a6', s3:'#2dd4bf', gold:'#fbbf24', hdr1:'#0b3b8c', hdr2:'#071d4d' },
+        { bd:'#c026d3', s1:'#701a75', s2:'#d946ef', s3:'#e879f9', gold:'#fbbf24', hdr1:'#1e1b4b', hdr2:'#0c1536' },
+        { bd:'#b45309', s1:'#78350f', s2:'#d97706', s3:'#f59e0b', gold:'#fde047', hdr1:'#0c357a', hdr2:'#071b42' },
+        { bd:'#be123c', s1:'#881337', s2:'#f43f5e', s3:'#fb7185', gold:'#fbbf24', hdr1:'#0b3b8c', hdr2:'#071d4d' },
+        { bd:'#0284c7', s1:'#075985', s2:'#0ea5e9', s3:'#38bdf8', gold:'#f5c542', hdr1:'#0a2a6b', hdr2:'#06173d' },
+        { bd:'#4d7c0f', s1:'#365314', s2:'#65a30d', s3:'#84cc16', gold:'#fde047', hdr1:'#0b3b8c', hdr2:'#071d4d' },
+        { bd:'#4338ca', s1:'#312e81', s2:'#4f46e5', s3:'#818cf8', gold:'#f5c542', hdr1:'#1e1b4b', hdr2:'#0f172a' },
+        { bd:'#854d0e', s1:'#422006', s2:'#a16207', s3:'#ca8a04', gold:'#fde047', hdr1:'#0c357a', hdr2:'#071b42' },
+        { bd:'#334155', s1:'#0f172a', s2:'#475569', s3:'#64748b', gold:'#f5c542', hdr1:'#0b3b8c', hdr2:'#071d4d' },
+        { bd:'#db2777', s1:'#831843', s2:'#ec4899', s3:'#f472b6', gold:'#fde047', hdr1:'#1e1b4b', hdr2:'#0c1536' },
+        { bd:'#15803d', s1:'#14532d', s2:'#22c55e', s3:'#4ade80', gold:'#fbbf24', hdr1:'#0b3b8c', hdr2:'#071d4d' }
       ];
+      /* [topLight, midMain, bottomDeep, extrudeEdge, topRim] */
       const NUM_GRADS = {
-        'boysA':  ['#ff6a00', '#1d4ed8', '#0a1f5c', '#b91c1c'],
-        'boysB':  ['#fbbf24', '#f97316', '#dc2626', '#991b1b'],
-        'boysC':  ['#38bdf8', '#1d4ed8', '#0f172a', '#0a2558'],
-        'girlsA': ['#fb7185', '#e11d48', '#7f1d1d', '#881337'],
-        'girlsB': ['#f472b6', '#9333ea', '#4c1d95', '#581c87'],
-        'girlsC': ['#fcd34d', '#e11d48', '#701a38', '#7f1d1d'],
-        'cultA':  ['#a3e635', '#16a34a', '#064e3b', '#065f46'],
-        'cultB':  ['#c084fc', '#7c3aed', '#3b0764', '#4c1d95'],
-        'teach':  ['#fde047', '#ea580c', '#7c2d12', '#7c2d12']
+        'boysA':  ['#ff7b00', '#1d4ed8', '#081b54', '#7f1d1d', '#fde047'],
+        'boysB':  ['#fde047', '#ef4444', '#991b1b', '#450a0a', '#fef08a'],
+        'boysC':  ['#38bdf8', '#1d4ed8', '#0c1e4a', '#020617', '#bae6fd'],
+        'girlsA': ['#fb7185', '#e11d48', '#7f1d1d', '#4c0519', '#fecdd3'],
+        'girlsB': ['#f472b6', '#9333ea', '#4c1d95', '#2e1065', '#fbcfe8'],
+        'girlsC': ['#fde047', '#e11d48', '#701a38', '#450a0a', '#fef08a'],
+        'cultA':  ['#a3e635', '#15803d', '#052e16', '#022c22', '#d9f99d'],
+        'cultB':  ['#d8b4fe', '#7c3aed', '#3b0764', '#1e1b4b', '#f3e8ff'],
+        'teach':  ['#fde047', '#ea580c', '#7c2d12', '#431407', '#fef08a']
       };
       const colMap = {}; let k = 0, uidSeq = 0;
+      try {
+        schools(ME.id).slice().sort((p, q) => String(p.name || p.id).localeCompare(String(q.name || q.id))).forEach(sc => {
+          if(!(sc.id in colMap)) colMap[sc.id] = k++;
+        });
+      } catch(_e){}
       let h = `<style>
         @page{size:A4 ${ori};margin:6mm}
         .cds.cut-gap{display:grid;grid-template-columns:1fr 1fr;row-gap:11mm!important;column-gap:6mm!important;position:relative}
         .cds.cut-gap:after{content:"✂ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - ✂";position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:#94a3b8;font-size:10px;letter-spacing:2px;pointer-events:none}
         .card.mc{position:relative;border-radius:11px;background:#fff!important;color:#111;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;box-sizing:border-box;box-shadow:0 3px 10px rgba(0,0,0,.18);-webkit-print-color-adjust:exact;print-color-adjust:exact}
-        .card.mc .mc-hdr{position:relative;z-index:2;padding:${ori==='portrait'?'2mm 3mm 4.2mm':'1.4mm 3mm 3.2mm'};color:#fff;text-align:center;line-height:1.18;overflow:visible}
+        .card.mc .mc-hdr{position:relative;z-index:2;padding:${ori==='portrait'?'1.8mm 3mm 3.8mm':'1.1mm 3mm 2.8mm'};color:#fff;text-align:center;line-height:1.15;overflow:visible}
         .card.mc .mc-hdr-bg{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
         .card.mc .mc-hdr-in{position:relative;z-index:2}
-        .card.mc .mc-logo{height:${ori==='portrait'?'5.5mm':'4.4mm'};display:inline-block;margin-bottom:0.5mm;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
-        .card.mc .mc-meet{font-size:${ori==='portrait'?'10.5px':'9.5px'};font-weight:700;letter-spacing:.35px;color:#ffffff;text-transform:uppercase;text-shadow:0 1px 2px rgba(0,0,0,.45)}
-        .card.mc .mc-unit{font-size:${ori==='portrait'?'15px':'13px'};font-weight:900;letter-spacing:.4px;text-shadow:0 1px 3px rgba(0,0,0,.55);margin-top:0.4mm}
-        .card.mc .bdg-cat{position:absolute;left:50%;bottom:-3.2mm;transform:translateX(-50%);z-index:5;display:inline-block;white-space:nowrap;padding:1.5px 14px;border-radius:20px;font-weight:800;font-size:${ori==='portrait'?'12px':'10.5px'};box-shadow:0 2px 5px rgba(0,0,0,.35)}
-        .card.mc .n{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#ffffff!important;padding:${ori==='portrait'?'4.5mm 2mm 1.5mm':'3.5mm 2mm 1mm'};overflow:hidden;-webkit-text-stroke:0!important;font-family:inherit!important}
+        .card.mc .mc-logo{height:${ori==='portrait'?'5.3mm':'4.0mm'};display:inline-block;margin-bottom:0.4mm;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
+        .card.mc .mc-meet{font-size:${ori==='portrait'?'10.5px':'9.2px'};font-weight:700;letter-spacing:.35px;color:#ffffff;text-transform:uppercase;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+        .card.mc .mc-unit{font-size:${ori==='portrait'?'14.5px':'12.2px'};font-weight:900;letter-spacing:.4px;text-shadow:0 1px 3px rgba(0,0,0,.55);margin-top:0.3mm}
+        .card.mc .bdg-cat{position:absolute;left:50%;bottom:-3.0mm;transform:translateX(-50%);z-index:5;display:inline-block;white-space:nowrap;padding:1.5px 14px;border-radius:20px;font-weight:800;font-size:${ori==='portrait'?'11.5px':'10px'};box-shadow:0 2px 5px rgba(0,0,0,.35)}
+        .card.mc .n{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#ffffff!important;padding:${ori==='portrait'?'3.8mm 1.5mm 1.5mm':'2.8mm 1.5mm 1mm'};overflow:hidden;-webkit-text-stroke:0!important;font-family:inherit!important}
         .card.mc .mc-body-bg{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
-        .card.mc .mc-qr{position:relative;z-index:2;background:#fff;padding:0.9mm;border:1.2px solid #cbd5e1;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.15);display:block;margin-bottom:${ori==='portrait'?'1.5mm':'0.8mm'}}
-        .card.mc .mc-num-wrap{position:relative;z-index:2;width:100%;display:flex;align-items:center;justify-content:center}
-        .card.mc .mc-mark{position:relative;z-index:2;font-weight:900;letter-spacing:1px;margin-top:1mm}
-        .card.mc .mc-ftr{position:relative;z-index:2;padding:${ori==='portrait'?'2.2mm 3mm 2.4mm':'1.5mm 3mm 1.7mm'};color:#fff;font-size:${ori==='portrait'?'11px':'10px'};line-height:1.25;text-align:center;overflow:hidden}
+        .card.mc .mc-qr{position:relative;z-index:3;background:#fff;padding:0.7mm;border:1.3px solid #94a3b8;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,.16);display:block;margin-top:${ori==='portrait'?'1.4mm':'0.7mm'}}
+        .card.mc .mc-num-wrap{position:relative;z-index:2;width:100%;display:flex;align-items:center;justify-content:center;flex:1}
+        .card.mc .mc-mark{position:relative;z-index:2;font-weight:900;letter-spacing:1px;margin-top:0.5mm;line-height:1.05}
+        .card.mc .mc-ftr{position:relative;z-index:2;padding:${ori==='portrait'?'2mm 3mm 2.2mm':'1.2mm 3mm 1.4mm'};color:#fff;font-size:${ori==='portrait'?'10.8px':'9.4px'};line-height:1.22;text-align:center;overflow:hidden}
         .card.mc .mc-ftr-bg{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
         .card.mc .mc-ftr-in{position:relative;z-index:2}
-        .card.mc .mc-ftr .nm{font-size:${ori==='portrait'?'15.5px':'13.5px'};font-weight:900;display:block;letter-spacing:.35px;margin-bottom:0.5mm;text-shadow:0 1px 2px rgba(0,0,0,.5)}
-        .card.mc .mc-ftr .evp{display:inline-block;margin-top:0.8mm;padding:1px 9px;border-radius:10px;background:rgba(0,0,0,.36);font-weight:700;font-size:${ori==='portrait'?'10.5px':'9.5px'}}
+        .card.mc .mc-ftr .nm{font-size:${ori==='portrait'?'15px':'13px'};font-weight:900;display:block;letter-spacing:.35px;margin-bottom:0.4mm;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+        .card.mc .mc-ftr .evp{display:inline-block;margin-top:0.6mm;padding:1px 9px;border-radius:10px;background:rgba(0,0,0,.38);font-weight:700;font-size:${ori==='portrait'?'10.2px':'9px'}}
         .P .card.mc{height:132mm}.L .card.mc{height:90mm}
       </style>`;
       groups.forEach(list=>{
@@ -4284,18 +4300,32 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
             const ngKey = a.cat === 'teach' ? 'teach' : (a.cat + (a.sec || 'A'));
             const ng = NUM_GRADS[ngKey] || NUM_GRADS.boysA;
             const l = loc(a), chStr = String(a.chest || ''), L = Math.max(1, chStr.length);
-            const qrImg = (typeof window.saMakeQr === 'function') ? window.saMakeQr(`SA|A|${a.chest}|${a.cat}|${a.sec||''}`, 96) : '';
-            const qrMm = ori==='portrait' ? 14.5 : 10.5;
+            const qrImg = (showQr && typeof window.saMakeQr === 'function') ? window.saMakeQr(`SA|A|${a.chest}|${a.cat}|${a.sec||''}`, 96) : '';
+            const qrMm = ori==='portrait' ? (mark ? 11.5 : 14.2) : (mark ? 9.5 : 11.2);
             const uLine = (ME.role==='circle'||ME.role==='sub') && l.u ? `${UL[ME.role]}: <b>${esc(l.u)}</b> • ` : '';
             const uid = 'c' + (++uidSeq);
 
-            // Dynamic SVG dimensions & font size for crisp 3D / Xerox vector number
-            const svgW = 300;
-            const svgH = ori==='portrait' ? (mark ? 105 : 142) : (mark ? 76 : 98);
-            const numFs = L <= 2 ? (ori==='portrait' ? 128 : 90)
-                        : L === 3 ? (ori==='portrait' ? 116 : 84)
-                        : L === 4 ? (ori==='portrait' ? 92 : 70)
-                        : (ori==='portrait' ? 76 : 58);
+            /* v227: Large, crisp, pop-out 3D extruded vector number for 1, 2, 3, 4+ digits */
+            const svgW = ori==='portrait' ? 270 : 320;
+            const svgH = ori==='portrait' ? 148 : 112;
+            let numFs, ls, scaleX = 1.0;
+            if(ori === 'portrait'){
+              if(L === 1){ numFs = 148; ls = 0; scaleX = 1.06; }
+              else if(L === 2){ numFs = 146; ls = 0; scaleX = 1.04; }
+              else if(L === 3){ numFs = 138; ls = -3; scaleX = 0.96; }
+              else if(L === 4){ numFs = 112; ls = -3; scaleX = 0.92; }
+              else { numFs = 92; ls = -2; scaleX = 0.9; }
+            } else {
+              if(L === 1){ numFs = 116; ls = 0; scaleX = 1.18; }
+              else if(L === 2){ numFs = 116; ls = 2; scaleX = 1.18; }
+              else if(L === 3){ numFs = 114; ls = 0; scaleX = 1.14; }
+              else if(L === 4){ numFs = 104; ls = -2; scaleX = 1.04; }
+              else { numFs = 86; ls = -2; scaleX = 0.96; }
+            }
+            const svgH_mm = ori==='portrait'
+              ? (mark ? (qrImg ? '41mm' : '50mm') : (qrImg ? '56mm' : '68mm'))
+              : (mark ? (qrImg ? '24mm' : '32mm') : (qrImg ? '35mm' : '45mm'));
+            const svgW_pct = ori==='portrait' ? '96%' : '95%';
 
             const bdCol = isBw ? '#111111' : th.bd;
             const unitCol = isBw ? '#111111' : th.gold;
@@ -4330,56 +4360,87 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
               : `<svg class="mc-body-bg" viewBox="0 0 300 220" preserveAspectRatio="none">
                   <rect width="300" height="220" fill="#ffffff"/>
                   <!-- Curved subtle track lanes -->
-                  <path d="M-10,165 Q150,115 310,165 L310,220 L-10,220 Z" fill="${th.s3}" opacity="0.18"/>
+                  <path d="M-10,165 Q150,115 310,165 L310,220 L-10,220 Z" fill="${th.s3}" opacity="0.28"/>
                   <path d="M-10,178 Q150,130 310,178" fill="none" stroke="#ffffff" stroke-width="2.2" opacity="0.9"/>
                   <path d="M-10,194 Q150,148 310,194" fill="none" stroke="#ffffff" stroke-width="2.2" opacity="0.9"/>
                   <!-- Subtle runner silhouette on right -->
-                  <g fill="#cbd5e1" opacity="0.34" transform="translate(192,16) scale(0.95)">
+                  <g fill="#cbd5e1" opacity="0.28" transform="translate(192,18) scale(0.92)">
                     <circle cx="62" cy="18" r="10"/>
                     <path d="M56,30 L42,56 L22,52 L16,60 L44,68 L54,54 L66,64 L52,96 L64,102 L80,68 L74,48 L88,40 L84,32 L68,38 Z"/>
                     <path d="M44,68 L28,96 L38,102 L54,74 Z"/>
                   </g>
-                  <!-- Top-left dynamic sports swoosh -->
-                  <path d="M0,0 L76,0 C34,26 12,64 0,115 Z" fill="${th.s1}"/>
-                  <path d="M0,0 L56,0 C24,24 8,54 0,94 Z" fill="${th.s2}"/>
-                  <path d="M62,0 L70,0 C34,24 14,56 0,104 L0,92 C14,50 32,20 62,0 Z" fill="#ffffff"/>
-                  <!-- Bottom-right dynamic sports swoosh -->
-                  <path d="M300,220 L205,220 C252,200 282,174 300,132 Z" fill="${th.s1}"/>
-                  <path d="M300,220 L232,220 C268,202 288,180 300,150 Z" fill="${th.s2}"/>
-                  <path d="M218,220 L228,220 C264,200 286,176 300,142 L300,152 C284,182 260,204 218,220 Z" fill="#ffffff"/>
+                  <!-- Prominent top-left dynamic sports swoosh -->
+                  <path d="M0,0 L80,0 C36,28 13,66 0,118 Z" fill="${th.s1}"/>
+                  <path d="M0,0 L58,0 C25,25 9,56 0,96 Z" fill="${th.s2}"/>
+                  <path d="M64,0 L73,0 C35,25 15,58 0,106 L0,94 C15,52 33,21 64,0 Z" fill="#ffffff"/>
+                  <!-- Prominent bottom-right dynamic sports swoosh -->
+                  <path d="M300,220 L200,220 C248,198 280,170 300,126 Z" fill="${th.s1}"/>
+                  <path d="M300,220 L228,220 C266,200 287,177 300,146 Z" fill="${th.s2}"/>
+                  <path d="M214,220 L224,220 C262,199 285,174 300,138 L300,149 C283,180 258,203 214,220 Z" fill="#ffffff"/>
                 </svg>`;
 
+            const cx = svgW / 2;
+            const cy = svgH * 0.54;
+            const gTrans = `translate(${cx},0) scale(${scaleX},1) translate(${-cx},0)`;
             const numSvg = isBw
-              ? `<svg viewBox="0 0 ${svgW} ${svgH}" style="width:94%;height:${ori==='portrait'?(mark?'29mm':'42mm'):(mark?'20mm':'27mm')};display:block;overflow:visible">
-                  <text x="50%" y="56%" text-anchor="middle" dominant-baseline="middle"
-                    font-family="'Arial Black','Noto Sans',Impact,sans-serif" font-weight="900" font-size="${numFs}" letter-spacing="4"
-                    fill="#000000" stroke="#000000" stroke-width="9" stroke-linejoin="round" paint-order="stroke fill">${esc(chStr)}</text>
-                  <text x="50%" y="56%" text-anchor="middle" dominant-baseline="middle"
-                    font-family="'Arial Black','Noto Sans',Impact,sans-serif" font-weight="900" font-size="${numFs}" letter-spacing="4"
-                    fill="#000000" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke fill">${esc(chStr)}</text>
-                  <text x="50%" y="56%" text-anchor="middle" dominant-baseline="middle"
-                    font-family="'Arial Black','Noto Sans',Impact,sans-serif" font-weight="900" font-size="${numFs}" letter-spacing="4"
-                    fill="#000000">${esc(chStr)}</text>
+              ? `<svg viewBox="0 0 ${svgW} ${svgH}" style="width:${svgW_pct};height:${svgH_mm};display:block;overflow:visible">
+                  <g transform="${gTrans}">
+                    <text x="${cx+4.5}" y="${cy+6.5}" text-anchor="middle" dominant-baseline="middle"
+                      font-family="'Arial Black','Noto Sans',Impact,sans-serif" font-weight="900" font-size="${numFs}" letter-spacing="${ls}"
+                      fill="#94a3b8" stroke="#94a3b8" stroke-width="8" stroke-linejoin="round" paint-order="stroke fill">${esc(chStr)}</text>
+                    <text x="${cx+2}" y="${cy+3}" text-anchor="middle" dominant-baseline="middle"
+                      font-family="'Arial Black','Noto Sans',Impact,sans-serif" font-weight="900" font-size="${numFs}" letter-spacing="${ls}"
+                      fill="#111111" stroke="#000000" stroke-width="9" stroke-linejoin="round" paint-order="stroke fill">${esc(chStr)}</text>
+                    <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle"
+                      font-family="'Arial Black','Noto Sans',Impact,sans-serif" font-weight="900" font-size="${numFs}" letter-spacing="${ls}"
+                      fill="#000000" stroke="#ffffff" stroke-width="4.5" stroke-linejoin="round" paint-order="stroke fill">${esc(chStr)}</text>
+                    <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle"
+                      font-family="'Arial Black','Noto Sans',Impact,sans-serif" font-weight="900" font-size="${numFs}" letter-spacing="${ls}"
+                      fill="#000000">${esc(chStr)}</text>
+                  </g>
                 </svg>`
-              : `<svg viewBox="0 0 ${svgW} ${svgH}" style="width:94%;height:${ori==='portrait'?(mark?'29mm':'42mm'):(mark?'20mm':'27mm')};display:block;overflow:visible">
+              : `<svg viewBox="0 0 ${svgW} ${svgH}" style="width:${svgW_pct};height:${svgH_mm};display:block;overflow:visible">
                   <defs>
                     <linearGradient id="ng_${uid}" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stop-color="${ng[0]}"/>
-                      <stop offset="52%" stop-color="${ng[1]}"/>
+                      <stop offset="48%" stop-color="${ng[1]}"/>
                       <stop offset="100%" stop-color="${ng[2]}"/>
                     </linearGradient>
-                    <filter id="nf_${uid}" x="-12%" y="-12%" width="124%" height="132%">
-                      <feDropShadow dx="0" dy="4" stdDeviation="3.2" flood-color="#0f172a" flood-opacity="0.38"/>
+                    <linearGradient id="ng_hi_${uid}" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.82"/>
+                      <stop offset="45%" stop-color="${ng[4] || ng[0]}" stop-opacity="0.35"/>
+                      <stop offset="100%" stop-color="${ng[2]}" stop-opacity="0"/>
+                    </linearGradient>
+                    <filter id="nf_${uid}" x="-18%" y="-18%" width="140%" height="146%">
+                      <feDropShadow dx="4" dy="8" stdDeviation="4.2" flood-color="#0f172a" flood-opacity="0.48"/>
                     </filter>
                   </defs>
-                  <!-- 3D extruded dark base -->
-                  <text x="50%" y="59%" text-anchor="middle" dominant-baseline="middle"
-                    font-family="'Arial Black','Noto Sans',Impact,sans-serif" font-weight="900" font-size="${numFs}" letter-spacing="4"
-                    fill="${ng[2]}" stroke="${ng[3]}" stroke-width="7" stroke-linejoin="round" paint-order="stroke fill" filter="url(#nf_${uid})">${esc(chStr)}</text>
-                  <!-- Main vibrant gradient face with crisp bevel outline -->
-                  <text x="50%" y="55%" text-anchor="middle" dominant-baseline="middle"
-                    font-family="'Arial Black','Noto Sans',Impact,sans-serif" font-weight="900" font-size="${numFs}" letter-spacing="4"
-                    fill="url(#ng_${uid})" stroke="${ng[0]}" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke fill">${esc(chStr)}</text>
+                  <g transform="${gTrans}">
+                    <!-- Deep pop-out 3D cast shadow + multi-step solid 3D extrusion -->
+                    <text x="${cx+4.5}" y="${cy+8.8}" text-anchor="middle" dominant-baseline="middle"
+                      font-family="'Arial Black','Noto Sans',Impact,sans-serif" font-weight="900" font-size="${numFs}" letter-spacing="${ls}"
+                      fill="${ng[3]}" stroke="${ng[3]}" stroke-width="8.5" stroke-linejoin="round" paint-order="stroke fill" filter="url(#nf_${uid})">${esc(chStr)}</text>
+                    <text x="${cx+3.4}" y="${cy+6.6}" text-anchor="middle" dominant-baseline="middle"
+                      font-family="'Arial Black','Noto Sans',Impact,sans-serif" font-weight="900" font-size="${numFs}" letter-spacing="${ls}"
+                      fill="${ng[3]}" stroke="${ng[3]}" stroke-width="8" stroke-linejoin="round" paint-order="stroke fill">${esc(chStr)}</text>
+                    <text x="${cx+2.2}" y="${cy+4.4}" text-anchor="middle" dominant-baseline="middle"
+                      font-family="'Arial Black','Noto Sans',Impact,sans-serif" font-weight="900" font-size="${numFs}" letter-spacing="${ls}"
+                      fill="${ng[2]}" stroke="${ng[3]}" stroke-width="7" stroke-linejoin="round" paint-order="stroke fill">${esc(chStr)}</text>
+                    <text x="${cx+1.1}" y="${cy+2.2}" text-anchor="middle" dominant-baseline="middle"
+                      font-family="'Arial Black','Noto Sans',Impact,sans-serif" font-weight="900" font-size="${numFs}" letter-spacing="${ls}"
+                      fill="${ng[2]}" stroke="${ng[2]}" stroke-width="5.5" stroke-linejoin="round" paint-order="stroke fill">${esc(chStr)}</text>
+                    <!-- Raised front bevel white rim + vibrant 3D gradient face -->
+                    <text x="${cx-0.6}" y="${cy-0.8}" text-anchor="middle" dominant-baseline="middle"
+                      font-family="'Arial Black','Noto Sans',Impact,sans-serif" font-weight="900" font-size="${numFs}" letter-spacing="${ls}"
+                      fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linejoin="round">${esc(chStr)}</text>
+                    <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle"
+                      font-family="'Arial Black','Noto Sans',Impact,sans-serif" font-weight="900" font-size="${numFs}" letter-spacing="${ls}"
+                      fill="url(#ng_${uid})" stroke="${ng[4] || ng[0]}" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke fill">${esc(chStr)}</text>
+                    <!-- Top specular sheen for raised embossed feel -->
+                    <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle"
+                      font-family="'Arial Black','Noto Sans',Impact,sans-serif" font-weight="900" font-size="${numFs}" letter-spacing="${ls}"
+                      fill="url(#ng_hi_${uid})">${esc(chStr)}</text>
+                  </g>
                 </svg>`;
 
             const ftrSvg = isBw
@@ -4406,9 +4467,9 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
               </div>
               <div class="n">
                 ${bodySvg}
-                ${qrImg?`<img class="mc-qr" src="${qrImg}" style="width:${qrMm}mm;height:${qrMm}mm" alt="QR">`:''}
                 <div class="mc-num-wrap">${numSvg}</div>
-                ${mark?`<div class="mc-mark" style="font-size:${qrImg?6.5:8}mm;color:${isBw?'#000':th.bd}">${mark}</div>`:''}
+                ${mark?`<div class="mc-mark" style="font-size:${ori==='portrait'?(qrImg?5.8:7.2):(qrImg?4.8:6)}mm;color:${isBw?'#000':th.bd}">${mark}</div>`:''}
+                ${qrImg?`<img class="mc-qr" src="${qrImg}" style="width:${qrMm}mm;height:${qrMm}mm" alt="QR">`:''}
               </div>
               <div class="mc-ftr" style="color:${isBw?'#000':'#fff'}">
                 ${ftrSvg}
@@ -6179,7 +6240,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       activeSource = null;
     }
 
-    const pr = Math.max(0.5, Math.min(2.0, Number(playRate) || 1.0));
+    const pr = Math.max(0.95, Math.min(1.12, Number(playRate) || 1.0));
     const src = ctx.createBufferSource();
     src.buffer = decoded;
     src.playbackRate.value = pr;
@@ -6806,6 +6867,8 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     window.__saPaUtterHold = [];
     stopClassicPaPools();
     if(paActiveSrc){ try { paActiveSrc.onended = null; paActiveSrc.stop(); } catch(e){} paActiveSrc = null; }
+    if(window.__saPaAudEl225){ try { window.__saPaAudEl225.onended = null; window.__saPaAudEl225.onerror = null; window.__saPaAudEl225.pause(); window.__saPaAudEl225.removeAttribute('src'); } catch(e){} window.__saPaAudEl225 = null; }
+    if(window.__saPaBlobUrl225){ try { URL.revokeObjectURL(window.__saPaBlobUrl225); } catch(e){} window.__saPaBlobUrl225 = ''; }
     if(paVoiceMaster){ try { paVoiceMaster.disconnect(); } catch(e){} paVoiceMaster = null; paEchoIn = null; }
     stopPaMusic();
     if('speechSynthesis' in window){ try { window.speechSynthesis.cancel(); } catch(e){} }
@@ -6824,7 +6887,8 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
   /* স্পেশাল বোর্ডের ভেতর থেকে কণ্ঠস্বর বদলালে পুরো অ্যাপের সাথে সিঙ্ক করা */
   window.paSetVoiceProfile = function(p){
     window.__saVoiceProfile = p;
-    try { localStorage.setItem('sa_vprof_cf', p); } catch(e){}
+    window.__saVoiceProf = p;
+    try { localStorage.setItem('sa_vprof_cf', p); localStorage.setItem('sa_vprof', p); } catch(e){}
     document.querySelectorAll('.sa-vprof-sel, #paVoiceSel').forEach(el => { if(el.value !== p) el.value = p; });
   };
 
@@ -7063,7 +7127,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     window.stopPaAnnouncement();
 
     const useMusic = opts.noMusic ? false : (document.getElementById('paUseMusic') || {checked:true}).checked;
-    const useEcho = (document.getElementById('paUseEcho') || {checked:false}).checked;
+    const useEcho = (document.getElementById('paUseEcho') || {checked:true}).checked;
     const params = getApiParams();
     const isClassicFem = (params.prof === 'female_classic');
     const isNativeMale = (params.prof === 'male_native');
@@ -7098,18 +7162,22 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     paRunId++;
     const myRun = paRunId;
     paPlaying = true;
+    const _prepLine224 = rawLn => {
+      let sLn = String(rawLn || '').trim();
+      if(!sLn) return '';
+      if(typeof window.saApplyVoiceDict163 === 'function') sLn = window.saApplyVoiceDict163(sLn);
+      if(typeof window.saApplyGlobalVoiceFix === 'function') sLn = window.saApplyGlobalVoiceFix(sLn);
+      if(typeof window.saNormalizeTtsText === 'function') sLn = window.saNormalizeTtsText(sLn);
+      return (typeof window.saPhoneticBangla === 'function') ? window.saPhoneticBangla(sLn) : sLn;
+    };
     if(Array.isArray(opts.atomicLines) && opts.atomicLines.length){
       paQueue = [];
       opts.atomicLines.forEach(ln => {
-        let sLn = String(ln || '').trim();
-        if(!sLn) return;
-        if(typeof window.saApplyGlobalVoiceFix === 'function') sLn = window.saApplyGlobalVoiceFix(sLn);
-        if(typeof window.saNormalizeTtsText === 'function') sLn = window.saNormalizeTtsText(sLn);
-        const sp = (typeof window.saPhoneticBangla === 'function') ? window.saPhoneticBangla(sLn) : sLn;
-        splitSafelyForPA(sp, 180).forEach(ch => { if(ch) paQueue.push(ch); });
+        const sp = _prepLine224(ln);
+        if(sp) splitSafelyForPA(sp, 180).forEach(ch => { if(ch) paQueue.push(ch); });
       });
     } else {
-      const spokenTxt = (typeof window.saPhoneticBangla === 'function') ? window.saPhoneticBangla(txt) : txt;
+      const spokenTxt = _prepLine224(txt);
       paQueue = splitSafelyForPA(spokenTxt, 180);
     }
     /* v154: keep bounded TTS cache */
@@ -7150,15 +7218,71 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
         fetchTtsChunk(chunk, params).then(async ab => {
           if(!paPlaying || myRun !== paRunId) return;
           const ctx = getCtx();
-          const buf = await decodeBuf(ctx, ab.slice(0));
-          if(!paPlaying || myRun !== paRunId) return;
           if(paActiveSrc){ try { paActiveSrc.onended = null; paActiveSrc.stop(); paActiveSrc.disconnect(); } catch(_e){} paActiveSrc = null; }
+          if(window.__saPaAudEl225){ try { window.__saPaAudEl225.onended = null; window.__saPaAudEl225.onerror = null; window.__saPaAudEl225.pause(); window.__saPaAudEl225.removeAttribute('src'); } catch(_e){} window.__saPaAudEl225 = null; }
+          if(window.__saPaBlobUrl225){ try { URL.revokeObjectURL(window.__saPaBlobUrl225); } catch(_e){} window.__saPaBlobUrl225 = ''; }
           if('speechSynthesis' in window){ try { window.speechSynthesis.cancel(); } catch(_e){} }
           const pr = Math.max(0.5, Math.min(2.0, Number(params.playRate) || 1.0));
+          /* v225: Pitch-preserved playback (0.5x–2.0x) via HTMLAudioElement routed into Stadium Echo Bus */
+          let usedHtmlAud = false;
+          try {
+            const blobUrl = URL.createObjectURL(new Blob([ab.slice(0)], { type: 'audio/mpeg' }));
+            const aud = new Audio();
+            aud.src = blobUrl;
+            aud.preload = 'auto';
+            aud.preservesPitch = true;
+            aud.mozPreservesPitch = true;
+            aud.webkitPreservesPitch = true;
+            aud.playbackRate = pr;
+            aud.defaultPlaybackRate = pr;
+            window.__saPaAudEl225 = aud;
+            window.__saPaBlobUrl225 = blobUrl;
+            let meNode = null;
+            try {
+              meNode = ctx.createMediaElementSource(aud);
+              meNode.connect(paEchoIn || ctx.destination);
+            } catch(_meErr){
+              aud.volume = Math.max(0.05, Math.min(1, window.saGetVoiceVol ? window.saGetVoiceVol() : 1.0));
+            }
+            let d = false;
+            const fin = () => {
+              if(d) return;
+              d = true;
+              clearTimeout(paWatch);
+              try { aud.onended = null; aud.onerror = null; aud.pause(); } catch(_e){}
+              try { if(meNode) meNode.disconnect(); } catch(_e){}
+              try { URL.revokeObjectURL(blobUrl); } catch(_e){}
+              if(window.__saPaAudEl225 === aud) window.__saPaAudEl225 = null;
+              if(window.__saPaBlobUrl225 === blobUrl) window.__saPaBlobUrl225 = '';
+              setTimeout(() => { if(paPlaying && myRun === paRunId) proceed(); }, useEcho ? 140 : 40);
+            };
+            aud.onended = fin;
+            aud.onerror = fin;
+            aud.onloadedmetadata = () => {
+              try {
+                aud.preservesPitch = true;
+                aud.playbackRate = pr;
+                if(isFinite(aud.duration) && aud.duration > 0){
+                  clearTimeout(paWatch);
+                  paWatch = setTimeout(fin, Math.ceil((aud.duration / pr) * 1000) + 3500);
+                }
+              } catch(_e){}
+            };
+            clearTimeout(paWatch);
+            paWatch = setTimeout(fin, Math.max(12000, Math.ceil((chunk.length * 220) / Math.max(0.5, pr)) + 4000));
+            await aud.play();
+            aud.playbackRate = pr;
+            usedHtmlAud = true;
+          } catch(_audErr){
+            if(window.__saPaAudEl225){ try { window.__saPaAudEl225.pause(); } catch(_e){} window.__saPaAudEl225 = null; }
+            if(window.__saPaBlobUrl225){ try { URL.revokeObjectURL(window.__saPaBlobUrl225); } catch(_e){} window.__saPaBlobUrl225 = ''; }
+          }
+          if(usedHtmlAud) return;
+          const buf = await decodeBuf(ctx, ab.slice(0));
+          if(!paPlaying || myRun !== paRunId) return;
           const src = ctx.createBufferSource();
           src.buffer = buf;
-          try { if('preservesPitch' in src) src.preservesPitch = true; } catch(_e){}
-          src.playbackRate.value = pr;
+          src.playbackRate.value = Math.max(0.95, Math.min(1.12, pr));
           src.connect(paEchoIn || ctx.destination);
           paActiveSrc = src;
           let d = false;
@@ -7170,7 +7294,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
             setTimeout(() => { if(paPlaying && myRun === paRunId) proceed(); }, useEcho ? 140 : 40);
           };
           clearTimeout(paWatch);
-          paWatch = setTimeout(fin, Math.ceil((buf.duration / pr) * 1000) + 3500);
+          paWatch = setTimeout(fin, Math.ceil(buf.duration * 1000) + 3500);
           src.onended = fin;
           src.start(0);
         }).catch(() => {
@@ -7316,7 +7440,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
             <button class="b d" onclick="stopPaAnnouncement()">⏹ থামান</button>
           </div>
           <div class="pa-bar" style="font-size:13px;font-weight:600">
-            <label style="cursor:pointer;display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="paUseEcho" style="width:auto;margin:0"> 🔊 স্টেডিয়াম ইকো</label>
+            <label style="cursor:pointer;display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="paUseEcho" checked style="width:auto;margin:0"> 🔊 স্টেডিয়াম ইকো</label>
             <label style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;margin-left:10px"><input type="checkbox" id="paUseMusic" checked style="width:auto;margin:0"> 🎵 ব্যাকগ্রাউন্ড মিউজিক</label>
             <label style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;margin-left:10px" title="চালু থাকলে অনলাইন অডিও লোড হওয়ার সাথেই ছোট ডিং-ডং টোন বাজবে"><input type="checkbox" id="paUseChime154" ${(function(){try{return localStorage.getItem('sa_pa_chime')==='1'?'checked':''}catch(e){return ''}})()} style="width:auto;margin:0" onchange="try{localStorage.setItem('sa_pa_chime',this.checked?'1':'0')}catch(e){}"> 🔔 শুরুর ডিং-ডং টোন</label>
           </div>
@@ -9801,19 +9925,29 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       } else {
         window.saPlaySfx('whistle');
         if(isFastMode192){
-          txt = `শেষ কল। ${evFull} এখনই শুরু হচ্ছে, দ্রুত ${destShort192} আসুন।` + listStr;
+          const _sp226 = (typeof window.saGetFinalSpot226 === 'function') ? window.saGetFinalSpot226(c, ev) : 'নির্দিষ্ট স্থানে';
+          txt = `শেষ কল। ${evFull} এখনই শুরু হচ্ছে, দ্রুত ${_sp226} উপস্থিত হও।` + listStr;
+        } else if(typeof window.saBuildFinalCall188 === 'function'){
+          var _fcParts224 = window.saBuildFinalCall188(c, s, ev, destPhrase, '', '__PARTS__');
+          txt = _fcParts224.head + listStr + (_fcParts224.note ? ' ' + _fcParts224.note : '');
         } else {
-          txt = (typeof window.saBuildFinalCall188 === 'function')
-            ? window.saBuildFinalCall188(c, s, ev, destPhrase, listStr)
-            : `শেষ কল, ফাইনাল কল। ${evFull} প্রতিযোগিতা এখনই শুরু হতে চলেছে।${listStr}`;
+          txt = `শেষ কল, ফাইনাল কল। ${evFull} প্রতিযোগিতা এখনই শুরু হতে চলেছে।${listStr}`;
         }
       }
       const prof = (document.getElementById('sa-sb-voice') || {}).value;
       if(prof && typeof window.paSetVoiceProfile === 'function') window.paSetVoiceProfile(prof);
-      const _headOnly202 = (listStr && txt.endsWith(listStr)) ? txt.slice(0, txt.length - listStr.length).trim() : txt;
-      const _atomicLines202 = [_headOnly202];
-      if(_atomicLead202) _atomicLines202.push(_atomicLead202);
-      _atomicEntries202.forEach(en => _atomicLines202.push(en));
+      const _atomicLines202 = [];
+      if(typeof _fcParts224 !== 'undefined' && _fcParts224){
+        if(_fcParts224.head) _atomicLines202.push(_fcParts224.head);
+        if(_atomicLead202) _atomicLines202.push(_atomicLead202);
+        _atomicEntries202.forEach(en => _atomicLines202.push(en));
+        if(_fcParts224.note) _atomicLines202.push(_fcParts224.note);
+      } else {
+        const _headOnly202 = (listStr && txt.endsWith(listStr)) ? txt.slice(0, txt.length - listStr.length).trim() : txt;
+        if(_headOnly202) _atomicLines202.push(_headOnly202);
+        if(_atomicLead202) _atomicLines202.push(_atomicLead202);
+        _atomicEntries202.forEach(en => _atomicLines202.push(en));
+      }
       setTimeout(() => {
         if(typeof window.announcePaText === 'function'){
           window.announcePaText(txt, _atomicEntries202.length ? { atomicLines: _atomicLines202 } : undefined);
@@ -27357,7 +27491,8 @@ else if(tab === 'audio'){
   function getActiveOnlineVoiceParams169(){
     let prof = '';
     try {
-      prof = window.__saVoiceProf || localStorage.getItem('sa_vprof') || localStorage.getItem('sa_voice_profile') || 'male_bashkar';
+      const selEl = document.getElementById('paVoiceSel') || document.querySelector('.sa-vprof-sel');
+      prof = (selEl && selEl.value) || window.__saVoiceProfile || window.__saVoiceProf || localStorage.getItem('sa_vprof_cf') || localStorage.getItem('sa_vprof') || localStorage.getItem('sa_voice_profile') || 'male_bashkar';
     } catch(e){ prof = 'male_bashkar'; }
     const isOffline = (prof === 'female_classic' || prof === 'male_native');
     const effProf = isOffline ? 'male_bashkar' : prof;
@@ -27500,48 +27635,53 @@ else if(tab === 'audio'){
     renderCerRunner159();
     updatePrecacheUi169();
 
-    for(const ch of chunks){
-      if(_precacheState169.cancel) break;
-      const key = `${params.voice}|${params.rate}|${params.pitch}|${ch}`;
-      const _hasFn = (window.saTtsCache169 && typeof window.saTtsCache169.has === 'function') ? window.saTtsCache169.has : ttsCacheHas169;
-      const _putFn = (window.saTtsCache169 && typeof window.saTtsCache169.put === 'function') ? window.saTtsCache169.put : ttsCachePut169;
-      const exists = await _hasFn(key);
-      if(exists){
-        _precacheState169.skipped++;
+    const _hasFn = (window.saTtsCache169 && typeof window.saTtsCache169.hasExact === 'function') ? window.saTtsCache169.hasExact : ((window.saTtsCache169 && typeof window.saTtsCache169.has === 'function') ? window.saTtsCache169.has : ttsCacheHas169);
+    const _putFn = (window.saTtsCache169 && typeof window.saTtsCache169.put === 'function') ? window.saTtsCache169.put : ttsCachePut169;
+    let _cerIdx223 = 0;
+    const _cerConc223 = Math.min(8, chunks.length);
+    const _cerWorker223 = async () => {
+      while(!_precacheState169.cancel){
+        const i = _cerIdx223++;
+        if(i >= chunks.length) break;
+        const ch = chunks[i];
+        const key = `${params.voice}|${params.rate}|${params.pitch}|${ch}`;
+        const exists = await _hasFn(key);
+        if(exists){
+          _precacheState169.skipped++;
+          _precacheState169.done++;
+          updatePrecacheUi169();
+          continue;
+        }
+        const url = `${TTS_ENDPOINT}?voice=${encodeURIComponent(params.voice)}&rate=${encodeURIComponent(params.rate)}&pitch=${encodeURIComponent(params.pitch)}&text=${encodeURIComponent(ch)}`;
+        let _savedOk = false;
+        for(let _try = 0; _try < 2 && !_savedOk; _try++){
+          let _ctrl = null, _tmr = 0;
+          try {
+            if(typeof AbortController !== 'undefined'){
+              _ctrl = new AbortController();
+              _tmr = setTimeout(() => { try { _ctrl.abort(); } catch(_e){} }, 12000);
+            }
+            const r = await fetch(url, _ctrl ? { signal: _ctrl.signal } : undefined);
+            clearTimeout(_tmr);
+            if(!r.ok) throw new Error('HTTP ' + r.status);
+            const ct = r.headers.get('content-type') || '';
+            if(!ct.includes('audio')) throw new Error('Not audio');
+            const ab = await r.arrayBuffer();
+            if(!ab || ab.byteLength < 600) throw new Error('Incomplete');
+            await _putFn(key, ab);
+            _savedOk = true;
+          } catch(e){
+            clearTimeout(_tmr);
+            if(_try === 0) await new Promise(res => setTimeout(res, 200));
+          }
+        }
+        if(_savedOk) _precacheState169.added++;
+        else _precacheState169.failed++;
         _precacheState169.done++;
         updatePrecacheUi169();
-        continue;
       }
-      const url = `${TTS_ENDPOINT}?voice=${encodeURIComponent(params.voice)}&rate=${encodeURIComponent(params.rate)}&pitch=${encodeURIComponent(params.pitch)}&text=${encodeURIComponent(ch)}`;
-      let _savedOk = false;
-      for(let _try = 0; _try < 2 && !_savedOk; _try++){
-        let _ctrl = null, _tmr = 0;
-        try {
-          if(typeof AbortController !== 'undefined'){
-            _ctrl = new AbortController();
-            _tmr = setTimeout(() => { try { _ctrl.abort(); } catch(_e){} }, 12000);
-          }
-          const r = await fetch(url, _ctrl ? { signal: _ctrl.signal } : undefined);
-          clearTimeout(_tmr);
-          if(!r.ok) throw new Error('HTTP ' + r.status);
-          const ct = r.headers.get('content-type') || '';
-          if(!ct.includes('audio')) throw new Error('Not audio');
-          const ab = await r.arrayBuffer();
-          if(!ab || ab.byteLength < 600) throw new Error('Incomplete');
-          await _putFn(key, ab);
-          _savedOk = true;
-        } catch(e){
-          clearTimeout(_tmr);
-          if(_try === 0) await new Promise(res => setTimeout(res, 250));
-        }
-      }
-      if(_savedOk) _precacheState169.added++;
-      else _precacheState169.failed++;
-      _precacheState169.done++;
-      updatePrecacheUi169();
-      // সার্ভার রেট-লিমিট এড়াতে সামান্য বিরতি
-      await new Promise(r => setTimeout(r, 120));
-    }
+    };
+    await Promise.all(Array.from({ length: _cerConc223 }, () => _cerWorker223()));
 
     const wasCancelled = _precacheState169.cancel;
     _precacheState169.running = false;
@@ -27655,7 +27795,16 @@ else if(tab === 'audio'){
       const evTitle = `${(CN && CN[c]) || c}${(s && SN && SN[s]) ? ' ' + SN[s] + ' বিভাগ' : ''} — ${ev}`;
       raw.push(`মনোযোগ দিন। ${evTitle} প্রতিযোগিতার প্রথম কল দেওয়া হচ্ছে। অংশগ্রহণকারী প্রতিযোগীদের দ্রুত ${destLbl} রিপোর্ট করার জন্য অনুরোধ করা হচ্ছে।`);
       raw.push(`মনোযোগ দিন। ${evTitle} প্রতিযোগিতার দ্বিতীয় কল দেওয়া হচ্ছে। অংশগ্রহণকারী প্রতিযোগীদের অবিলম্বে ${destLbl} চলে আসার জন্য অনুরোধ করা হচ্ছে।`);
-      raw.push(`মনোযোগ দিন। ${evTitle} প্রতিযোগিতার শেষ কল দেওয়া হচ্ছে। এই প্রতিযোগিতা এখনই শুরু হবে, সব প্রতিযোগীকে দ্রুত ${destLbl} হাজির হওয়ার জন্য অনুরোধ করা হচ্ছে।`);
+      const _sp226 = (typeof window.saGetFinalSpot226 === 'function') ? window.saGetFinalSpot226(c, ev) : 'নির্দিষ্ট স্থানে';
+      if(typeof window.saBuildFinalCall188 === 'function'){
+        for(let _fv = 0; _fv < 3; _fv++){
+          const _fp = window.saBuildFinalCall188(c, s, ev, '', '', '__PARTS__', _fv);
+          if(_fp && _fp.head) raw.push(_fp.head);
+          if(_fp && _fp.note) raw.push(_fp.note);
+        }
+      }
+      const _evFull3_226 = `${(CN && CN[c]) || c}${(s && SN && SN[s]) ? ' ' + SN[s] + ' বিভাগ, ' : ' '}${ev}`.replace(/\s+/g,' ').trim();
+      raw.push(`শেষ কল। ${_evFull3_226} এখনই শুরু হচ্ছে, দ্রুত ${_sp226} উপস্থিত হও।`);
     });
     const out = [], seen = new Set();
     raw.forEach(t => {
@@ -27687,47 +27836,53 @@ else if(tab === 'audio'){
     try { if(typeof micRefresh171 === 'function') micRefresh171(); } catch(e){}
     updatePrecacheUi169();
 
-    for(const ch of chunks){
-      if(_precacheState169.cancel) break;
-      const key = `${params.voice}|${params.rate}|${params.pitch}|${ch}`;
-      const _hasFn = (window.saTtsCache169 && typeof window.saTtsCache169.has === 'function') ? window.saTtsCache169.has : ttsCacheHas169;
-      const _putFn = (window.saTtsCache169 && typeof window.saTtsCache169.put === 'function') ? window.saTtsCache169.put : ttsCachePut169;
-      const exists = await _hasFn(key);
-      if(exists){
-        _precacheState169.skipped++;
+    const _hasFn = (window.saTtsCache169 && typeof window.saTtsCache169.hasExact === 'function') ? window.saTtsCache169.hasExact : ((window.saTtsCache169 && typeof window.saTtsCache169.has === 'function') ? window.saTtsCache169.has : ttsCacheHas169);
+    const _putFn = (window.saTtsCache169 && typeof window.saTtsCache169.put === 'function') ? window.saTtsCache169.put : ttsCachePut169;
+    let _micIdx224 = 0;
+    const _micConc224 = Math.min(8, chunks.length);
+    const _micWorker224 = async () => {
+      while(!_precacheState169.cancel){
+        const i = _micIdx224++;
+        if(i >= chunks.length) break;
+        const ch = chunks[i];
+        const key = `${params.voice}|${params.rate}|${params.pitch}|${ch}`;
+        const exists = await _hasFn(key);
+        if(exists){
+          _precacheState169.skipped++;
+          _precacheState169.done++;
+          updatePrecacheUi169();
+          continue;
+        }
+        const url = `${TTS_ENDPOINT}?voice=${encodeURIComponent(params.voice)}&rate=${encodeURIComponent(params.rate)}&pitch=${encodeURIComponent(params.pitch)}&text=${encodeURIComponent(ch)}`;
+        let _savedOk = false;
+        for(let _try = 0; _try < 2 && !_savedOk; _try++){
+          let _ctrl = null, _tmr = 0;
+          try {
+            if(typeof AbortController !== 'undefined'){
+              _ctrl = new AbortController();
+              _tmr = setTimeout(() => { try { _ctrl.abort(); } catch(_e){} }, 12000);
+            }
+            const r = await fetch(url, _ctrl ? { signal: _ctrl.signal } : undefined);
+            clearTimeout(_tmr);
+            if(!r.ok) throw new Error('HTTP ' + r.status);
+            const ct = r.headers.get('content-type') || '';
+            if(!ct.includes('audio')) throw new Error('Not audio');
+            const ab = await r.arrayBuffer();
+            if(!ab || ab.byteLength < 600) throw new Error('Incomplete');
+            await _putFn(key, ab);
+            _savedOk = true;
+          } catch(e){
+            clearTimeout(_tmr);
+            if(_try === 0) await new Promise(res => setTimeout(res, 220));
+          }
+        }
+        if(_savedOk) _precacheState169.added++;
+        else _precacheState169.failed++;
         _precacheState169.done++;
         updatePrecacheUi169();
-        continue;
       }
-      const url = `${TTS_ENDPOINT}?voice=${encodeURIComponent(params.voice)}&rate=${encodeURIComponent(params.rate)}&pitch=${encodeURIComponent(params.pitch)}&text=${encodeURIComponent(ch)}`;
-      let _savedOk = false;
-      for(let _try = 0; _try < 2 && !_savedOk; _try++){
-        let _ctrl = null, _tmr = 0;
-        try {
-          if(typeof AbortController !== 'undefined'){
-            _ctrl = new AbortController();
-            _tmr = setTimeout(() => { try { _ctrl.abort(); } catch(_e){} }, 12000);
-          }
-          const r = await fetch(url, _ctrl ? { signal: _ctrl.signal } : undefined);
-          clearTimeout(_tmr);
-          if(!r.ok) throw new Error('HTTP ' + r.status);
-          const ct = r.headers.get('content-type') || '';
-          if(!ct.includes('audio')) throw new Error('Not audio');
-          const ab = await r.arrayBuffer();
-          if(!ab || ab.byteLength < 600) throw new Error('Incomplete');
-          await _putFn(key, ab);
-          _savedOk = true;
-        } catch(e){
-          clearTimeout(_tmr);
-          if(_try === 0) await new Promise(res => setTimeout(res, 250));
-        }
-      }
-      if(_savedOk) _precacheState169.added++;
-      else _precacheState169.failed++;
-      _precacheState169.done++;
-      updatePrecacheUi169();
-      await new Promise(r => setTimeout(r, 120));
-    }
+    };
+    await Promise.all(Array.from({ length: _micConc224 }, () => _micWorker224()));
 
     const wasCancelled = _precacheState169.cancel;
     _precacheState169.running = false;
@@ -27840,16 +27995,20 @@ else if(tab === 'audio'){
             pushSpokenChunks202(`${evFull}, দ্বিতীয় কল। দ্রুত ${destShort} রিপোর্ট করুন।`, seen, out);
             pushSpokenChunks202(`${evFull}-এর অনুপস্থিত প্রতিযোগীরা দ্রুত ${destShort} রিপোর্ট করুন।`, seen, out);
 
-            // শেষ কল (৩টি ভ্যারিয়েশন + দ্রুত)
-            for(let _fv = 0; _fv < 4; _fv++){
-              const finTxt = (typeof window.saBuildFinalCall188 === 'function')
-                ? window.saBuildFinalCall188(c, s, ev, destPhrase, '')
-                : `শেষ কল, ফাইনাল কল। ${evFull} প্রতিযোগিতা এখনই শুরু হতে চলেছে।`;
-              pushSpokenChunks202(finTxt, seen, out);
+            // শেষ কল (৩টি ভ্যারিয়েশন নির্ভুলভাবে + দ্রুত)
+            for(let _fv = 0; _fv < 3; _fv++){
+              if(typeof window.saBuildFinalCall188 === 'function'){
+                const _fp = window.saBuildFinalCall188(c, s, ev, destPhrase, '', '__PARTS__', _fv);
+                if(_fp && _fp.head) pushSpokenChunks202(_fp.head, seen, out);
+                if(_fp && _fp.note) pushSpokenChunks202(_fp.note, seen, out);
+              } else {
+                pushSpokenChunks202(`শেষ কল, ফাইনাল কল। ${evFull} প্রতিযোগিতা এখনই শুরু হতে চলেছে।`, seen, out);
+              }
             }
-            pushSpokenChunks202(`শেষ কল। ${evFull} এখনই শুরু হচ্ছে, দ্রুত ${destShort} আসুন।`, seen, out);
+            const _sp226 = (typeof window.saGetFinalSpot226 === 'function') ? window.saGetFinalSpot226(c, ev) : 'নির্দিষ্ট স্থানে';
+            pushSpokenChunks202(`শেষ কল। ${evFull} এখনই শুরু হচ্ছে, দ্রুত ${_sp226} উপস্থিত হও।`, seen, out);
             if(evFull3 !== evFull){
-              pushSpokenChunks202(`শেষ কল। ${evFull3} এখনই শুরু হচ্ছে, দ্রুত ${destShort} আসুন।`, seen, out);
+              pushSpokenChunks202(`শেষ কল। ${evFull3} এখনই শুরু হচ্ছে, দ্রুত ${_sp226} উপস্থিত হও।`, seen, out);
             }
           });
         });
@@ -27886,11 +28045,11 @@ else if(tab === 'audio'){
     renderCerRunner159();
     updatePrecacheUi169();
 
-    const _hasFn = (window.saTtsCache169 && typeof window.saTtsCache169.has === 'function') ? window.saTtsCache169.has : ttsCacheHas169;
+    const _hasFn = (window.saTtsCache169 && typeof window.saTtsCache169.hasExact === 'function') ? window.saTtsCache169.hasExact : ((window.saTtsCache169 && typeof window.saTtsCache169.has === 'function') ? window.saTtsCache169.has : ttsCacheHas169);
     const _putFn = (window.saTtsCache169 && typeof window.saTtsCache169.put === 'function') ? window.saTtsCache169.put : ttsCachePut169;
 
     let _nextIdx222 = 0;
-    const _concurrency222 = Math.min(5, chunks.length);
+    const _concurrency222 = Math.min(8, chunks.length);
     const _worker222 = async () => {
       while(!_precacheState169.cancel){
         const idx = _nextIdx222++;
@@ -27928,13 +28087,42 @@ else if(tab === 'audio'){
           }
         }
         if(_savedOk) _precacheState169.added++;
-        else _precacheState169.failed++;
+        else { _precacheState169.failed++; _failedChunks224.push(ch); }
         _precacheState169.done++;
         updatePrecacheUi169();
-        await new Promise(r => setTimeout(r, 35));
       }
     };
+    const _failedChunks224 = [];
     await Promise.all(Array.from({ length: _concurrency222 }, () => _worker222()));
+    // v224: Automatic 1-pass retry for any transiently failed chunks
+    if(!_precacheState169.cancel && _failedChunks224.length){
+      _precacheState169.msg = `🔄 ব্যর্থ হওয়া ${bnNum(_failedChunks224.length)}টি অংশ পুনরায় চেষ্টা করা হচ্ছে...`;
+      updatePrecacheUi169();
+      await new Promise(r => setTimeout(r, 400));
+      for(const ch of _failedChunks224){
+        if(_precacheState169.cancel) break;
+        const key = `${params.voice}|${params.rate}|${params.pitch}|${ch}`;
+        const url = `${TTS_ENDPOINT}?voice=${encodeURIComponent(params.voice)}&rate=${encodeURIComponent(params.rate)}&pitch=${encodeURIComponent(params.pitch)}&text=${encodeURIComponent(ch)}`;
+        let _ctrl = null, _tmr = 0;
+        try {
+          if(typeof AbortController !== 'undefined'){
+            _ctrl = new AbortController();
+            _tmr = setTimeout(() => { try { _ctrl.abort(); } catch(_e){} }, 15000);
+          }
+          const r = await fetch(url, _ctrl ? { signal: _ctrl.signal } : undefined);
+          clearTimeout(_tmr);
+          if(r.ok && (r.headers.get('content-type') || '').includes('audio')){
+            const ab = await r.arrayBuffer();
+            if(ab && ab.byteLength >= 600){
+              await _putFn(key, ab);
+              _precacheState169.added++;
+              _precacheState169.failed = Math.max(0, _precacheState169.failed - 1);
+              updatePrecacheUi169();
+            }
+          }
+        } catch(_e){ clearTimeout(_tmr); }
+      }
+    }
 
     const wasCancelled = _precacheState169.cancel;
     _precacheState169.running = false;
@@ -29854,10 +30042,11 @@ else if(tab === 'audio'){
       micRefresh171();
       if(typeof window.saPlaySfx === 'function') window.saPlaySfx('whistle');
       const evFull3 = `${(CN && CN[c]) || c}${(s && SN && SN[s]) ? ' ' + SN[s] + ' বিভাগ, ' : ' '}${ev}`.replace(/\s+/g,' ').trim();
+      const _sp226 = (typeof window.saGetFinalSpot226 === 'function') ? window.saGetFinalSpot226(c, ev) : 'নির্দিষ্ট স্থানে';
       const startTxt = _micFastMode192
-        ? `শেষ কল। ${evFull3} এখনই শুরু হচ্ছে, দ্রুত ${_micDest171 === 'field' ? 'মাঠে' : 'কলিং রুমে'} আসুন।`
+        ? `শেষ কল। ${evFull3} এখনই শুরু হচ্ছে, দ্রুত ${_sp226} উপস্থিত হও।`
         : ((typeof window.saBuildFinalCall188 === 'function')
-            ? window.saBuildFinalCall188(c, s, ev, _micDest171 === 'field' ? 'মাঠে উপস্থিত হওয়ার জন্য' : 'কলিং রুমে রিপোর্ট করার জন্য', '')
+            ? window.saBuildFinalCall188(c, s, ev, '', '')
             : `শেষ কল, ফাইনাল কল। ${ev} প্রতিযোগিতা এখনই শুরু হতে চলেছে।`);
       setTimeout(() => speak159(startTxt), 420);
     }
@@ -31129,11 +31318,20 @@ else if(tab === 'audio'){
     return `<a href="tel:${eFn(clean)}" style="color:inherit;text-decoration:none">${eFn(raw)}</a>`;
   };
 
+  window.saGetFinalSpot226 = function(c, ev){
+    const evTy = (typeof tyOf === 'function') ? tyOf(ev) : 'tr';
+    if(c === 'teach' || evTy === 'tr') return 'স্টার্টিং লাইনে';
+    if(evTy === 'lj' || evTy === 'hj') return 'জাম্প পিটে';
+    if(evTy === 'yg' || evTy === 'gy') return 'নির্দিষ্ট ম্যাটে';
+    if(evTy === 'rec' || evTy === 'drw' || evTy === 'mnt') return 'নির্দিষ্ট কক্ষে';
+    return 'নির্দিষ্ট স্থানে';
+  };
   window.saBuildFinalCall188 = function(c, s, ev, destPhrase, listStr){
     window._saCallVarIdx188 = window._saCallVarIdx188 || {};
+    const _forcedIdx224 = (typeof arguments[6] === 'number' && !isNaN(arguments[6])) ? arguments[6] : -1;
     const pick = (k, arr) => {
       if(!arr || !arr.length) return '';
-      /* v222: rotate all >=3 variations */
+      if(_forcedIdx224 >= 0) return arr[_forcedIdx224 % arr.length];
       const prev = window._saCallVarIdx188[k];
       let ni = Math.floor(Math.random() * arr.length);
       if(arr.length > 1 && ni === prev) ni = (prev + 1 + Math.floor(Math.random() * (arr.length - 1))) % arr.length;
@@ -31145,46 +31343,55 @@ else if(tab === 'audio'){
     const evSpeak = /শাটল/.test(ev) ? 'শাটল দৌড় অর্থাৎ আলু দৌড়' : ev;
     const evFull = `${cLbl} ${sLbl}${evSpeak}`.replace(/\s+/g, ' ').trim();
     const evTy = (typeof tyOf === 'function') ? tyOf(ev) : 'tr';
-    const dest = destPhrase || 'মাঠে উপস্থিত হওয়ার জন্য';
     const namesPart = listStr || '';
 
+    let spot = 'নির্দিষ্ট স্থানে';
+    if(c === 'teach' || evTy === 'tr') spot = 'স্টার্টিং লাইনে';
+    else if(evTy === 'lj' || evTy === 'hj') spot = 'জাম্প পিটে';
+    else if(evTy === 'yg' || evTy === 'gy') spot = 'নির্দিষ্ট ম্যাটে';
+    else if(evTy === 'rec' || evTy === 'drw' || evTy === 'mnt') spot = 'নির্দিষ্ট কক্ষে';
+
     const head = pick('fhead', [
-      `শেষ কল, ফাইনাল কল। ${evFull} প্রতিযোগিতা এখনই শুরু হতে চলেছে। সকল প্রতিযোগীকে দ্রুত ${dest} শেষবারের মতো অনুরোধ করা হচ্ছে।`,
-      `এটি চূড়ান্ত আহ্বান, ফাইনাল কল। ${evFull} ইভেন্ট এখনই আরম্ভ হবে। সকল প্রতিযোগী অবিলম্বে ${dest} পৌঁছে যান।`,
-      `মনোযোগ দিন, ফাইনাল কল। ${evFull} প্রতিযোগিতা শুরু হওয়ার চূড়ান্ত মুহূর্ত। সকল প্রতিযোগীকে দ্রুত ${dest} আহ্বান জানানো হচ্ছে।`
+      `শেষ কল, ফাইনাল কল। ${evFull} এখনই শুরু হচ্ছে। সকল প্রতিযোগীকে দ্রুত ${spot} উপস্থিত হওয়ার নির্দেশ দেওয়া হচ্ছে।`,
+      `ফাইনাল কল। ${evFull} প্রতিযোগিতা শুরু হতে চলেছে। প্রতিযোগীরা অবিলম্বে ${spot} পৌঁছে যাও।`,
+      `মনোযোগ দিন, শেষ কল। ${evFull} এখনই আরম্ভ হবে। সকল প্রতিযোগী দ্রুত ${spot} অবস্থান নাও।`
     ]);
 
     let note = '';
     if(c === 'teach' || evTy === 'tr'){
       note = pick('f_tr', [
-        ' মাননীয় স্টার্টিং জাজ এবং ফিনিশিং লাইনের জাজ মহাশয়দের অনুরোধ, অনুগ্রহ করে নিজ নিজ অবস্থানে প্রস্তুত থাকুন। সকল প্রতিযোগীকে বলছি, কোনো রকম তাড়াহুড়ো বা ভয় না পেয়ে, মানসিকভাবে সম্পূর্ণ প্রস্তুত হয়ে, স্টার্টিং লাইনে শৃঙ্খলাবদ্ধভাবে দাঁড়াও। বিশেষ অনুরোধ, এসকর্ট শিক্ষক-শিক্ষিকা, অভিভাবক বা প্রতিযোগী ছাড়া আর কেউ অনুগ্রহ করে মাঠের ভেতর বা ট্র্যাকে প্রবেশ করবেন না।',
-        ' স্টার্টিং জাজ ও ফিনিশিং জাজ মহাশয়দের দৃষ্টি আকর্ষণ করছি, অনুগ্রহ করে ট্র্যাকে নিজ নিজ দায়িত্বে প্রস্তুত থাকুন। প্রিয় প্রতিযোগীরা, শান্ত মনে ও আত্মবিশ্বাসের সঙ্গে স্টার্টিং লাইনে অবস্থান নাও। মাঠের শৃঙ্খলা বজায় রাখতে, এসকর্ট শিক্ষক বা দর্শকদের কেউ যেন ট্র্যাকের ভেতরে প্রবেশ না করেন, এই বিনীত অনুরোধ জানাচ্ছি।',
-        ' মাননীয় স্টার্টিং জাজ এবং ফিনিশিং বিচারকমণ্ডলীকে প্রস্তুত থাকার জন্য অনুরোধ করছি। প্রিয় প্রতিযোগী বন্ধুরা, মন শান্ত রাখো এবং বাঁশির সংকেতের জন্য প্রস্তুত থেকো। ট্র্যাকের ভেতরে প্রতিযোগী ছাড়া অন্য কারও প্রবেশ সম্পূর্ণ নিষেধ, অনুগ্রহ করে মাঠ ফাঁকা রাখুন।'
+        ' স্টার্টিং ও ফিনিশিং জাজ মহাশয়রা অনুগ্রহ করে প্রস্তুত থাকুন। প্রতিযোগীরা মানসিকভাবে সম্পূর্ণ প্রস্তুত হয়ে স্টার্টিং লাইনে দাঁড়াও।',
+        ' মাননীয় ট্র্যাক বিচারকমণ্ডলী নিজ নিজ অবস্থানে প্রস্তুত থাকুন। প্রিয় প্রতিযোগীরা, শান্ত মনে ও আত্মবিশ্বাসের সঙ্গে দৌড়ের জন্য প্রস্তুত হও।',
+        ' স্টার্টিং ও ফিনিশিং বিচারকবৃন্দ অনুগ্রহ করে প্রস্তুত হোন। প্রতিযোগীরা স্থির মনে বাঁশির সংকেতের জন্য তৈরি থাকো।'
       ]);
     } else if(evTy === 'lj' || evTy === 'hj'){
       note = pick('f_fld', [
-        ' ফিল্ড এবং লম্ফন বিভাগের মাননীয় বিচারকমণ্ডলীকে অনুরোধ, অনুগ্রহ করে নিজ নিজ অবস্থানে প্রস্তুত থাকুন। প্রিয় প্রতিযোগীরা, কোনো ভয় না পেয়ে, শান্ত ও মনোযোগী হয়ে নিজের সেরা চেষ্টা দাও। এসকর্ট শিক্ষক-শিক্ষিকা ও দর্শকদের বিনীত অনুরোধ, রানওয়ে এবং জাম্প পিটের আশেপাশে ভিড় না করে, নিরাপদ দূরত্ব বজায় রাখুন।',
-        ' লম্ফন ইভেন্টের মাননীয় ফিল্ড জাজ মহাশয়রা অনুগ্রহ করে প্রস্তুত থাকুন। সকল প্রতিযোগীকে বলছি, মানসিকভাবে স্থির থাকো এবং বিচারকের নির্দেশ মেনে অংশগ্রহণ করো। প্রতিযোগী ছাড়া এসকর্ট শিক্ষক বা অন্য কেউ যেন ফিল্ডের ভেতরে প্রবেশ না করেন।',
-        ' মাননীয় ফিল্ড জাজ মহাশয়দের দৃষ্টি আকর্ষণ করছি, জাম্প পিটে নিজ নিজ দায়িত্বে প্রস্তুত থাকুন। প্রিয় প্রতিযোগীরা, আত্মবিশ্বাসের সঙ্গে নিজের সেরা প্রদর্শন দাও এবং দর্শকরা অনুগ্রহ করে ফিল্ডের বাইরে নিরাপদ দূরত্বে থাকুন।'
+        ' লম্ফন বিভাগের মাননীয় বিচারকমণ্ডলী অনুগ্রহ করে প্রস্তুত থাকুন। প্রতিযোগীরা শান্ত ও মানসিকভাবে প্রস্তুত হয়ে জাম্প পিটে অবস্থান নাও।',
+        ' মাননীয় ফিল্ড জাজ মহাশয়রা নিজ নিজ অবস্থানে প্রস্তুত থাকুন। প্রিয় প্রতিযোগীরা, আত্মবিশ্বাসের সঙ্গে নিজের সেরা চেষ্টা দেওয়ার জন্য প্রস্তুত হও।',
+        ' লম্ফন ইভেন্টের বিচারকবৃন্দ অনুগ্রহ করে প্রস্তুত হোন। প্রতিযোগীরা স্থির মনে বিচারকের নির্দেশের জন্য প্রস্তুত থাকো।'
       ]);
     } else if(evTy === 'yg' || evTy === 'gy'){
       note = pick('f_yg', [
-        ' যোগাসন ও জিমন্যাস্টিক্স বিভাগের মাননীয় বিচারকমণ্ডলীকে, নিজ নিজ আসনে প্রস্তুত থাকার অনুরোধ জানাচ্ছি। প্রিয় প্রতিযোগীরা, মানসিকভাবে শান্ত ও স্থির থেকে ম্যাটে নিজেদের প্রদর্শন করো। চারপাশে অপ্রয়োজনীয় ভিড় ও কোলাহল না করে, সম্পূর্ণ শৃঙ্খলা বজায় রাখার জন্য সকলকে অনুরোধ করছি।',
-        ' মাননীয় বিচারকমণ্ডলীকে অনুরোধ, অনুগ্রহ করে নির্ধারিত স্থানে প্রস্তুত থাকুন। প্রতিযোগী বন্ধুরা, কোনো তাড়াহুড়ো না করে, গভীর মনোযোগের সঙ্গে প্রস্তুত হও। এসকর্ট শিক্ষক ও দর্শকদের অনুরোধ, ম্যাটের আশেপাশে প্রবেশ না করে শান্ত পরিবেশ বজায় রাখুন।',
-        ' যোগাসন ও জিমন্যাস্টিক্সের মাননীয় বিচারকবৃন্দ অনুগ্রহ করে আসন গ্রহণ করুন। প্রতিযোগীরা শান্ত ও একাগ্র চিত্তে ম্যাটে নিজেদের সেরা নৈপুণ্য তুলে ধরো, এবং উপস্থিত সকলে নীরবতা বজায় রাখুন।'
+        ' যোগাসন ও জিমন্যাস্টিক্সের মাননীয় বিচারকমণ্ডলী অনুগ্রহ করে প্রস্তুত থাকুন। প্রতিযোগীরা শান্ত ও স্থির মনে ম্যাটে প্রস্তুত হও।',
+        ' মাননীয় বিচারকবৃন্দ নিজ নিজ আসনে প্রস্তুত থাকুন। প্রিয় প্রতিযোগীরা, গভীর মনোযোগের সঙ্গে নিজেদের প্রদর্শনের জন্য তৈরি হও।',
+        ' যোগাসন ও জিমন্যাস্টিক্স বিভাগের বিচারক মহাশয়রা অনুগ্রহ করে প্রস্তুত হোন। প্রতিযোগীরা মানসিকভাবে সম্পূর্ণ প্রস্তুত হয়ে ম্যাটে অবস্থান নাও।'
       ]);
     } else if(evTy === 'rec' || evTy === 'drw' || evTy === 'mnt'){
       note = pick('f_cult', [
-        ' সাংস্কৃতিক বিভাগের মাননীয় বিচারকমণ্ডলীকে, নিজ নিজ আসনে প্রস্তুত থাকার জন্য সশ্রদ্ধ অনুরোধ জানাচ্ছি। প্রিয় প্রতিযোগীরা, শান্ত মনে ও আত্মবিশ্বাসের সঙ্গে নির্ধারিত কক্ষে বা মঞ্চে প্রস্তুত থাকো। এসকর্ট শিক্ষক ও উপস্থিত সকলের কাছে অনুরোধ, কক্ষের ভেতর ও মঞ্চের সামনে পূর্ণ নীরবতা ও শৃঙ্খলা বজায় রাখুন।',
-        ' সাংস্কৃতিক ইভেন্টের মাননীয় বিচারকবৃন্দ অনুগ্রহ করে প্রস্তুত থাকুন। সকল প্রতিযোগীকে বলছি, কোনো দ্বিধা না রেখে শান্ত মনে নিজেদের প্রস্তুতি সেরে নাও। প্রতিযোগিতা চলাকালীন মঞ্চ বা কক্ষের ভেতরে অনাবশ্যক প্রবেশ ও কথাবার্তা সম্পূর্ণ বন্ধ রাখার অনুরোধ করছি।',
-        ' মাননীয় সাংস্কৃতিক বিচারকমণ্ডলীকে প্রস্তুত থাকার অনুরোধ জানাই। প্রিয় প্রতিযোগীরা, নির্ভয়ে ও সাবলীলভাবে নিজেদের পরিবেশনা উপস্থাপন করো এবং দর্শকরা পূর্ণ নীরবতা বজায় রাখুন।'
+        ' সাংস্কৃতিক বিভাগের মাননীয় বিচারকমণ্ডলী অনুগ্রহ করে প্রস্তুত থাকুন। প্রতিযোগীরা শান্ত ও আত্মবিশ্বাসী মনে নির্দিষ্ট স্থানে প্রস্তুত হও।',
+        ' মাননীয় বিচারকবৃন্দ নিজ নিজ আসনে প্রস্তুত থাকুন। প্রিয় প্রতিযোগীরা, কোনো দ্বিধা না রেখে নিজেদের পরিবেশনার জন্য তৈরি হও।',
+        ' সাংস্কৃতিক ইভেন্টের বিচারক মহাশয়রা অনুগ্রহ করে প্রস্তুত হোন। প্রতিযোগীরা মানসিকভাবে সম্পূর্ণ প্রস্তুত হয়ে অবস্থান নাও।'
       ]);
     } else {
-      note = ' মাননীয় বিচারকমণ্ডলীকে নিজ নিজ অবস্থানে প্রস্তুত থাকার অনুরোধ জানাচ্ছি। সকল প্রতিযোগী মানসিকভাবে প্রস্তুত থাকো, এবং এসকর্ট শিক্ষক বা প্রতিযোগী ছাড়া আর কেউ অনুগ্রহ করে মাঠের ভেতরে প্রবেশ করবেন না।';
+      note = pick('f_gen', [
+        ' মাননীয় বিচারকমণ্ডলী অনুগ্রহ করে প্রস্তুত থাকুন। সকল প্রতিযোগী মানসিকভাবে সম্পূর্ণ প্রস্তুত হয়ে অবস্থান নাও।',
+        ' বিচারকবৃন্দ নিজ নিজ অবস্থানে প্রস্তুত থাকুন। প্রতিযোগীরা শান্ত ও স্থির মনে প্রতিযোগিতার জন্য তৈরি হও।',
+        ' মাননীয় বিচারক মহাশয়রা প্রস্তুত হোন। প্রিয় প্রতিযোগীরা, আত্মবিশ্বাসের সঙ্গে অংশগ্রহণের জন্য প্রস্তুত থাকো।'
+      ]);
     }
 
-    return head + namesPart + note;
-  };
+    if(arguments[5] === '__PARTS__') return { head: head.trim(), note: note.trim() };
+    return head + namesPart + note;  };
 })();
 </script>
 
@@ -31876,13 +32083,13 @@ else if(tab === 'audio'){
     // 1. Speed-independent get() with safe ArrayBuffer.slice(0)
     api.get = async function(key){
       const ck = canonKey199(key);
-      // Try exact key first (fastest)
+      // 1a. Try exact key first
       let hit = await origGet(key);
       if(hit && hit.byteLength >= 600){
         _keyIndex199.set(ck, String(key));
         return hit.slice(0);
       }
-      // Try canonical key
+      // 1b. Try canonical key (V199|voice|text — primary storage key used by api.put!)
       if(ck !== key){
         hit = await origGet(ck);
         if(hit && hit.byteLength >= 600){
@@ -31890,7 +32097,7 @@ else if(tab === 'audio'){
           return hit.slice(0);
         }
       }
-      // Try indexed legacy key (any previously cached speed/pitch)
+      // 1c. Try indexed legacy key for the SAME voice
       if(!_idxReady199) await refreshKeyIndex199();
       let mapped = _keyIndex199.get(ck);
       if(!mapped){
@@ -31925,7 +32132,18 @@ else if(tab === 'audio'){
       return null;
     };
 
-    // 2. Speed-independent has()
+    // 2a. Exact-voice hasExact() for precaching (prevents skipping voice B just because voice A is cached)
+    api.hasExact = async function(key){
+      const ck = canonKey199(key);
+      if(await origHas(ck)) return true;
+      if(await origHas(key)) return true;
+      if(!_idxReady199) await refreshKeyIndex199();
+      const mapped = _keyIndex199.get(ck);
+      if(mapped && await origHas(mapped)) return true;
+      return false;
+    };
+
+    // 2b. Speed-independent + auto-voice-matching has() for playback / status dots
     api.has = async function(key){
       const ck = canonKey199(key);
       if(await origHas(ck)) return true;
