@@ -6179,7 +6179,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       activeSource = null;
     }
 
-    const pr = Math.max(0.5, Math.min(1.5, Number(playRate) || 1.0));
+    const pr = Math.max(0.5, Math.min(2.0, Number(playRate) || 1.0));
     const src = ctx.createBufferSource();
     src.buffer = decoded;
     src.playbackRate.value = pr;
@@ -6841,10 +6841,8 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     const prof = (selEl && selEl.value) || window.__saVoiceProfile || localStorage.getItem('sa_vprof_cf') || 'male_bashkar';
     const spdRaw = window.__saVoiceSpeed || localStorage.getItem('sa_vspd') || 'auto';
     const numSpd = Math.max(0.5, Math.min(2.0, spdRaw === 'auto' ? 1.05 : (parseFloat(spdRaw) || 1.05)));
-    const srvNum = Math.min(1.75, numSpd);
-    const diff = Math.round((srvNum - 1.0) * 100);
-    const rate = (diff >= 0 ? '+' : '') + diff + '%';
-    const playRate = numSpd > 1.75 ? +(numSpd / 1.75).toFixed(3) : 1.0;
+    const rate = '+0%';
+    const playRate = +numSpd.toFixed(3);
     if(prof === 'male_pradeep') return { prof, voice: 'bn-BD-PradeepNeural', rate, pitch: '-2Hz', numSpd, playRate };
     if(prof === 'female_tanishaa') return { prof, voice: 'bn-IN-TanishaaNeural', rate, pitch: '+0Hz', numSpd, playRate };
     return { prof, voice: 'bn-IN-BashkarNeural', rate, pitch: '-1Hz', numSpd, playRate };
@@ -7065,7 +7063,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     window.stopPaAnnouncement();
 
     const useMusic = opts.noMusic ? false : (document.getElementById('paUseMusic') || {checked:true}).checked;
-    const useEcho = (document.getElementById('paUseEcho') || {checked:true}).checked;
+    const useEcho = (document.getElementById('paUseEcho') || {checked:false}).checked;
     const params = getApiParams();
     const isClassicFem = (params.prof === 'female_classic');
     const isNativeMale = (params.prof === 'male_native');
@@ -7154,9 +7152,12 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
           const ctx = getCtx();
           const buf = await decodeBuf(ctx, ab.slice(0));
           if(!paPlaying || myRun !== paRunId) return;
-          const pr = Math.max(0.5, Math.min(1.5, Number(params.playRate) || 1.0));
+          if(paActiveSrc){ try { paActiveSrc.onended = null; paActiveSrc.stop(); paActiveSrc.disconnect(); } catch(_e){} paActiveSrc = null; }
+          if('speechSynthesis' in window){ try { window.speechSynthesis.cancel(); } catch(_e){} }
+          const pr = Math.max(0.5, Math.min(2.0, Number(params.playRate) || 1.0));
           const src = ctx.createBufferSource();
           src.buffer = buf;
+          try { if('preservesPitch' in src) src.preservesPitch = true; } catch(_e){}
           src.playbackRate.value = pr;
           src.connect(paEchoIn || ctx.destination);
           paActiveSrc = src;
@@ -7315,7 +7316,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
             <button class="b d" onclick="stopPaAnnouncement()">⏹ থামান</button>
           </div>
           <div class="pa-bar" style="font-size:13px;font-weight:600">
-            <label style="cursor:pointer;display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="paUseEcho" checked style="width:auto;margin:0"> 🔊 স্টেডিয়াম ইকো</label>
+            <label style="cursor:pointer;display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="paUseEcho" style="width:auto;margin:0"> 🔊 স্টেডিয়াম ইকো</label>
             <label style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;margin-left:10px"><input type="checkbox" id="paUseMusic" checked style="width:auto;margin:0"> 🎵 ব্যাকগ্রাউন্ড মিউজিক</label>
             <label style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;margin-left:10px" title="চালু থাকলে অনলাইন অডিও লোড হওয়ার সাথেই ছোট ডিং-ডং টোন বাজবে"><input type="checkbox" id="paUseChime154" ${(function(){try{return localStorage.getItem('sa_pa_chime')==='1'?'checked':''}catch(e){return ''}})()} style="width:auto;margin:0" onchange="try{localStorage.setItem('sa_pa_chime',this.checked?'1':'0')}catch(e){}"> 🔔 শুরুর ডিং-ডং টোন</label>
           </div>
@@ -9728,7 +9729,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
           window._saCallVarIdx187 = window._saCallVarIdx187 || {};
           const _pickVar = (k, arr) => {
             if(!arr || !arr.length) return '';
-            if((typeof navigator !== 'undefined' && navigator.onLine === false) || window._saHasTtsCache202) return arr[0];
+            /* v222: rotate all >=3 variations */
             const prev = window._saCallVarIdx187[k];
             let ni = Math.floor(Math.random() * arr.length);
             if(arr.length > 1 && ni === prev) ni = (prev + 1 + Math.floor(Math.random() * (arr.length - 1))) % arr.length;
@@ -9749,7 +9750,7 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
       window._saCallVarIdx187 = window._saCallVarIdx187 || {};
       const _pickV187 = (k, arr) => {
         if(!arr || !arr.length) return '';
-        if((typeof navigator !== 'undefined' && navigator.onLine === false) || window._saHasTtsCache202) return arr[0];
+        /* v222: rotate all >=3 variations */
         const prev = window._saCallVarIdx187[k];
         let ni = Math.floor(Math.random() * arr.length);
         if(arr.length > 1 && ni === prev) ni = (prev + 1 + Math.floor(Math.random() * (arr.length - 1))) % arr.length;
@@ -27148,8 +27149,8 @@ else if(tab === 'audio'){
      ========================================================= */
   const TTS_DB_NAME = 'sa_tts_cache_v169';
   const TTS_STORE = 'chunks';
-  const TTS_MAX_CHUNKS = 8000;
-  const TTS_MAX_BYTES = 500 * 1024 * 1024; // ~500 MB soft limit (v170)
+  const TTS_MAX_CHUNKS = 20000;
+  const TTS_MAX_BYTES = 1024 * 1024 * 1024; // ~1 GB soft limit (v222)
   let _ttsPersistState170 = 'unknown'; // 'granted' | 'denied' | 'unsupported' | 'unknown'
   const TTS_ENDPOINT = 'https://sports-91ejc48vm-nagraphic85-netizen.vercel.app/api/tts';
   let _ttsDbProm = null;
@@ -27344,7 +27345,7 @@ else if(tab === 'audio'){
   function updateTtsCacheBadge169(){
     window._saHasTtsCache202 = (_cacheStats169.count > 0);
     const cntTxt = bnNum(_cacheStats169.count);
-    const statTxt = `ক্যাশ করা অডিও অংশ: ${cntTxt} / ৮,০০০টি • মোট আকার: ${fmtMb169(_cacheStats169.bytes)} / ৫০০ MB`;
+    const statTxt = `ক্যাশ করা অডিও অংশ: ${cntTxt} / ২০,০০০টি • মোট আকার: ${fmtMb169(_cacheStats169.bytes)} / ১,০২৪ MB`;
     const b = document.getElementById('sa-tts-cache-cnt-169');
     if(b) b.textContent = cntTxt;
     document.querySelectorAll('.sa-tts-cache-cnt-sync').forEach(el => { el.textContent = cntTxt; });
@@ -27363,9 +27364,7 @@ else if(tab === 'audio'){
     let spdRaw = 'auto';
     try { spdRaw = window.__saVoiceSpeed || localStorage.getItem('sa_vspd') || 'auto'; } catch(e){}
     const numSpd = Math.max(0.5, Math.min(2.0, spdRaw === 'auto' ? 1.05 : (parseFloat(spdRaw) || 1.05)));
-    const srvNum = Math.min(1.75, numSpd);
-    const diff = Math.round((srvNum - 1.0) * 100);
-    const rate = (diff >= 0 ? '+' : '') + diff + '%';
+    const rate = '+0%';
     if(effProf === 'male_pradeep') return { prof: effProf, label: 'প্রদীপ (গম্ভীর পুরুষ)', voice: 'bn-BD-PradeepNeural', rate, pitch: '-2Hz', isOffline };
     if(effProf === 'female_tanishaa') return { prof: effProf, label: 'তনিষা (মহিলা)', voice: 'bn-IN-TanishaaNeural', rate, pitch: '+0Hz', isOffline };
     return { prof: 'male_bashkar', label: 'ভাস্কর (পুরুষ)', voice: 'bn-IN-BashkarNeural', rate, pitch: '-1Hz', isOffline };
@@ -27759,9 +27758,18 @@ else if(tab === 'audio'){
 
   function collectAthleteCalloutTexts202(){
     const out = [], seen = new Set();
-    // লিড লাইন (সবাই ও অনুপস্থিত)
-    pushSpokenChunks202('প্রতিযোগীদের তালিকা হলো:', seen, out);
-    pushSpokenChunks202('যাঁরা এখনো উপস্থিত হননি, তাঁদের নাম ঘোষণা করা হচ্ছে:', seen, out);
+    // লিড লাইন (সবাই ও অনুপস্থিত — ৩+ ভ্যারিয়েশন)
+    [
+      'প্রতিযোগীদের তালিকা হলো:',
+      'যাঁদের নাম ও চেস্ট নম্বর ঘোষণা করা হচ্ছে:',
+      'এবার চেস্ট নম্বর অনুযায়ী নাম পড়ে শোনানো হচ্ছে:',
+      'অংশগ্রহণকারী প্রতিযোগীরা হলেন:'
+    ].forEach(t => pushSpokenChunks202(t, seen, out));
+    [
+      'যাঁরা এখনো উপস্থিত হননি, তাঁদের নাম ঘোষণা করা হচ্ছে:',
+      'অনুপস্থিত প্রতিযোগীদের নাম ও চেস্ট নম্বর হলো:',
+      'এখনো বাকি থাকা প্রতিযোগীরা হলেন:'
+    ].forEach(t => pushSpokenChunks202(t, seen, out));
     try {
       if(typeof DB !== 'undefined' && Array.isArray(DB.a)){
         const sIds = (typeof ME !== 'undefined' && ME && ME.role !== 'owner' && typeof schools === 'function')
@@ -27794,13 +27802,16 @@ else if(tab === 'audio'){
     // ১) অনুষ্ঠান পরিচালনার সব ঘোষণা
     try { collectCeremonyTexts169().forEach(addCh); } catch(_e){}
 
-    // ২) খেলা শুরুর প্রস্তুতি ঘোষণা + সব ইভেন্টের কলিং রুম ও মাঠের ১ম, ২য়, শেষ কল (সাধারণ ও দ্রুত মোড)
+    // ২) খেলা শুরুর প্রস্তুতি ঘোষণা + সব ইভেন্টের কলিং রুম ও মাঠের ১ম, ২য়, শেষ কল (কমপক্ষে ৩টি ভ্যারিয়েশন + দ্রুত মোড)
     try {
       pushSpokenChunks202(getReadyAnnText192(), seen, out);
       if(typeof ALLEV !== 'undefined' && ALLEV.length){
-        const prevCacheFlag = window._saHasTtsCache202;
-        window._saHasTtsCache202 = true; // প্রাইমারি টেমপ্লেট (index 0) নেওয়ার জন্য
-        const intro0 = 'সম্মানীয় উপস্থিতি ও প্রিয় প্রতিযোগী বন্ধুরা, মনোযোগ দিন।';
+        const intros222 = [
+          'সম্মানীয় উপস্থিতি ও প্রিয় প্রতিযোগী বন্ধুরা, মনোযোগ দিন।',
+          'মাঠের সকল প্রতিযোগী ও এসকর্ট শিক্ষকদের দৃষ্টি আকর্ষণ করছি।',
+          'এখন পরবর্তী প্রতিযোগিতার প্রস্তুতি শুরু হচ্ছে।',
+          'প্রিয় ছাত্রছাত্রীরা, তোমাদের জন্য গুরুত্বপূর্ণ ঘোষণা।'
+        ];
         ALLEV.forEach(it => {
           const [c, s, ev] = it;
           const cLbl = (typeof CN !== 'undefined' && CN[c]) ? CN[c] : c;
@@ -27810,25 +27821,38 @@ else if(tab === 'audio'){
           const evFull3 = `${cLbl}${(s && SN && SN[s]) ? ' ' + SN[s] + ' বিভাগ, ' : ' '}${ev}`.replace(/\s+/g, ' ').trim();
 
           [['কলিং রুমে', 'কলিং রুমে রিপোর্ট করার জন্য'], ['মাঠে', 'মাঠে উপস্থিত হওয়ার জন্য']].forEach(([destShort, destPhrase]) => {
-            // ১ম কল (সাধারণ + দ্রুত)
-            pushSpokenChunks202(`${intro0} প্রথম আহ্বান। ${evFull} প্রতিযোগিতার সকল প্রতিযোগীকে, দ্রুত প্রস্তুত হয়ে ${destPhrase} অনুরোধ জানানো হচ্ছে।`, seen, out);
+            // ১ম কল (সব ভ্যারিয়েশন + দ্রুত)
+            intros222.forEach(_intro => {
+              pushSpokenChunks202(`${_intro} প্রথম আহ্বান। ${evFull} প্রতিযোগিতার সকল প্রতিযোগীকে, দ্রুত প্রস্তুত হয়ে ${destPhrase} অনুরোধ জানানো হচ্ছে।`, seen, out);
+              pushSpokenChunks202(`${_intro} এটি প্রথম কল। ${evFull} ইভেন্টে অংশগ্রহণকারী সকলকে, দেরি না করে ${destPhrase} অনুরোধ করছি।`, seen, out);
+              pushSpokenChunks202(`${_intro} ${evFull} প্রতিযোগিতার প্রথম ডাক দেওয়া হচ্ছে। সকল প্রতিযোগী, অনুগ্রহ করে ${destPhrase} চলে আসুন।`, seen, out);
+            });
+            pushSpokenChunks202(`প্রথম কল। ${evFull} প্রতিযোগিতা, কিছুক্ষণের মধ্যেই শুরু হবে। সকল প্রতিযোগীকে, প্রস্তুত হয়ে ${destPhrase} সাদর আহ্বান জানাচ্ছি।`, seen, out);
             pushSpokenChunks202(`${evFull}-এর প্রতিযোগীরা দ্রুত ${destShort} আসুন।`, seen, out);
-            // ২য় কল (সাধারণ + দ্রুত + অনুপস্থিত)
-            pushSpokenChunks202(`${intro0} দ্বিতীয় আহ্বান। ${evFull} ইভেন্টের প্রতিযোগীদের, আর দেরি না করে, অবিলম্বে ${destPhrase} অনুরোধ করা হচ্ছে।`, seen, out);
+
+            // ২য় কল (সব ভ্যারিয়েশন + দ্রুত + অনুপস্থিত)
+            intros222.forEach(_intro => {
+              pushSpokenChunks202(`${_intro} দ্বিতীয় আহ্বান। ${evFull} ইভেন্টের প্রতিযোগীদের, আর দেরি না করে, অবিলম্বে ${destPhrase} অনুরোধ করা হচ্ছে।`, seen, out);
+              pushSpokenChunks202(`${_intro} এটি দ্বিতীয় কল। ${evFull} প্রতিযোগিতার সকল প্রতিযোগী, অনুগ্রহ করে তৎক্ষণাৎ ${destPhrase} হাজির হোন।`, seen, out);
+            });
+            pushSpokenChunks202(`দ্বিতীয় কল জানানো হচ্ছে। ${evFull} প্রতিযোগিতার যাঁরা এখনো পৌঁছাননি, তাঁরা দ্রুত ${destPhrase} চলে আসুন।`, seen, out);
+            pushSpokenChunks202(`মনোযোগ দিন, দ্বিতীয় কল। ${evFull} ইভেন্ট শুরু হতে আর বেশি সময় নেই। সবাই দ্রুত ${destPhrase} রিপোর্ট করুন।`, seen, out);
             pushSpokenChunks202(`${evFull}, দ্বিতীয় কল। দ্রুত ${destShort} রিপোর্ট করুন।`, seen, out);
             pushSpokenChunks202(`${evFull}-এর অনুপস্থিত প্রতিযোগীরা দ্রুত ${destShort} রিপোর্ট করুন।`, seen, out);
-            // শেষ কল (সাধারণ + দ্রুত)
-            const finTxt = (typeof window.saBuildFinalCall188 === 'function')
-              ? window.saBuildFinalCall188(c, s, ev, destPhrase, '')
-              : `শেষ কল, ফাইনাল কল। ${evFull} প্রতিযোগিতা এখনই শুরু হতে চলেছে।`;
-            pushSpokenChunks202(finTxt, seen, out);
+
+            // শেষ কল (৩টি ভ্যারিয়েশন + দ্রুত)
+            for(let _fv = 0; _fv < 4; _fv++){
+              const finTxt = (typeof window.saBuildFinalCall188 === 'function')
+                ? window.saBuildFinalCall188(c, s, ev, destPhrase, '')
+                : `শেষ কল, ফাইনাল কল। ${evFull} প্রতিযোগিতা এখনই শুরু হতে চলেছে।`;
+              pushSpokenChunks202(finTxt, seen, out);
+            }
             pushSpokenChunks202(`শেষ কল। ${evFull} এখনই শুরু হচ্ছে, দ্রুত ${destShort} আসুন।`, seen, out);
             if(evFull3 !== evFull){
               pushSpokenChunks202(`শেষ কল। ${evFull3} এখনই শুরু হচ্ছে, দ্রুত ${destShort} আসুন।`, seen, out);
             }
           });
         });
-        window._saHasTtsCache202 = prevCacheFlag;
       }
       // ৩) PA বোর্ডের সব প্রিসেট ঘোষণা
       if(typeof window._saGetPaPresets202 === 'function'){
@@ -27865,45 +27889,52 @@ else if(tab === 'audio'){
     const _hasFn = (window.saTtsCache169 && typeof window.saTtsCache169.has === 'function') ? window.saTtsCache169.has : ttsCacheHas169;
     const _putFn = (window.saTtsCache169 && typeof window.saTtsCache169.put === 'function') ? window.saTtsCache169.put : ttsCachePut169;
 
-    for(const ch of chunks){
-      if(_precacheState169.cancel) break;
-      const key = `${params.voice}|${params.rate}|${params.pitch}|${ch}`;
-      const exists = await _hasFn(key);
-      if(exists){
-        _precacheState169.skipped++;
+    let _nextIdx222 = 0;
+    const _concurrency222 = Math.min(5, chunks.length);
+    const _worker222 = async () => {
+      while(!_precacheState169.cancel){
+        const idx = _nextIdx222++;
+        if(idx >= chunks.length) break;
+        const ch = chunks[idx];
+        const key = `${params.voice}|${params.rate}|${params.pitch}|${ch}`;
+        const exists = await _hasFn(key);
+        if(exists){
+          _precacheState169.skipped++;
+          _precacheState169.done++;
+          updatePrecacheUi169();
+          continue;
+        }
+        const url = `${TTS_ENDPOINT}?voice=${encodeURIComponent(params.voice)}&rate=${encodeURIComponent(params.rate)}&pitch=${encodeURIComponent(params.pitch)}&text=${encodeURIComponent(ch)}`;
+        let _savedOk = false;
+        for(let _try = 0; _try < 2 && !_savedOk; _try++){
+          let _ctrl = null, _tmr = 0;
+          try {
+            if(typeof AbortController !== 'undefined'){
+              _ctrl = new AbortController();
+              _tmr = setTimeout(() => { try { _ctrl.abort(); } catch(_e){} }, 12000);
+            }
+            const r = await fetch(url, _ctrl ? { signal: _ctrl.signal } : undefined);
+            clearTimeout(_tmr);
+            if(!r.ok) throw new Error('HTTP ' + r.status);
+            const ct = r.headers.get('content-type') || '';
+            if(!ct.includes('audio')) throw new Error('Not audio');
+            const ab = await r.arrayBuffer();
+            if(!ab || ab.byteLength < 600) throw new Error('Incomplete');
+            await _putFn(key, ab);
+            _savedOk = true;
+          } catch(e){
+            clearTimeout(_tmr);
+            if(_try === 0) await new Promise(res => setTimeout(res, 220));
+          }
+        }
+        if(_savedOk) _precacheState169.added++;
+        else _precacheState169.failed++;
         _precacheState169.done++;
         updatePrecacheUi169();
-        continue;
+        await new Promise(r => setTimeout(r, 35));
       }
-      const url = `${TTS_ENDPOINT}?voice=${encodeURIComponent(params.voice)}&rate=${encodeURIComponent(params.rate)}&pitch=${encodeURIComponent(params.pitch)}&text=${encodeURIComponent(ch)}`;
-      let _savedOk = false;
-      for(let _try = 0; _try < 2 && !_savedOk; _try++){
-        let _ctrl = null, _tmr = 0;
-        try {
-          if(typeof AbortController !== 'undefined'){
-            _ctrl = new AbortController();
-            _tmr = setTimeout(() => { try { _ctrl.abort(); } catch(_e){} }, 12000);
-          }
-          const r = await fetch(url, _ctrl ? { signal: _ctrl.signal } : undefined);
-          clearTimeout(_tmr);
-          if(!r.ok) throw new Error('HTTP ' + r.status);
-          const ct = r.headers.get('content-type') || '';
-          if(!ct.includes('audio')) throw new Error('Not audio');
-          const ab = await r.arrayBuffer();
-          if(!ab || ab.byteLength < 600) throw new Error('Incomplete');
-          await _putFn(key, ab);
-          _savedOk = true;
-        } catch(e){
-          clearTimeout(_tmr);
-          if(_try === 0) await new Promise(res => setTimeout(res, 250));
-        }
-      }
-      if(_savedOk) _precacheState169.added++;
-      else _precacheState169.failed++;
-      _precacheState169.done++;
-      updatePrecacheUi169();
-      await new Promise(r => setTimeout(r, 110));
-    }
+    };
+    await Promise.all(Array.from({ length: _concurrency222 }, () => _worker222()));
 
     const wasCancelled = _precacheState169.cancel;
     _precacheState169.running = false;
@@ -30149,7 +30180,7 @@ else if(tab === 'audio'){
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
               <div>
                 <b style="font-size:13px;color:#0c4a6e">💾 ভয়েস অডিও ক্যাশ মেমোরি (অফলাইন সেভ ও ডিলিট)</b>
-                <div class="sa-tts-cache-stats-sync" style="font-size:12px;color:#334155;font-weight:700">ক্যাশ করা অডিও অংশ: ${bnNum(_cacheStats169.count)} / ৩,০০০টি • মোট আকার: ${fmtMb169(_cacheStats169.bytes)} / ৫০০ MB</div>
+                <div class="sa-tts-cache-stats-sync" style="font-size:12px;color:#334155;font-weight:700">ক্যাশ করা অডিও অংশ: ${bnNum(_cacheStats169.count)} / ২০,০০০টি • মোট আকার: ${fmtMb169(_cacheStats169.bytes)} / ১,০২৪ MB</div>
                 <div style="font-size:11.5px;margin-top:2px;color:#0f172a">স্টোরেজ সুরক্ষা: <b style="color:${_ttsPersistState170==='granted'?'#15803d':'#b45309'}">${_ttsPersistState170==='granted'?'🔒 সুরক্ষিত (Persistent)':(_ttsPersistState170==='unsupported'?'ℹ️ সাধারণ':'🔓 সাধারণ (মুছতে পারে)')}</b>${_ttsPersistState170==='denied'?` <button type="button" class="sa-btn c159-mini" style="padding:1px 6px;font-size:10.5px;min-height:22px" onclick="window.saCer170RequestPersist()">🔒 সুরক্ষিত করুন</button>`:''} &nbsp;|&nbsp; ভয়েস: <b style="color:#0369a1">${eFn(vp.label)}</b></div>
               </div>
               <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
@@ -30383,7 +30414,7 @@ else if(tab === 'audio'){
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
               <div>
                 <b style="font-size:13px;color:#0c4a6e">💾 অনলাইন ঘোষণার অটো অডিও ক্যাশ (IndexedDB)</b>
-                <div id="sa-tts-cache-stats-169" style="font-size:12px;color:#334155;font-weight:600">ক্যাশ করা অডিও অংশ: ${bnNum(_cacheStats169.count)} / ৩,০০০টি • মোট আকার: ${fmtMb169(_cacheStats169.bytes)} / ৫০০ MB</div><div style="font-size:11.5px;margin-top:1px">স্টোরেজ সুরক্ষা: <b id="sa-tts-persist-170" style="color:${_ttsPersistState170==='granted'?'#15803d':'#b45309'}">${_ttsPersistState170==='granted'?'🔒 সুরক্ষিত (Persistent)':(_ttsPersistState170==='unsupported'?'ℹ️ সাধারণ':'🔓 সাধারণ (মুছতে পারে)')}</b>${_ttsPersistState170==='denied'?` <button type="button" class="sa-btn c159-mini" style="padding:1px 6px;font-size:10.5px;min-height:22px" onclick="window.saCer170RequestPersist()">🔒 সুরক্ষিত করুন</button>`:""}</div>
+                <div id="sa-tts-cache-stats-169" style="font-size:12px;color:#334155;font-weight:600">ক্যাশ করা অডিও অংশ: ${bnNum(_cacheStats169.count)} / ২০,০০০টি • মোট আকার: ${fmtMb169(_cacheStats169.bytes)} / ১,০২৪ MB</div><div style="font-size:11.5px;margin-top:1px">স্টোরেজ সুরক্ষা: <b id="sa-tts-persist-170" style="color:${_ttsPersistState170==='granted'?'#15803d':'#b45309'}">${_ttsPersistState170==='granted'?'🔒 সুরক্ষিত (Persistent)':(_ttsPersistState170==='unsupported'?'ℹ️ সাধারণ':'🔓 সাধারণ (মুছতে পারে)')}</b>${_ttsPersistState170==='denied'?` <button type="button" class="sa-btn c159-mini" style="padding:1px 6px;font-size:10.5px;min-height:22px" onclick="window.saCer170RequestPersist()">🔒 সুরক্ষিত করুন</button>`:""}</div>
                 <div style="font-size:11.5px;color:#0369a1">নির্বাচিত ভয়েস: <b>${eFn(vp.label)}</b> (গতি: ${eFn(vp.rate)})${vp.isOffline ? ' <span style="color:#b45309">(অফলাইন ভয়েস চালু থাকায় প্রি-ক্যাশ ভাস্কর কণ্ঠে হবে)</span>' : ''}</div>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
@@ -30397,7 +30428,7 @@ else if(tab === 'audio'){
               </div>
             </div>
             <div id="sa-tts-precache-prog-169">${ps.msg ? `<div style="font-size:11.5px;color:#0f172a;margin-top:4px;font-weight:600">${eFn(ps.msg)}${ps.total ? ` (${bnNum(ps.done)}/${bnNum(ps.total)})` : ''}</div>` : ''}</div>
-            <div style="font-size:11px;color:#475569;margin-top:5px">ℹ️ প্রথমবার অনলাইনে যেকোনো ঘোষণা বাজালেই তা নিজে থেকে ক্যাশে সেভ হবে (সর্বোচ্চ ৫০০ MB / ৩,০০০ অংশ)। <b>📤 ক্যাশ এক্সপোর্ট</b> দিয়ে ফোনের Downloads ফোল্ডার বা পেনড্রাইভে <code>.sacache</code> ব্যাকআপ রেখে <b>📥 ক্যাশ ইম্পোর্ট</b> দিয়ে অন্য ডিভাইসেও (ল্যাপটপ ↔ মোবাইল) সাথে সাথে লোড করতে পারবেন।</div>
+            <div style="font-size:11px;color:#475569;margin-top:5px">ℹ️ প্রথমবার অনলাইনে যেকোনো ঘোষণা বাজালেই তা নিজে থেকে ক্যাশে সেভ হবে (সর্বোচ্চ ১ GB / ২০,০০০ অংশ)। <b>📤 ক্যাশ এক্সপোর্ট</b> দিয়ে ফোনের Downloads ফোল্ডার বা পেনড্রাইভে <code>.sacache</code> ব্যাকআপ রেখে <b>📥 ক্যাশ ইম্পোর্ট</b> দিয়ে অন্য ডিভাইসেও (ল্যাপটপ ↔ মোবাইল) সাথে সাথে লোড করতে পারবেন।</div>
           </div>`;
         })() : ''}
         ${_bgmBarOpen ? `<div style="margin-top:7px;padding-top:7px;border-top:1px solid #7dd3fc;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
@@ -31102,7 +31133,7 @@ else if(tab === 'audio'){
     window._saCallVarIdx188 = window._saCallVarIdx188 || {};
     const pick = (k, arr) => {
       if(!arr || !arr.length) return '';
-      if((typeof navigator !== 'undefined' && navigator.onLine === false) || window._saHasTtsCache202) return arr[0];
+      /* v222: rotate all >=3 variations */
       const prev = window._saCallVarIdx188[k];
       let ni = Math.floor(Math.random() * arr.length);
       if(arr.length > 1 && ni === prev) ni = (prev + 1 + Math.floor(Math.random() * (arr.length - 1))) % arr.length;
@@ -31133,17 +31164,20 @@ else if(tab === 'audio'){
     } else if(evTy === 'lj' || evTy === 'hj'){
       note = pick('f_fld', [
         ' ফিল্ড এবং লম্ফন বিভাগের মাননীয় বিচারকমণ্ডলীকে অনুরোধ, অনুগ্রহ করে নিজ নিজ অবস্থানে প্রস্তুত থাকুন। প্রিয় প্রতিযোগীরা, কোনো ভয় না পেয়ে, শান্ত ও মনোযোগী হয়ে নিজের সেরা চেষ্টা দাও। এসকর্ট শিক্ষক-শিক্ষিকা ও দর্শকদের বিনীত অনুরোধ, রানওয়ে এবং জাম্প পিটের আশেপাশে ভিড় না করে, নিরাপদ দূরত্ব বজায় রাখুন।',
-        ' লম্ফন ইভেন্টের মাননীয় ফিল্ড জাজ মহাশয়রা অনুগ্রহ করে প্রস্তুত থাকুন। সকল প্রতিযোগীকে বলছি, মানসিকভাবে স্থির থাকো এবং বিচারকের নির্দেশ মেনে অংশগ্রহণ করো। প্রতিযোগী ছাড়া এসকর্ট শিক্ষক বা অন্য কেউ যেন ফিল্ডের ভেতরে প্রবেশ না করেন।'
+        ' লম্ফন ইভেন্টের মাননীয় ফিল্ড জাজ মহাশয়রা অনুগ্রহ করে প্রস্তুত থাকুন। সকল প্রতিযোগীকে বলছি, মানসিকভাবে স্থির থাকো এবং বিচারকের নির্দেশ মেনে অংশগ্রহণ করো। প্রতিযোগী ছাড়া এসকর্ট শিক্ষক বা অন্য কেউ যেন ফিল্ডের ভেতরে প্রবেশ না করেন।',
+        ' মাননীয় ফিল্ড জাজ মহাশয়দের দৃষ্টি আকর্ষণ করছি, জাম্প পিটে নিজ নিজ দায়িত্বে প্রস্তুত থাকুন। প্রিয় প্রতিযোগীরা, আত্মবিশ্বাসের সঙ্গে নিজের সেরা প্রদর্শন দাও এবং দর্শকরা অনুগ্রহ করে ফিল্ডের বাইরে নিরাপদ দূরত্বে থাকুন।'
       ]);
     } else if(evTy === 'yg' || evTy === 'gy'){
       note = pick('f_yg', [
         ' যোগাসন ও জিমন্যাস্টিক্স বিভাগের মাননীয় বিচারকমণ্ডলীকে, নিজ নিজ আসনে প্রস্তুত থাকার অনুরোধ জানাচ্ছি। প্রিয় প্রতিযোগীরা, মানসিকভাবে শান্ত ও স্থির থেকে ম্যাটে নিজেদের প্রদর্শন করো। চারপাশে অপ্রয়োজনীয় ভিড় ও কোলাহল না করে, সম্পূর্ণ শৃঙ্খলা বজায় রাখার জন্য সকলকে অনুরোধ করছি।',
-        ' মাননীয় বিচারকমণ্ডলীকে অনুরোধ, অনুগ্রহ করে নির্ধারিত স্থানে প্রস্তুত থাকুন। প্রতিযোগী বন্ধুরা, কোনো তাড়াহুড়ো না করে, গভীর মনোযোগের সঙ্গে প্রস্তুত হও। এসকর্ট শিক্ষক ও দর্শকদের অনুরোধ, ম্যাটের আশেপাশে প্রবেশ না করে শান্ত পরিবেশ বজায় রাখুন।'
+        ' মাননীয় বিচারকমণ্ডলীকে অনুরোধ, অনুগ্রহ করে নির্ধারিত স্থানে প্রস্তুত থাকুন। প্রতিযোগী বন্ধুরা, কোনো তাড়াহুড়ো না করে, গভীর মনোযোগের সঙ্গে প্রস্তুত হও। এসকর্ট শিক্ষক ও দর্শকদের অনুরোধ, ম্যাটের আশেপাশে প্রবেশ না করে শান্ত পরিবেশ বজায় রাখুন।',
+        ' যোগাসন ও জিমন্যাস্টিক্সের মাননীয় বিচারকবৃন্দ অনুগ্রহ করে আসন গ্রহণ করুন। প্রতিযোগীরা শান্ত ও একাগ্র চিত্তে ম্যাটে নিজেদের সেরা নৈপুণ্য তুলে ধরো, এবং উপস্থিত সকলে নীরবতা বজায় রাখুন।'
       ]);
     } else if(evTy === 'rec' || evTy === 'drw' || evTy === 'mnt'){
       note = pick('f_cult', [
         ' সাংস্কৃতিক বিভাগের মাননীয় বিচারকমণ্ডলীকে, নিজ নিজ আসনে প্রস্তুত থাকার জন্য সশ্রদ্ধ অনুরোধ জানাচ্ছি। প্রিয় প্রতিযোগীরা, শান্ত মনে ও আত্মবিশ্বাসের সঙ্গে নির্ধারিত কক্ষে বা মঞ্চে প্রস্তুত থাকো। এসকর্ট শিক্ষক ও উপস্থিত সকলের কাছে অনুরোধ, কক্ষের ভেতর ও মঞ্চের সামনে পূর্ণ নীরবতা ও শৃঙ্খলা বজায় রাখুন।',
-        ' সাংস্কৃতিক ইভেন্টের মাননীয় বিচারকবৃন্দ অনুগ্রহ করে প্রস্তুত থাকুন। সকল প্রতিযোগীকে বলছি, কোনো দ্বিধা না রেখে শান্ত মনে নিজেদের প্রস্তুতি সেরে নাও। প্রতিযোগিতা চলাকালীন মঞ্চ বা কক্ষের ভেতরে অনাবশ্যক প্রবেশ ও কথাবার্তা সম্পূর্ণ বন্ধ রাখার অনুরোধ করছি।'
+        ' সাংস্কৃতিক ইভেন্টের মাননীয় বিচারকবৃন্দ অনুগ্রহ করে প্রস্তুত থাকুন। সকল প্রতিযোগীকে বলছি, কোনো দ্বিধা না রেখে শান্ত মনে নিজেদের প্রস্তুতি সেরে নাও। প্রতিযোগিতা চলাকালীন মঞ্চ বা কক্ষের ভেতরে অনাবশ্যক প্রবেশ ও কথাবার্তা সম্পূর্ণ বন্ধ রাখার অনুরোধ করছি।',
+        ' মাননীয় সাংস্কৃতিক বিচারকমণ্ডলীকে প্রস্তুত থাকার অনুরোধ জানাই। প্রিয় প্রতিযোগীরা, নির্ভয়ে ও সাবলীলভাবে নিজেদের পরিবেশনা উপস্থাপন করো এবং দর্শকরা পূর্ণ নীরবতা বজায় রাখুন।'
       ]);
     } else {
       note = ' মাননীয় বিচারকমণ্ডলীকে নিজ নিজ অবস্থানে প্রস্তুত থাকার অনুরোধ জানাচ্ছি। সকল প্রতিযোগী মানসিকভাবে প্রস্তুত থাকো, এবং এসকর্ট শিক্ষক বা প্রতিযোগী ছাড়া আর কেউ অনুগ্রহ করে মাঠের ভেতরে প্রবেশ করবেন না।';
@@ -31869,6 +31903,25 @@ else if(tab === 'audio'){
           return hit.slice(0);
         }
       }
+      // v222 Auto Voice Matching: if selected voice has no cache, match any cached neural voice for same text
+      const ckParts = ck.split('|');
+      if(ckParts.length >= 3){
+        const reqVoice = ckParts[1];
+        const reqText = ckParts.slice(2).join('|');
+        if(reqText){
+          const altVoices = ['bn-IN-BashkarNeural', 'bn-BD-PradeepNeural', 'bn-IN-TanishaaNeural'].filter(v => v !== reqVoice);
+          for(const av of altVoices){
+            const altCk = `V199|${av}|${reqText}`;
+            hit = await origGet(altCk);
+            if(hit && hit.byteLength >= 600) return hit.slice(0);
+            const altMapped = _keyIndex199.get(altCk);
+            if(altMapped){
+              hit = await origGet(altMapped);
+              if(hit && hit.byteLength >= 600) return hit.slice(0);
+            }
+          }
+        }
+      }
       return null;
     };
 
@@ -31880,6 +31933,20 @@ else if(tab === 'audio'){
       if(!_idxReady199) await refreshKeyIndex199();
       const mapped = _keyIndex199.get(ck);
       if(mapped && await origHas(mapped)) return true;
+      const ckParts = ck.split('|');
+      if(ckParts.length >= 3){
+        const reqVoice = ckParts[1];
+        const reqText = ckParts.slice(2).join('|');
+        if(reqText){
+          const altVoices = ['bn-IN-BashkarNeural', 'bn-BD-PradeepNeural', 'bn-IN-TanishaaNeural'].filter(v => v !== reqVoice);
+          for(const av of altVoices){
+            const altCk = `V199|${av}|${reqText}`;
+            if(await origHas(altCk)) return true;
+            const altMapped = _keyIndex199.get(altCk);
+            if(altMapped && await origHas(altMapped)) return true;
+          }
+        }
+      }
       return false;
     };
 
