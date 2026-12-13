@@ -7103,8 +7103,10 @@ window.saQR=function(text,size,margin){try{const QC=req('./index.js'),E=req('./Q
     if(Array.isArray(opts.atomicLines) && opts.atomicLines.length){
       paQueue = [];
       opts.atomicLines.forEach(ln => {
-        const sLn = String(ln || '').trim();
+        let sLn = String(ln || '').trim();
         if(!sLn) return;
+        if(typeof window.saApplyGlobalVoiceFix === 'function') sLn = window.saApplyGlobalVoiceFix(sLn);
+        if(typeof window.saNormalizeTtsText === 'function') sLn = window.saNormalizeTtsText(sLn);
         const sp = (typeof window.saPhoneticBangla === 'function') ? window.saPhoneticBangla(sLn) : sLn;
         splitSafelyForPA(sp, 180).forEach(ch => { if(ch) paQueue.push(ch); });
       });
@@ -27744,10 +27746,12 @@ else if(tab === 'audio'){
 
   /* ===== v202+: এক ক্লিকে সব ঘোষণা + প্রতিযোগীদের নাম প্রি-ক্যাশ (১০০% ক্যাশ হিট) ===== */
   function pushSpokenChunks202(rawText, seen, out){
-    const s = String(rawText || '').trim();
+    let s = String(rawText || '').trim();
     if(s.length < 2) return;
-    const fixed = (typeof applyVoiceDict163 === 'function') ? applyVoiceDict163(s) : s;
-    const spoken = (typeof window.saPhoneticBangla === 'function') ? window.saPhoneticBangla(fixed) : fixed;
+    if(typeof applyVoiceDict163 === 'function') s = applyVoiceDict163(s);
+    if(typeof window.saApplyGlobalVoiceFix === 'function') s = window.saApplyGlobalVoiceFix(s);
+    if(typeof window.saNormalizeTtsText === 'function') s = window.saNormalizeTtsText(s);
+    const spoken = (typeof window.saPhoneticBangla === 'function') ? window.saPhoneticBangla(s) : s;
     splitSafely169(spoken, 180).forEach(ch => {
       if(ch && !seen.has(ch)){ seen.add(ch); out.push(ch); }
     });
