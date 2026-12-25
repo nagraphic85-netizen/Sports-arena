@@ -1097,3 +1097,110 @@ if (typeof window !== 'undefined' && window.SA) {
     };
   }
 }
+
+
+/* === NA Graphic Patch: এক নজর তালিকা (Master Schedule Order) === */
+(function(){
+  window.NAEkNojorList = {
+    buildData: function(){
+      const state = window.state || window.appState || window.SA_STATE || {};
+      const entries = Array.isArray(state.entries) ? state.entries : (Array.isArray(window.entries) ? window.entries : []);
+      const schedule = Array.isArray(state.masterSchedule) ? state.masterSchedule
+        : Array.isArray(state.schedule) ? state.schedule
+        : [];
+      const orderMap = new Map();
+      schedule.forEach((item, idx) => {
+        const key = ((item.group || item.category || '') + '||' + (item.event || item.eventName || item.name || '')).trim();
+        if (key) orderMap.set(key, idx);
+      });
+      const grouped = new Map();
+      entries.forEach(e => {
+        const grp = (e.group || e.category || e.division || 'সাধারণ বিভাগ').trim();
+        const evt = (e.event || e.eventName || 'ইভেন্ট').trim();
+        const key = grp + '||' + evt;
+        if (!grouped.has(key)) grouped.set(key, { group: grp, event: evt, order: orderMap.has(key) ? orderMap.get(key) : 9999, items: [] });
+        grouped.get(key).items.push({
+          name: e.name || e.athlete || '',
+          chestNo: e.chestNo || e.chest || '-'
+        });
+      });
+      return [...grouped.values()].sort((a,b) => a.order - b.order || a.group.localeCompare(b.group,'bn') || a.event.localeCompare(b.event,'bn'));
+    },
+    renderHTML: function(){
+      const sections = this.buildData();
+      if (!sections.length) return '<p style="color:#594A78;">মাস্টার শিডিউল বা প্রতিযোগীর তথ্য পাওয়া যায়নি।</p>';
+      return sections.map(sec => `
+        <div style="margin-bottom:16px;page-break-inside:avoid;">
+          <div style="background:#4C1D95;color:#fff;padding:7px 12px;border-radius:8px 8px 0 0;font-weight:700;">
+            বিভাগ: ${sec.group} &nbsp;|&nbsp; প্রতিযোগিতা: ${sec.event}
+          </div>
+          <table style="width:100%;border-collapse:collapse;font-size:13px;">
+            <thead>
+              <tr style="background:#EDE6FD;color:#240E4F;">
+                <th style="width:70px;padding:6px;border:1px solid #D4C5F2;">ক্রমিক নং</th>
+                <th style="padding:6px;border:1px solid #D4C5F2;text-align:left;">প্রতিযোগীর নাম</th>
+                <th style="width:120px;padding:6px;border:1px solid #D4C5F2;">চেস্ট নং</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${sec.items.map((it, idx) => `
+                <tr>
+                  <td style="padding:6px;border:1px solid #D4C5F2;text-align:center;">${idx + 1}</td>
+                  <td style="padding:6px;border:1px solid #D4C5F2;">${it.name}</td>
+                  <td style="padding:6px;border:1px solid #D4C5F2;text-align:center;">${it.chestNo}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `).join('');
+    },
+    openPrintWindow: function(){
+      const w = window.open('', '_blank');
+      if (!w) return;
+      w.document.write('<!doctype html><html lang="bn"><head><meta charset="utf-8"><title>এক নজর তালিকা</title><style>body{font-family:"Anek Bangla","Hind Siliguri",sans-serif;padding:20px;color:#1A1033;}h2{margin:0 0 14px;color:#4C1D95;}</style></head><body><h2>এক নজর তালিকা (মাস্টার শিডিউল অনুযায়ী)</h2>' + this.renderHTML() + '<script>window.print();<\/script></body></html>');
+      w.document.close();
+    }
+  };
+})();
+
+
+/* === NA Graphic Patch: Admin Tab -> এক নজর তালিকা Button & Panel === */
+(function(){
+  function mountEkNojorInAdmin(){
+    const adminRoot = document.querySelector('#adminTab, #tab-admin, [data-tab="admin"], .admin-panel');
+    if (!adminRoot || adminRoot.dataset.naEkNojorMounted === '1') return;
+    adminRoot.dataset.naEkNojorMounted = '1';
+
+    const bar = document.createElement('div');
+    bar.style.cssText = 'margin:10px 0 14px;padding:10px 12px;border-radius:12px;background:#F6F2FF;border:1px solid #D4C5F2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;';
+    bar.innerHTML = `
+      <button type="button" id="na-btn-ek-nojor" style="padding:8px 14px;border-radius:9px;border:0;background:#4C1D95;color:#fff;font-weight:700;cursor:pointer;">এক নজর তালিকা</button>
+      <button type="button" id="na-btn-ek-nojor-print" style="padding:8px 14px;border-radius:9px;border:1px solid #4C1D95;background:#fff;color:#4C1D95;font-weight:700;cursor:pointer;">প্রিন্ট / PDF</button>
+    `;
+    const box = document.createElement('div');
+    box.id = 'na-ek-nojor-box';
+    box.style.cssText = 'display:none;margin-bottom:16px;padding:12px;border-radius:12px;background:#fff;border:1px solid #D4C5F2;';
+
+    adminRoot.prepend(box);
+    adminRoot.prepend(bar);
+
+    bar.querySelector('#na-btn-ek-nojor').onclick = () => {
+      if (box.style.display === 'none'){
+        box.innerHTML = window.NAEkNojorList ? window.NAEkNojorList.renderHTML() : '';
+        box.style.display = 'block';
+      } else {
+        box.style.display = 'none';
+      }
+    };
+    bar.querySelector('#na-btn-ek-nojor-print').onclick = () => {
+      if (window.NAEkNojorList) window.NAEkNojorList.openPrintWindow();
+    };
+  }
+
+  const obs = new MutationObserver(mountEkNojorInAdmin);
+  document.addEventListener('DOMContentLoaded', () => {
+    mountEkNojorInAdmin();
+    obs.observe(document.body, { childList: true, subtree: true });
+  });
+})();

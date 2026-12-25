@@ -4811,3 +4811,69 @@ if (typeof window !== 'undefined' && window.SA) {
     return SA.EVENTS.resolvePrintSheetRows(ev, fallbackRows);
   };
 }
+
+
+/* === NA Graphic Patch: এক নজর তালিকা (Master Schedule Order) === */
+(function(){
+  window.NAEkNojorList = {
+    buildData: function(){
+      const state = window.state || window.appState || window.SA_STATE || {};
+      const entries = Array.isArray(state.entries) ? state.entries : (Array.isArray(window.entries) ? window.entries : []);
+      const schedule = Array.isArray(state.masterSchedule) ? state.masterSchedule
+        : Array.isArray(state.schedule) ? state.schedule
+        : [];
+      const orderMap = new Map();
+      schedule.forEach((item, idx) => {
+        const key = ((item.group || item.category || '') + '||' + (item.event || item.eventName || item.name || '')).trim();
+        if (key) orderMap.set(key, idx);
+      });
+      const grouped = new Map();
+      entries.forEach(e => {
+        const grp = (e.group || e.category || e.division || 'সাধারণ বিভাগ').trim();
+        const evt = (e.event || e.eventName || 'ইভেন্ট').trim();
+        const key = grp + '||' + evt;
+        if (!grouped.has(key)) grouped.set(key, { group: grp, event: evt, order: orderMap.has(key) ? orderMap.get(key) : 9999, items: [] });
+        grouped.get(key).items.push({
+          name: e.name || e.athlete || '',
+          chestNo: e.chestNo || e.chest || '-'
+        });
+      });
+      return [...grouped.values()].sort((a,b) => a.order - b.order || a.group.localeCompare(b.group,'bn') || a.event.localeCompare(b.event,'bn'));
+    },
+    renderHTML: function(){
+      const sections = this.buildData();
+      if (!sections.length) return '<p style="color:#594A78;">মাস্টার শিডিউল বা প্রতিযোগীর তথ্য পাওয়া যায়নি।</p>';
+      return sections.map(sec => `
+        <div style="margin-bottom:16px;page-break-inside:avoid;">
+          <div style="background:#4C1D95;color:#fff;padding:7px 12px;border-radius:8px 8px 0 0;font-weight:700;">
+            বিভাগ: ${sec.group} &nbsp;|&nbsp; প্রতিযোগিতা: ${sec.event}
+          </div>
+          <table style="width:100%;border-collapse:collapse;font-size:13px;">
+            <thead>
+              <tr style="background:#EDE6FD;color:#240E4F;">
+                <th style="width:70px;padding:6px;border:1px solid #D4C5F2;">ক্রমিক নং</th>
+                <th style="padding:6px;border:1px solid #D4C5F2;text-align:left;">প্রতিযোগীর নাম</th>
+                <th style="width:120px;padding:6px;border:1px solid #D4C5F2;">চেস্ট নং</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${sec.items.map((it, idx) => `
+                <tr>
+                  <td style="padding:6px;border:1px solid #D4C5F2;text-align:center;">${idx + 1}</td>
+                  <td style="padding:6px;border:1px solid #D4C5F2;">${it.name}</td>
+                  <td style="padding:6px;border:1px solid #D4C5F2;text-align:center;">${it.chestNo}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `).join('');
+    },
+    openPrintWindow: function(){
+      const w = window.open('', '_blank');
+      if (!w) return;
+      w.document.write('<!doctype html><html lang="bn"><head><meta charset="utf-8"><title>এক নজর তালিকা</title><style>body{font-family:"Anek Bangla","Hind Siliguri",sans-serif;padding:20px;color:#1A1033;}h2{margin:0 0 14px;color:#4C1D95;}</style></head><body><h2>এক নজর তালিকা (মাস্টার শিডিউল অনুযায়ী)</h2>' + this.renderHTML() + '<script>window.print();<\/script></body></html>');
+      w.document.close();
+    }
+  };
+})();

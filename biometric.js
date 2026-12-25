@@ -555,3 +555,68 @@
     }
   };
 })(window);
+
+
+/* === NA Graphic Patch: Role-scoped Biometric (Admin / Super Admin / Owner only) === */
+(function(){
+  const ROLE_KEYS = ['owner', 'super_admin', 'superadmin', 'admin'];
+  function getRoleKey(role){
+    return String(role || '').toLowerCase().replace(/[^a-z0-9]/g, '_');
+  }
+  window.NABiometric = Object.assign(window.NABiometric || {}, {
+    disableHomeLock: true,
+    isSupported: function(){
+      return !!(window.PublicKeyCredential && navigator.credentials);
+    },
+    isRoleAllowed: function(role){
+      const k = getRoleKey(role);
+      return ROLE_KEYS.some(r => k.includes(r));
+    },
+    storageKey: function(role){
+      return 'na_bio_cred_' + getRoleKey(role || 'admin');
+    },
+    hasEnrolled: function(role){
+      try { return !!localStorage.getItem(this.storageKey(role)); } catch(e){ return false; }
+    },
+    enroll: async function(role){
+      if (!this.isRoleAllowed(role)) throw new Error('শুধুমাত্র Admin, Super Admin বা Owner ফিঙ্গারপ্রিন্ট সেট করতে পারবেন।');
+      if (!this.isSupported()) throw new Error('এই ডিভাইসে ফিঙ্গারপ্রিন্ট (WebAuthn) সাপোর্ট করছে না।');
+      const challenge = crypto.getRandomValues(new Uint8Array(32));
+      const userId = new TextEncoder().encode('na_' + getRoleKey(role));
+      const cred = await navigator.credentials.create({
+        publicKey: {
+          challenge,
+          rp: { name: 'Sports Arena' },
+          user: { id: userId, name: getRoleKey(role) + '@sportsarena.local', displayName: String(role) },
+          pubKeyCredParams: [{ alg: -7, type: 'public-key' }, { alg: -257, type: 'public-key' }],
+          authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+          timeout: 60000
+        }
+      });
+      const rec = { id: cred.id, role: getRoleKey(role), savedAt: Date.now() };
+      localStorage.setItem(this.storageKey(role), JSON.stringify(rec));
+      return rec;
+    },
+    verify: async function(role){
+      if (!this.isRoleAllowed(role)) throw new Error('অনুমোদিত রোল নয়।');
+      if (!this.isSupported()) throw new Error('এই ডিভাইসে ফিঙ্গারপ্রিন্ট সাপোর্ট করছে না।');
+      const raw = localStorage.getItem(this.storageKey(role));
+      if (!raw) throw new Error('এই রোলের জন্য ফিঙ্গারপ্রিন্ট সেট করা নেই। আগে পিন দিয়ে ঢুকে সেট করুন।');
+      const rec = JSON.parse(raw);
+      const idBytes = Uint8Array.from(atob(rec.id.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
+      const challenge = crypto.getRandomValues(new Uint8Array(32));
+      const assertion = await navigator.credentials.get({
+        publicKey: {
+          challenge,
+          allowCredentials: [{ id: idBytes, type: 'public-key' }],
+          userVerification: 'required',
+          timeout: 60000
+        }
+      });
+      return !!assertion;
+    },
+    clear: function(role){
+      try { localStorage.removeItem(this.storageKey(role)); } catch(e){}
+    }
+  });
+})();
