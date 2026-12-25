@@ -1,0 +1,787 @@
+/* ============================================================================
+   Sports Arena v2.0 — ধাপ ২: কেন্দ্রীয় রাউটার, ডুয়েল লগইন ও ৬-ট্যাব / ৩-ট্যাব শেল
+   ============================================================================ */
+(function (global) {
+  'use strict';
+
+  const SA = (global.SA = global.SA || {});
+  const $ = id => document.getElementById(id);
+
+  const UI = {
+    activeHome: 'home',
+    activeTab: 'dash',
+    loginEventId: 1,
+    loginRole: 'owner',
+    loginAs: 'admin',
+    resSearch: ''
+  };
+
+  SA.toast = function (msg) {
+    const el = $('sa-toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(UI._toastT);
+    UI._toastT = setTimeout(() => el.classList.remove('show'), 2800);
+  };
+
+  SA.modal = function (title, html) {
+    const mb = $('mb');
+    mb.className = '';
+    mb.innerHTML = `<h2>${SA.esc(title)}</h2><div>${html}</div><div style="margin-top:14px;text-align:right"><button class="b p" onclick="document.getElementById('md').style.display='none'">ঠিক আছে</button></div>`;
+    $('md').style.display = 'flex';
+  };
+
+  function updateHeader() {
+    const ev = SA.DB.getActiveEvent();
+    const s = SA.Auth.session;
+    const tEl = $('sa-app-title'), subEl = $('sa-app-sub'), userSlot = $('sa-user-slot');
+    if (tEl && ev) tEl.textContent = ev.name || 'বার্ষিক ক্রীড়া ও সাংস্কৃতিক প্রতিযোগিতা';
+    if (subEl && ev) subEl.textContent = `${ev.sub_heading || 'Sports Arena'}${ev.event_year ? ' • ' + ev.event_year : ''}`;
+    if (userSlot) {
+      userSlot.innerHTML = s
+        ? `<span class="badge info">${SA.CHAIN.LABELS[s.role] || s.role} (${s.sessionMode === 'entry' ? 'এন্ট্রি' : 'অ্যাডমিন'}): ${SA.esc(s.name)}</span>
+           <button type="button" class="b s d" onclick="SA.Auth.logout()">লগআউট</button>`
+        : '';
+    }
+    const syncPill = $('sa-sync-pill');
+    if (syncPill) syncPill.style.display = s ? 'inline-flex' : 'none';
+    if (SA.Biometric) SA.Biometric.updateTopbarButton();
+  }
+
+  function buildHomeContent(isPublic) {
+    const events = SA.DB.state.events || [];
+    const curEv = SA.DB.getActiveEvent() || {};
+    const allRes = SA.DB.state.results || [];
+    const allVenues = SA.DB.state.venues || [];
+    const allMedia = SA.DB.state.media || [];
+    const allNotices = allMedia.filter(m => m.kind === 'notice');
+    const allGallery = allMedia.filter(m => m.kind === 'gallery');
+    const curUnit = (SA.Auth && SA.Auth.getCurrentUnit && SA.Auth.getCurrentUnit()) || null;
+    const modeInfo = SA.MODES[(curEv && curEv.mode) || 'chain'] || { label: 'চেইন মোড' };
+    const venueTxt = (curUnit && curUnit.venue) || (allVenues[0] && allVenues[0].venue) || curEv.venue || '';
+    const dateTxt = (curUnit && curUnit.event_date) || (allVenues[0] && allVenues[0].event_date) || curEv.event_date || '';
+    const stageOn = !!(SA.StageProgram && SA.StageProgram.isTabEnabled && SA.StageProgram.isTabEnabled());
+    const subParts = [
+      curEv.sub_heading || venueTxt || '',
+      dateTxt || (curEv.event_year ? String(curEv.event_year) : '')
+    ].filter(Boolean);
+    const heroSubLine = subParts.join(' • ') || 'Sports Arena';
+
+    // পয়েন্ট লিডারবোর্ড হিসাব (ড্যাশবোর্ড ও ফলাফল ট্যাবের জন্য)
+    const ptMap = {};
+    const ptArr = (SA.CONFIG && SA.CONFIG.POINTS) || [5, 3, 1];
+    allRes.forEach(r => {
+      (r.winners || []).forEach(w => {
+        const sch = String(w.school || w.unit || w.unit_name || '').trim();
+        if (!sch) return;
+        const p = ptArr[(Number(w.pos) || 4) - 1] || 0;
+        ptMap[sch] = ptMap[sch] || { name: sch, pts: 0, p1: 0, p2: 0, p3: 0 };
+        ptMap[sch].pts += p;
+        if (Number(w.pos) === 1) ptMap[sch].p1++;
+        else if (Number(w.pos) === 2) ptMap[sch].p2++;
+        else if (Number(w.pos) === 3) ptMap[sch].p3++;
+      });
+    });
+    const rankedUnits = Object.values(ptMap).sort((a, b) => (b.pts - a.pts) || (b.p1 - a.p1) || a.name.localeCompare(b.name));
+    const topUnit = rankedUnits[0] || null;
+    const maxPts = topUnit ? Math.max(1, topUnit.pts) : 1;
+
+    // লগইন থাকা অবস্থায় হোম ট্যাবে গেলে পাবলিক ড্যাশবোর্ড/ফলাফল/বিচারক/গ্যালারি দেখার ৪টি টাইল
+    const authFeedTiles = isPublic
+      ? ''
+      : `<div class="tiles">${SA.TABS.homeTiles.filter(t => t.id !== 'login').map(t =>
+          `<button type="button" class="tile${UI.activeHome === t.id ? ' on' : ''}" onclick="SA.Shell.setHome('${t.id}')"><span class="ti">${t.icon}</span>${t.label}</button>`
+        ).join('')}</div>`;
+
+    // হোমে কিছুই খোলা থাকবে না — সম্পূর্ণ প্লেন ও মিনিমাল থাকবে; যেকোনো ট্যাবে চাপলে ভেতরের তথ্য খুলবে
+    let panel = '';
+    if (!UI.activeHome || UI.activeHome === 'home') {
+      panel = `
+        <div class="hm-micro-bar">
+          <div class="hm-micro-left">
+            <span>🏟️ Sports Arena</span>
+            <span class="hm-micro-sep"></span>
+            <span class="mu" style="font-weight:700">v${SA.esc((SA.CONFIG && SA.CONFIG.VERSION) || '2.25')}</span>
+            ${allRes.length ? `<button type="button" class="hm-micro-link" onclick="SA.Shell.setHome('overview')">📊 ${allRes.length}টি ফলাফল</button>` : ''}
+            ${allNotices.length ? `<button type="button" class="hm-micro-link" onclick="SA.Shell.setHome('gal')">📎 ${allNotices.length} নোটিশ</button>` : ''}
+            ${(SA.LiveTTS && SA.LiveTTS.isPublicLiveEnabled && SA.LiveTTS.isPublicLiveEnabled()) ? `<button type="button" class="hm-micro-link" style="background:var(--a1);color:#fff;border-color:var(--acc);font-weight:700" onclick="SA.LiveTTS.openScoreboard()">📺 লাইভ ফুল স্ক্রিন</button>` : ''}
+          </div>
+          <div class="row-gap">
+            <a class="hm-micro-link" target="_blank" href="https://wa.me/${SA.CONFIG.CONTACT_WA}">💬 সহায়তা</a>
+            <a class="hm-micro-link" href="tel:+${SA.CONFIG.CONTACT_WA}">📞 কল</a>
+          </div>
+        </div>`;
+    } else if (UI.activeHome === 'overview') {
+      // '📊 লাইভ ড্যাশবোর্ড' ট্যাবে চাপলেই আগের সব ওভারভিউ তথ্য, KPI, পডিয়াম, লিডারবোর্ড ও গ্যালারি খুলবে
+      const latestRes = allRes.slice(-3).reverse();
+      const fourthAction = SA.Auth.session
+        ? `<button type="button" class="hm-action" onclick="SA.Shell.setTab('${stageOn ? 'stage' : (SA.Auth.isAdminSession() ? 'dash' : 'entry')}')">
+            <span class="hm-act-ico">${stageOn ? '🎭' : (SA.Auth.isAdminSession() ? '🏛️' : '✍️')}</span>
+            <span class="hm-act-body">
+              <div class="hm-act-title">${stageOn ? 'অনুষ্ঠান পরিচালনা' : (SA.Auth.isAdminSession() ? 'অ্যাডমিন ড্যাশবোর্ড' : 'প্রতিযোগী এন্ট্রি')}</div>
+              <div class="hm-act-desc">${stageOn ? 'মঞ্চ সূচি, বরণ ও মাইকিং' : 'ইউনিট, চেস্ট ও শিট পরিচালনা'}</div>
+            </span>
+            <span class="hm-act-arr">→</span>
+          </button>`
+        : `<button type="button" class="hm-action" onclick="SA.Shell.setHome('login')">
+            <span class="hm-act-ico">🔐</span>
+            <span class="hm-act-body">
+              <div class="hm-act-title">অ্যাডমিন / এন্ট্রি লগইন</div>
+              <div class="hm-act-desc">পিন বা ১-ট্যাপ ফিঙ্গারপ্রিন্ট</div>
+            </span>
+            <span class="hm-act-arr">→</span>
+          </button>`;
+
+      panel = `
+        <div class="hm-panel">
+          <div class="hm-panel-head">
+            <div>
+              <h2>📊 লাইভ ড্যাশবোর্ড ও সারসংক্ষেপ</h2>
+              <div class="mu">${SA.esc(modeInfo.label)}${venueTxt ? ' • ' + SA.esc(venueTxt) : ''}${dateTxt ? ' • ' + SA.esc(dateTxt) : ''}</div>
+            </div>
+            <button type="button" class="b s" onclick="SA.Shell.goHome()">✕ বন্ধ</button>
+          </div>
+
+          <!-- ৪টি প্লেন স্ট্যাটাস কার্ড -->
+          <div class="hm-stats">
+            <div class="hm-kpi" onclick="SA.Shell.setHome('res')">
+              <div class="hm-kpi-top">
+                <span class="hm-kpi-lbl">প্রকাশিত ফলাফল</span>
+                <span class="hm-kpi-ico">🏆</span>
+              </div>
+              <div class="hm-kpi-val">${allRes.length}টি ইভেন্ট</div>
+              <div class="hm-kpi-sub">${allRes.length ? 'বিস্তারিত ফলাফল দেখুন →' : 'ফলাফল প্রকাশ হলেই দেখাবে'}</div>
+            </div>
+
+            <div class="hm-kpi" onclick="SA.Shell.setHome('res')">
+              <div class="hm-kpi-top">
+                <span class="hm-kpi-lbl">শীর্ষ বিদ্যালয় / ইউনিট</span>
+                <span class="hm-kpi-ico">🥇</span>
+              </div>
+              <div class="hm-kpi-val" title="${SA.esc(topUnit ? topUnit.name : '')}">${topUnit ? SA.esc(topUnit.name) : 'স্কোরবোর্ড প্রস্তুত'}</div>
+              <div class="hm-kpi-sub">${topUnit ? `মোট ${topUnit.pts} পয়েন্ট • ${topUnit.p1} স্বর্ণ` : 'প্রথম ফলাফল এলেই র‍্যাঙ্কিং'}</div>
+            </div>
+
+            <div class="hm-kpi" onclick="SA.Shell.setHome('res')">
+              <div class="hm-kpi-top">
+                <span class="hm-kpi-lbl">ভেন্যু ও তারিখ</span>
+                <span class="hm-kpi-ico">📍</span>
+              </div>
+              <div class="hm-kpi-val" title="${SA.esc(venueTxt)}">${venueTxt ? SA.esc(venueTxt) : 'ভেন্যু সূচি'}</div>
+              <div class="hm-kpi-sub">${dateTxt ? '📅 ' + SA.esc(dateTxt) : (allVenues.length ? allVenues.length + 'টি ভেন্যু যুক্ত' : modeInfo.label)}</div>
+            </div>
+
+            <div class="hm-kpi" onclick="SA.Shell.setHome('gal')">
+              <div class="hm-kpi-top">
+                <span class="hm-kpi-lbl">নোটিশ ও গ্যালারি</span>
+                <span class="hm-kpi-ico">🖼️</span>
+              </div>
+              <div class="hm-kpi-val">${allNotices.length} নোটিশ • ${allGallery.length} ছবি</div>
+              <div class="hm-kpi-sub">অফিশিয়াল বিজ্ঞপ্তি ও অ্যালবাম</div>
+            </div>
+          </div>
+
+          <!-- ৪টি কুইক অ্যাকশন কার্ড -->
+          <div class="hm-act-grid">
+            <button type="button" class="hm-action" onclick="SA.Shell.setHome('res')">
+              <span class="hm-act-ico">🏆</span>
+              <span class="hm-act-body">
+                <div class="hm-act-title">লাইভ ফলাফল ও সার্চ</div>
+                <div class="hm-act-desc">ইভেন্টভিত্তিক বিজয়ী ও ভেন্যু</div>
+              </span>
+              <span class="hm-act-arr">→</span>
+            </button>
+
+            <button type="button" class="hm-action" onclick="SA.Shell.setHome('panel')">
+              <span class="hm-act-ico">⚖️</span>
+              <span class="hm-act-body">
+                <div class="hm-act-title">বিচারক ও কলিং প্যানেল</div>
+                <div class="hm-act-desc">পিন দিয়ে সরাসরি নম্বর এন্ট্রি</div>
+              </span>
+              <span class="hm-act-arr">→</span>
+            </button>
+
+            <button type="button" class="hm-action" onclick="SA.QR.openScanner('auto')">
+              <span class="hm-act-ico">📷</span>
+              <span class="hm-act-body">
+                <div class="hm-act-title">QR যাচাই ও স্ক্যান</div>
+                <div class="hm-act-desc">চেস্ট কার্ড ও সার্টিফিকেট যাচাই</div>
+              </span>
+              <span class="hm-act-arr">→</span>
+            </button>
+
+            ${fourthAction}
+          </div>
+
+          <hr class="hm-divider">
+
+          <!-- সর্বশেষ ফলাফল ও লাইভ লিডারবোর্ড -->
+          <div class="hm-split">
+            <div>
+              <div class="hm-sec-head">
+                <h3>🏅 সর্বশেষ প্রকাশিত ফলাফল</h3>
+                <button type="button" class="b s" onclick="SA.Shell.setHome('res')">সব দেখুন →</button>
+              </div>
+              ${latestRes.length ? latestRes.map(r => `
+                <div class="hm-pod-card">
+                  <div class="hm-pod-ev">
+                    <span>${SA.Rules.catLabel(r.cat)} ${SA.Rules.secLabel(r.cat, r.sec, false)} — ${SA.esc(r.ev)}</span>
+                    ${r.unit_name ? `<span class="badge">${SA.esc(r.unit_name)}</span>` : ''}
+                  </div>
+                  ${(r.winners || []).slice(0, 3).map(w => `
+                    <div class="hm-pod-row">
+                      <span class="hm-pod-pos">${w.pos === 1 ? '🥇 ১ম' : w.pos === 2 ? '🥈 ২য়' : '🥉 ৩য়'}</span>
+                      <span class="hm-pod-name">${w.chest ? '#' + SA.esc(w.chest) + ' ' : ''}${SA.esc(w.name_bn || w.name || '')}</span>
+                      ${curEv && curEv.mode === 'intra' ? '' : `<span class="hm-pod-sch">${SA.esc(w.school || w.unit || '')}</span>`}
+                    </div>`).join('')}
+                </div>`).join('') : `
+                <div class="hm-pod-card" style="text-align:center;padding:18px 12px">
+                  <div style="font-size:26px;margin-bottom:4px">🏁</div>
+                  <div style="font-weight:800;color:var(--h)">ফলাফল প্রকাশের জন্য প্রস্তুত</div>
+                  <div class="mu" style="margin:4px 0 10px">বিচারকেরা ফলাফল প্রকাশ করলেই এখানে ১ম, ২য় ও ৩য় স্থানাধিকারীর তালিকা চলে আসবে।</div>
+                  <button type="button" class="b s p" onclick="SA.Shell.setHome('panel')">⚖️ বিচারক প্যানেলে যান</button>
+                </div>`}
+            </div>
+
+            <div>
+              <div class="hm-sec-head">
+                <h3>📈 লাইভ পয়েন্ট লিডারবোর্ড</h3>
+                <span class="badge">${rankedUnits.length ? 'শীর্ষ ' + Math.min(4, rankedUnits.length) : 'লাইভ'}</span>
+              </div>
+              ${rankedUnits.length ? rankedUnits.slice(0, 4).map((u, idx) => `
+                <div class="hm-lb-row">
+                  <div class="hm-lb-top">
+                    <span><b>${idx + 1}.</b> ${SA.esc(u.name)}</span>
+                    <span class="badge">${u.pts} পয়েন্ট</span>
+                  </div>
+                  <div class="hm-lb-track"><div class="hm-lb-bar" style="width:${Math.max(12, Math.round((u.pts / maxPts) * 100))}%"></div></div>
+                </div>`).join('') : `
+                <div class="hm-lb-row">
+                  <div class="hm-lb-top"><span>🥇 ১ম = ৫ পয়েন্ট • 🥈 ২য় = ৩ • 🥉 ৩য় = ১</span></div>
+                  <div class="mu" style="margin-top:4px">ফলাফল প্রকাশ হলেই বিদ্যালয়/ইউনিট অনুযায়ী পয়েন্ট বার এখানে স্বয়ংক্রিয়ভাবে আপডেট হবে।</div>
+                </div>`}
+
+              ${allNotices.length ? `
+                <hr class="hm-divider">
+                <div class="hm-sec-head">
+                  <h3>📎 সাম্প্রতিক নোটিশ</h3>
+                  <button type="button" class="b s" onclick="SA.Shell.setHome('gal')">সব নোটিশ</button>
+                </div>
+                ${allNotices.slice(0, 3).map(n => `
+                  <a class="hm-notice-item" href="${SA.esc(n.public_url)}" target="_blank">
+                    <span>📄</span>
+                    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${SA.esc(n.original_name || 'অফিশিয়াল নোটিশ')}</span>
+                  </a>`).join('')}` : ''}
+            </div>
+          </div>
+
+          ${allGallery.length ? `
+            <hr class="hm-divider">
+            <div class="hm-sec-head">
+              <h3>🖼️ গ্যালারি প্রিভিউ</h3>
+              <button type="button" class="b s" onclick="SA.Shell.setHome('gal')">সব ছবি (${allGallery.length}) →</button>
+            </div>
+            <div class="hm-gal-row">
+              ${allGallery.slice(0, 4).map(g => `<a href="${SA.esc(g.public_url)}" target="_blank"><img class="hm-gal-thumb" src="${SA.esc(g.public_url)}" loading="lazy" alt="Gallery"></a>`).join('')}
+            </div>` : ''}
+
+          <hr class="hm-divider">
+          <div class="row-between">
+            <div class="mu">সহায়তা ও নতুন সেটআপ: <b>${SA.esc(SA.CONFIG.CONTACT_WA)}</b></div>
+            <div class="row-gap">
+              <a class="b s p" style="text-decoration:none" target="_blank" href="https://wa.me/${SA.CONFIG.CONTACT_WA}">💬 WhatsApp</a>
+              <a class="b s" style="text-decoration:none" href="tel:+${SA.CONFIG.CONTACT_WA}">📞 কল করুন</a>
+              <button type="button" class="b s" onclick="SA.Theme.openPicker()">🎨 ৫টি থিম</button>
+            </div>
+          </div>
+        </div>`;
+    } else if (UI.activeHome === 'login') {
+      const roles = SA.Auth.allowedRolesForEvent();
+      if (!roles.includes(UI.loginRole)) UI.loginRole = roles[0];
+      const showDual = !['owner', 'school', 'house'].includes(UI.loginRole) || ((curEv.mode === 'intra' || curEv.mode === 'inter') && UI.loginRole === 'school');
+
+      const bioCfg = SA.Biometric ? SA.Biometric.getConfig() : {};
+      const bioQl = (SA.Biometric && SA.Biometric.hasQuickLogin()) ? bioCfg.quickLogin : null;
+      panel = `
+        <div class="hm-panel">
+          <div class="hm-panel-head">
+            <h2>🔐 অ্যাডমিন ও এন্ট্রি-অ্যাডমিন লগইন</h2>
+            <button type="button" class="b s" onclick="SA.Shell.goHome()">✕ বন্ধ</button>
+          </div>
+          ${bioQl ? `
+            <div class="bio-quick-box">
+              <div>
+                <div style="font-weight:700;color:var(--h)">👆 ফিঙ্গারপ্রিন্ট কুইক-লগইন প্রস্তুত</div>
+                <div class="mu">${SA.esc(bioQl.name)} • ${SA.CHAIN.LABELS[bioQl.role] || bioQl.role} (${bioQl.sessionMode === 'entry' ? 'এন্ট্রি' : 'অ্যাডমিন'})</div>
+              </div>
+              <button type="button" class="b p" onclick="SA.Biometric.loginWithFingerprint()">👆 ফিঙ্গারপ্রিন্ট দিয়ে লগইন</button>
+            </div>` : ''}
+          <p class="mu" style="margin-top:0">একই ইউনিটের জন্য অ্যাডমিন পিন দিয়ে নিজের খেলা পরিচালনা এবং এন্ট্রি পিন দিয়ে ওপরের স্তরে তথ্য ও প্রমোশন সিঙ্ক করা যাবে।</p>
+          <div class="grid-2">
+            <div>
+              <label class="mu">আয়োজন নির্বাচন করুন</label>
+              <select id="lg-ev" onchange="SA.Shell.onLoginEventChange(+this.value)">
+                ${events.map(e => `<option value="${e.id}"${String(e.id) === String(curEv.id) ? ' selected' : ''}>${SA.esc(e.name)} (${SA.MODES[e.mode || 'chain'].label})</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="mu">আপনার স্তর</label>
+              <select id="lg-role" onchange="SA.Shell.onLoginRoleChange(this.value)">
+                ${roles.map(r => `<option value="${r}"${r === UI.loginRole ? ' selected' : ''}>${SA.CHAIN.LABELS[r] || r}${r === 'owner' ? ' (মাস্টার পাসওয়ার্ড)' : ' (৪-ডিজিট পিন)'}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          ${showDual ? `
+            <div class="chip-row" style="margin:6px 0 8px">
+              <span class="mu" style="font-weight:700">লগইন ভূমিকা:</span>
+              <button type="button" class="b s${UI.loginAs === 'admin' ? ' on' : ''}" onclick="SA.Shell.setLoginAs('admin')">🏛️ ইউনিট অ্যাডমিন (৬ ট্যাব — চেস্ট/ইভেন্ট শিট)</button>
+              <button type="button" class="b s${UI.loginAs === 'entry' ? ' on' : ''}" onclick="SA.Shell.setLoginAs('entry')">✍️ এন্ট্রি-অ্যাডমিন (৩ ট্যাব — তালিকা জমা)</button>
+            </div>
+            ${(curEv.mode === 'intra' || curEv.mode === 'inter') && UI.loginRole === 'school' ? `<div class="mu" style="margin-bottom:6px">💡 ${curEv.mode === 'intra' ? 'ইন্ট্রা-স্কুল মোডে স্কুল নিজেই ৬-ট্যাব অ্যাডমিন হিসেবে চেস্ট কার্ড, ইভেন্ট শিট ও সার্টিফিকেট পরিচালনা করবে।' : 'ইন্টার-স্কুল মোডে আয়োজক স্কুল ৬-ট্যাব অ্যাডমিন এবং অংশগ্রহণকারী স্কুলগুলো ৩-ট্যাব এন্ট্রি-অ্যাডমিন হিসেবে লগইন করবে।'}</div>` : ''}` : ''}
+
+          <div class="grid-2">
+            <input id="lg-id" placeholder="${UI.loginRole === 'owner' ? 'অ্যাডমিন আইডি (যেমন: asraful)' : 'ইউনিট আইডি (যেমন: GP_DASPUR_101)'}" value="${UI.loginRole === 'owner' ? 'asraful' : ''}" autocapitalize="off" autocomplete="off">
+            <input id="lg-pin" type="password" placeholder="${UI.loginRole === 'owner' ? 'মাস্টার পাসওয়ার্ড দিন' : '৪-ডিজিট পিন দিন'}" onkeydown="if(event.key==='Enter')SA.Shell.doLogin()">
+          </div>
+          <div class="row-gap">
+            <button type="button" class="b p" onclick="SA.Shell.doLogin()">🔐 লগইন করুন</button>
+            <button type="button" class="b s" onclick="SA.Biometric.openSettingsModal()">👆 ফিঙ্গারপ্রিন্ট / অ্যাপ লক</button>
+            <button type="button" class="b s" onclick="SA.Shell.checkDb()">🔌 Supabase v2 যাচাই</button>
+          </div>
+          <p class="mu" style="margin-top:8px;margin-bottom:0">টিপস: একবার পিন দিয়ে লগইন করার পর পাশের <b>"👆 ফিঙ্গারপ্রিন্ট / অ্যাপ লক"</b> বাটনে ক্লিক করে ১-ট্যাপ ফিঙ্গারপ্রিন্ট লগইন ও অ্যাপ লক চালু করতে পারবেন।</p>
+        </div>`;
+    } else if (UI.activeHome === 'res') {
+      const q = String(UI.resSearch || '').trim().toLowerCase();
+      const filteredRes = q ? allRes.filter(r => {
+        const hay = [
+          r.ev, r.unit_name, SA.Rules.catLabel(r.cat), SA.Rules.secLabel(r.cat, r.sec, false),
+          ...(r.winners || []).map(w => `${w.chest || ''} ${w.name || ''} ${w.name_bn || ''} ${w.school || ''} ${w.unit || ''}`)
+        ].join(' ').toLowerCase();
+        return hay.includes(q);
+      }) : allRes;
+
+      panel = `
+        <div class="hm-panel">
+          <div class="hm-panel-head">
+            <div>
+              <h2>🏆 লাইভ পাবলিক ফলাফল, লিডারবোর্ড ও ভেন্যু</h2>
+              <div class="mu">এখানে শুধু ফলাফল ও ভেন্যু দেখাবে — ব্যক্তিগত তথ্য পাবলিক ফিডে দেখানো হয় না।</div>
+            </div>
+            <button type="button" class="b s" onclick="SA.Shell.goHome()">✕ বন্ধ</button>
+          </div>
+
+          <input id="hm-res-q" value="${SA.esc(UI.resSearch)}" placeholder="🔍 প্রতিযোগী, চেস্ট নম্বর, বিদ্যালয় বা ইভেন্টের নাম লিখে খুঁজুন..." oninput="SA.Shell.setResSearch(this.value)">
+
+          <div class="hm-split" style="margin-top:10px">
+            <div>
+              <div class="hm-sec-head">
+                <h3>🏅 প্রকাশিত ফলাফল (${filteredRes.length})</h3>
+              </div>
+              ${filteredRes.length ? filteredRes.slice().reverse().map(r => `
+                <div class="hm-pod-card">
+                  <div class="hm-pod-ev">
+                    <span>${SA.Rules.catLabel(r.cat)} ${SA.Rules.secLabel(r.cat, r.sec, false)} — ${SA.esc(r.ev)}</span>
+                    ${r.unit_name ? `<span class="badge">${SA.esc(r.unit_name)}</span>` : ''}
+                  </div>
+                  ${(r.winners || []).map(w => `
+                    <div class="hm-pod-row">
+                      <span class="hm-pod-pos">${w.pos === 1 ? '🥇 ১ম' : w.pos === 2 ? '🥈 ২য়' : w.pos === 3 ? '🥉 ৩য়' : (w.pos + 'ম')}</span>
+                      <span class="hm-pod-name">${w.chest ? '#' + SA.esc(w.chest) + ' ' : ''}${SA.esc(w.name_bn || w.name || '')}</span>
+                      <span class="hm-pod-sch">${SA.esc(w.school || w.unit || '')}</span>
+                    </div>`).join('')}
+                </div>`).join('') : `<p class="mu">${q ? 'এই খোঁজে কোনো ফলাফল পাওয়া যায়নি।' : 'এখনও কোনো ফলাফল প্রকাশিত হয়নি।'}</p>`}
+            </div>
+
+            <div>
+              <div class="hm-sec-head">
+                <h3>📊 লাইভ পয়েন্ট লিডারবোর্ড</h3>
+              </div>
+              ${rankedUnits.length ? rankedUnits.slice(0, 8).map((u, idx) => `
+                <div class="hm-lb-row">
+                  <div class="hm-lb-top">
+                    <span><b>${idx + 1}.</b> ${SA.esc(u.name)}</span>
+                    <span class="badge">${u.pts} পয়েন্ট</span>
+                  </div>
+                  <div class="hm-lb-track"><div class="hm-lb-bar" style="width:${Math.max(12, Math.round((u.pts / maxPts) * 100))}%"></div></div>
+                </div>`).join('') : '<p class="mu">ফলাফল প্রকাশ হলেই পয়েন্ট তালিকা এখানে দেখাবে।</p>'}
+
+              ${allVenues.length ? `
+                <hr class="hm-divider">
+                <div class="hm-sec-head"><h3>📍 ভেন্যু ও তারিখ</h3></div>
+                ${allVenues.map(v => `
+                  <div class="hm-pod-card" style="padding:9px 11px">
+                    <b>${SA.esc(v.name)}</b> <span class="badge">${SA.CHAIN.LABELS[v.role] || v.role}</span><br>
+                    <span class="mu">ভেন্যু: ${SA.esc(v.venue)} • তারিখ: ${SA.esc(v.event_date)}</span>
+                  </div>`).join('')}` : ''}
+            </div>
+          </div>
+        </div>`;
+    } else if (UI.activeHome === 'panel') {
+      panel = SA.LiveTTS.renderHomePanelTile();
+    } else {
+      panel = `
+        <div class="hm-panel">
+          <div class="hm-panel-head">
+            <h2>🖼️ নোটিশ, গ্যালারি ও যোগাযোগ</h2>
+            <button type="button" class="b s" onclick="SA.Shell.goHome()">✕ বন্ধ</button>
+          </div>
+          ${allNotices.length ? `
+            <div class="hm-sec-head"><h3>📎 অফিশিয়াল নোটিশ (${allNotices.length})</h3></div>
+            ${allNotices.map(n => `
+              <a class="hm-notice-item" href="${SA.esc(n.public_url)}" target="_blank">
+                <span>📄</span>
+                <span>${SA.esc(n.original_name || 'Notice')}</span>
+              </a>`).join('')}
+            <hr class="hm-divider">` : ''}
+
+          <div class="hm-sec-head"><h3>🖼️ গ্যালারি (${allGallery.length})</h3></div>
+          ${allGallery.length ? `<div class="grid-3">${allGallery.map(g => `<a href="${SA.esc(g.public_url)}" target="_blank"><img src="${SA.esc(g.public_url)}" loading="lazy" style="width:100%;height:175px;object-fit:cover;border-radius:12px;border:1px solid var(--bd)"></a>`).join('')}</div>` : '<p class="mu">অ্যাডমিন গ্যালারি ছবি আপলোড করলে এখানে দেখাবে।</p>'}
+
+          <hr class="hm-divider">
+          <div class="hm-sec-head"><h3>☎️ যোগাযোগ ও অ্যাপ সহায়তা</h3></div>
+          <p class="mu" style="margin:0 0 8px">যেকোনো সহায়তা বা নতুন স্কুল/জিপি/সার্কেল সেটআপের জন্য যোগাযোগ করুন: <b>${SA.CONFIG.CONTACT_WA}</b></p>
+          <div class="row-gap">
+            <a class="b s p" style="text-decoration:none" target="_blank" href="https://wa.me/${SA.CONFIG.CONTACT_WA}">💬 WhatsApp</a>
+            <a class="b s" style="text-decoration:none" href="tel:+${SA.CONFIG.CONTACT_WA}">📞 কল করুন</a>
+          </div>
+        </div>`;
+    }
+
+    const tabIconColors = {
+      home: 'ico-purple',
+      overview: 'ico-cyan',
+      res: 'ico-gold',
+      login: 'ico-pink',
+      panel: 'ico-teal',
+      gal: 'ico-blue',
+      super: 'ico-gold'
+    };
+    const publicTabs = isPublic
+      ? `<div class="tabs sa-glass-tabs${(SA.TABS.homeTiles.length + 1) % 2 === 1 ? ' odd-count' : ''}">
+          <button type="button" class="b sa-glass-tab home-tab${(!UI.activeHome || UI.activeHome === 'home') ? ' on' : ''}" data-tab-id="home" data-sa-home-tab="1" onclick="SA.Shell.goHome()">
+            <span class="sa-tab-ico ico-purple">🏠</span>
+            <span class="sa-tab-lbl">হোম</span>
+          </button>
+          ${SA.TABS.homeTiles.map(t =>
+            `<button type="button" class="b sa-glass-tab${UI.activeHome === t.id ? ' on' : ''}" data-tab-id="${t.id}" onclick="SA.Shell.setHome('${t.id}')">
+              <span class="sa-tab-ico ${tabIconColors[t.id] || 'ico-purple'}">${t.icon}</span>
+              <span class="sa-tab-lbl">${t.label}</span>
+            </button>`
+          ).join('')}
+        </div>`
+      : '';
+
+    const heroYear = curEv.event_year ? String(curEv.event_year) : String(new Date().getFullYear());
+    const heroShortTitle = curEv.name ? SA.esc(curEv.name) : 'ক্রীড়া ও সাংস্কৃতিক প্রতিযোগিতা';
+
+    return `
+      <div class="cd hero sa-hero-v3" data-sa-home-shell="1">
+        <div class="sa-hero-swoosh" aria-hidden="true"></div>
+        <div class="runw sa-hero-runners">
+          <span class="kid-wrap b-wrap">
+            <img class="kid" src="${SA.Theme.resolveAsset('assets/runner-boy.webp')}" alt="Boy Runner">
+            <span class="kid-shd b-shd"></span>
+          </span>
+          <span class="kid-wrap g-wrap">
+            <img class="kid g" src="${SA.Theme.resolveAsset('assets/runner-girl.webp')}" alt="Girl Runner">
+            <span class="kid-shd g-shd"></span>
+          </span>
+        </div>
+        <div class="tx sa-hero-copy">
+          <div class="sa-hero-trophy" aria-hidden="true">🏆</div>
+          <div class="sa-hero-trophy-bar" aria-hidden="true"></div>
+          <div class="sa-hero-main-title">${heroShortTitle}</div>
+          <div class="sa-hero-year-pill">${SA.esc(heroYear)}</div>
+        </div>
+      </div>
+      ${publicTabs}
+      ${authFeedTiles}
+      ${panel}`;
+  }
+
+  function renderHome() {
+    const base = buildHomeContent(true);
+    try {
+      const resList = (SA.DB && SA.DB.state && SA.DB.state.results) || [];
+      const cards = (SA.ResultsPromo && SA.ResultsPromo.renderPublishedHomeCards) ? SA.ResultsPromo.renderPublishedHomeCards(resList) : '';
+      return base + cards;
+    } catch (_e) { return base; }
+  }
+
+  function renderAuthenticated() {
+    const isAdmin = SA.Auth.isAdminSession();
+    const curSess = (SA.Auth && SA.Auth.session) || null;
+    const isSuper = !!(curSess && curSess.role === 'owner');
+    const baseTabs = isAdmin ? SA.TABS.admin : SA.TABS.entry;
+    let tabs = (isAdmin && SA.StageProgram && SA.StageProgram.isTabEnabled())
+      ? baseTabs.concat([{ id: 'stage', icon: '🎭', label: 'অনুষ্ঠান পরিচালনা' }])
+      : baseTabs;
+    if (isSuper) {
+      tabs = tabs.concat([{ id: 'super', icon: '👑', label: 'সুপার অ্যাডমিন' }]);
+    }
+    if (!tabs.some(t => t.id === UI.activeTab)) UI.activeTab = tabs[0].id;
+
+    const nav = `<div class="tabs${tabs.length % 2 === 1 ? ' odd-count' : ''}">${tabs.map(t =>
+      `<button type="button" class="b${t.id === 'home' ? ' home-tab' : ''}${UI.activeTab === t.id ? ' on' : ''}" data-tab-id="${t.id}"${t.id === 'home' ? ' data-sa-home-tab="1"' : ''} onclick="SA.Shell.setTab('${t.id}')">${t.icon} ${t.label}</button>`
+    ).join('')}</div>`;
+
+    let body = '';
+    if (UI.activeTab === 'home') {
+      body = buildHomeContent(false);
+    } else if (UI.activeTab === 'stage' && SA.StageProgram && SA.StageProgram.isTabEnabled()) {
+      body = SA.StageProgram.renderStageTab();
+    } else if (isAdmin) {
+      if (UI.activeTab === 'super') {
+      const uList = (SA.DB && SA.DB.state && SA.DB.state.units) || [];
+      const unlockedCnt = uList.filter(u => u && u.role !== 'owner' && !u.locked).length;
+      const chestLockedCnt = uList.filter(u => u && u.chest_locked).length;
+      const blockedCnt = uList.filter(u => u && u.blocked).length;
+      const evObj = (SA.DB && SA.DB.getActiveEvent && SA.DB.getActiveEvent()) || {};
+      const sheetRows = ((SA.EVENTS && SA.EVENTS.INTER_SCHOOL_SHEET_EVENTS) || []).map(r =>
+        `<tr><td><b>${SA.esc(r.stage)}</b></td><td>${SA.esc((r.boys || []).join(', '))}</td><td>${SA.esc((r.girls || []).join(', '))}</td><td>${SA.esc(r.distance || '')}</td></tr>`
+      ).join('');
+      html += `
+        <div class="card">
+          <div class="row-between">
+            <div>
+              <h2 style="margin:0">👑 সুপার অ্যাডমিন কন্ট্রোল (Owner)</h2>
+              <div class="mu">সক্রিয় ইভেন্ট: <b>${SA.esc(evObj.name || evObj.title || '—')}</b> • মোট ইউনিট: <b>${uList.length}</b> • আনলকড: <b>${unlockedCnt}</b> • চেস্ট লকড: <b>${chestLockedCnt}</b> • ব্লকড: <b>${blockedCnt}</b></div>
+            </div>
+            <div class="row-gap">
+              <button type="button" class="b s p" onclick="SA.Shell.setTab('dash')">🏛️ ড্যাশবোর্ড ও ইউনিট</button>
+              <button type="button" class="b s" onclick="SA.AdminUI && SA.AdminUI.showInterSchoolSheetModal && SA.AdminUI.showInterSchoolSheetModal()">📋 L.K.G–VII+VIII শিট</button>
+            </div>
+          </div>
+          <div class="grid-3" style="margin-top:12px;gap:10px">
+            <div class="unit-card">
+              <div class="mu">মাস্টার পাসওয়ার্ড</div>
+              <div class="row-gap" style="margin-top:6px">
+                <input id="super-new-pin" type="password" placeholder="নতুন পাসওয়ার্ড (৬+ অক্ষর)" style="flex:1;min-width:140px">
+                <button type="button" class="b s p" onclick="var inp=document.getElementById('super-new-pin');var o=document.getElementById('ow-new-pin');if(inp&&o){o.value=inp.value;}if(SA.AdminUI&&SA.AdminUI.changeOwnerPin)SA.AdminUI.changeOwnerPin();">আপডেট</button>
+              </div>
+            </div>
+            <div class="unit-card">
+              <div class="mu">রেজাল্ট ও চেস্ট এন্ট্রি</div>
+              <div class="row-gap" style="margin-top:6px">
+                <button type="button" class="b s p" onclick="SA.Shell.setTab('res')">🏆 রেজাল্ট এন্ট্রি</button>
+                <button type="button" class="b s" onclick="SA.Shell.setTab('entry')">✍️ এন্ট্রি</button>
+              </div>
+            </div>
+            <div class="unit-card">
+              <div class="mu">সেশন ও সিস্টেম</div>
+              <div class="row-gap" style="margin-top:6px">
+                <button type="button" class="b s" onclick="SA.Shell.setTab('home')">🏠 হোম</button>
+                <button type="button" class="b s err" onclick="SA.Auth && SA.Auth.logout && SA.Auth.logout()">লগআউট</button>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:14px">
+            <h3 style="margin:0 0 8px 0">🏫 ইন্টার-স্কুল শ্রেণিভিত্তিক ইভেন্ট তালিকা (L.K.G – VII+VIII)</h3>
+            <div style="overflow:auto;max-height:360px">
+              <table class="tbl">
+                <thead><tr><th>শ্রেণি</th><th>বালক</th><th>বালিকা</th><th>দূরত্ব</th></tr></thead>
+                <tbody>${sheetRows}</tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (UI.activeTab === 'dash') body = SA.AdminUI.renderDashTab();
+      else if (UI.activeTab === 'ath') body = SA.EntryEdit.renderAdminAthletesTab();
+      else if (UI.activeTab === 'field') body = SA.Print.renderFieldTab();
+      else if (UI.activeTab === 'res') body = SA.ResultsPromo.renderResultsTab();
+      else if (UI.activeTab === 'live') body = SA.LiveTTS.renderLiveTab();
+      else if (UI.activeTab === 'cert') body = SA.Print.renderCertTab();
+      else {
+        const nextSteps = {
+          field: ['📋 মাঠ ও শিট (ধাপ ৩)', 'মাস্টার শিডিউল, ৪-কপি ইভেন্ট শিট, অঙ্কনের A–F/M–R স্ক্যানযোগ্য ব্লাইন্ড QR ও ২ রকম শিট এবং জিমন্যাস্টিক্স ছবিসহ ৪-জাজ শিট এখানে যুক্ত হবে।'],
+          res: ['🏆 ফলাফল ও প্রমোশন (ধাপ ৪)', 'ফলাফল এন্ট্রি, মাল্টি-জাজ গড়, যুগ্ম স্থান, ১-ক্লিক ওপরের স্তরে প্রমোশন সিঙ্ক, বাল্ক WhatsApp শেয়ার ও ছবিসহ PNG রেজাল্ট কার্ড এখানে যুক্ত হবে।'],
+          live: ['📢 লাইভ ও মাইকিং (ধাপ ৫)', 'অক্ষত সার্ভার ভয়েস (ভাস্কর/প্রদীপ/তনিষা), উন্নত অটো-ডাকিং ব্যাকগ্রাউন্ড মিউজিক, শপথ, স্টোরেজ ম্যানেজার ও লাইভ স্কোরবোর্ড এখানে যুক্ত হবে।'],
+          cert: ['🎓 সার্টিফিকেট (ধাপ ৩)', 'সার্টিফিকেট টেক্সট ও স্বাক্ষর সেটআপ, ঐচ্ছিক বাচ্চার ছবি ও বড় QR-সহ A4 প্রিন্ট এবং ডিজিটাল পোর্টাল এখানে যুক্ত হবে।']
+        }[UI.activeTab] || ['মডিউল', 'পরবর্তী ধাপে যুক্ত হবে।'];
+        body = `<div class="cd"><h2>${nextSteps[0]}</h2><p>${nextSteps[1]}</p><p class="mu">ধাপ ২-এর ড্যাশবোর্ড, ৬-স্তরের ইউনিট, স্বতন্ত্র স্কুল মোড, অ্যাডমিন ও এন্ট্রি-অ্যাডমিন সংশোধন এবং ছবি/ডকুমেন্ট আপলোড ইতিমধ্যে সম্পূর্ণ সচল রয়েছে।</p></div>`;
+      }
+    } else {
+      if (UI.activeTab === 'list') body = SA.EntryEdit.renderEntryList();
+      else body = SA.EntryEdit.renderEntryForm();
+    }
+    return nav + body;
+  }
+
+  SA.Shell = {
+    render() {
+      try {
+        if (SA.Rules && SA.Rules.syncEventMaps) SA.Rules.syncEventMaps();
+        updateHeader();
+        const root = $('app-main');
+        if (!root) return;
+        root.innerHTML = SA.Auth.session ? renderAuthenticated() : renderHome();
+        // মাইকিং বা অনুষ্ঠান পরিচালনা ট্যাবে থাকলে নিচে ফ্লোটিং করতালি ও সাউন্ড বার দেখাবে
+        let fbHost = $('sa-float-bar-host');
+        if (!fbHost) {
+          fbHost = document.createElement('div');
+          fbHost.id = 'sa-float-bar-host';
+          document.body.appendChild(fbHost);
+        }
+        const showFloat = SA.LiveTTS && SA.LiveTTS.renderFloatingSoundBar && (
+          (SA.Auth.session && (UI.activeTab === 'live' || UI.activeTab === 'stage')) ||
+          (!SA.Auth.session && UI.activeHome === 'panel')
+        );
+        fbHost.innerHTML = showFloat ? SA.LiveTTS.renderFloatingSoundBar() : '';
+      } catch (err) {
+        console.error('SA.Shell.render error:', err);
+        const root = $('app-main');
+        if (root) {
+          root.innerHTML = `<div class="cd"><div class="alert-box err">ট্যাব লোড করতে সমস্যা হয়েছে: ${SA.esc(err && err.message ? err.message : String(err))}</div><button type="button" class="b p" onclick="SA.Shell.goHome()">🏠 হোমে ফিরুন</button></div>`;
+        }
+      }
+    },
+    goHome() {
+      const md = $('md');
+      if (md) md.style.display = 'none';
+      UI.activeHome = 'home';
+      if (SA.Auth.session) UI.activeTab = SA.Auth.isAdminSession() ? 'home' : 'entry';
+      this.render();
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (_e) {}
+    },
+    setHome(id) {
+      UI.activeHome = (UI.activeHome === id) ? 'home' : id;
+      this.render();
+    },
+    setTab(id) {
+      if (id === 'home') return this.goHome();
+      UI.activeTab = id;
+      this.render();
+    },
+    setLoginAs(m) { UI.loginAs = m; this.render(); },
+    setResSearch(v) {
+      UI.resSearch = String(v || '');
+      this.render();
+      const inp = $('hm-res-q');
+      if (inp) { inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (_e) {} }
+    },
+    onLoginRoleChange(r) {
+      UI.loginRole = r;
+      const ev = SA.DB.getActiveEvent();
+      const mode = (ev && ev.mode) || 'chain';
+      UI.loginAs = (r === 'house' || (r === 'school' && mode === 'chain')) ? 'entry' : 'admin';
+      this.render();
+    },
+    async onLoginEventChange(evId) {
+      SA.DB.state.eventId = evId;
+      await SA.DB.loadPublicScope(evId);
+      this.render();
+    },
+    async doLogin() {
+      try {
+        const s = await SA.Auth.login({
+          eventId: $('lg-ev') ? $('lg-ev').value : SA.DB.state.eventId,
+          role: $('lg-role') ? $('lg-role').value : UI.loginRole,
+          loginAs: UI.loginAs,
+          unitId: $('lg-id') ? $('lg-id').value : '',
+          pin: $('lg-pin') ? $('lg-pin').value : ''
+        });
+        UI.activeTab = s.sessionMode === 'admin' ? 'dash' : 'entry';
+        SA.toast(`স্বাগতম, ${s.name} ✔`);
+        this.render();
+      } catch (err) {
+        SA.modal('লগইন ব্যর্থ', `<p>${SA.esc(err.message)}</p>`);
+      }
+    },
+    onLogout() {
+      UI.activeHome = 'home';
+      SA.toast('লগআউট সম্পন্ন');
+      this.render();
+    },
+    async checkDb() {
+      SA.toast('Supabase v2 যাচাই হচ্ছে...');
+      const res = await SA.DB.testConnection();
+      if (res.ok) {
+        await SA.DB.loadPublicScope();
+        SA.modal('Supabase v2 সংযুক্ত ✔', `<p>নতুন রিলেশনাল টেবিল চালু আছে। পাওয়া আয়োজন: <b>${res.count}টি</b>।</p>`);
+      } else {
+        SA.modal('অফলাইন / লোকাল মোড সক্রিয়', `<p>Supabase v2 টেবিল এখনো রান না হয়ে থাকলে <code>sql/supabase-v2.sql</code> রান করুন। ততক্ষণ আপনি লোকাল IndexedDB মোডেই সব ফিচার পরীক্ষা করতে পারবেন।</p><p class="mu">${SA.esc(res.error)}</p>`);
+      }
+      this.render();
+    },
+    async init() {
+      SA.Theme.apply(SA.Theme.get());
+      if (SA.Biometric) SA.Biometric.init();
+      /* ৩.৫ সেকেন্ডের স্বচ্ছ ব্যাকগ্রাউন্ড, ছোট লোগো ও ১২-১৫ মিমি ওয়েভ স্প্ল্যাশ শেষে লোগো হেডারে বসবে */
+      const closeSplash = () => {
+        const spl = $('spl');
+        if (!spl || spl.dataset.closing) return;
+        spl.dataset.closing = '1';
+        const img = $('sa-spl-img');
+        const target = document.querySelector('.brand-logo');
+        if (img && target && img.animate) {
+          try {
+            const r = img.getBoundingClientRect();
+            const q = target.getBoundingClientRect();
+            const dx = (q.left + q.width / 2) - (r.left + r.width / 2);
+            const dy = (q.top + q.height / 2) - (r.top + r.height / 2);
+            const sc = q.width / Math.max(1, r.width);
+            img.style.animation = 'none';
+            img.animate(
+              [{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${dx}px,${dy}px) scale(${sc})`, opacity: 0.9 }],
+              { duration: 750, easing: 'cubic-bezier(.6,0,.2,1)', fill: 'forwards' }
+            );
+          } catch (_e) {}
+        }
+        spl.classList.add('off');
+        setTimeout(() => { if (spl.parentNode) spl.style.display = 'none'; }, 820);
+      };
+      const skipBtn = $('sa-spl-skip');
+      if (skipBtn) skipBtn.addEventListener('click', closeSplash);
+      setTimeout(closeSplash, 3500);
+
+      // প্রথমেই লোকাল ডেটা দিয়ে সাথে সাথে UI রেন্ডার (যাতে ট্যাব ও বাটন এক মুহূর্তের জন্যেও আটকে না থাকে)
+      try { await SA.DB.loadLocalSnapshot(); } catch (_e) {}
+      try { await SA.DB.ensureDefaultEventLocal(); } catch (_e) {}
+      this.render();
+
+      try { await SA.DB.refreshPendingCount(); } catch (_e) {}
+      try { await SA.DB.testConnection(); } catch (_e) {}
+      if (!SA.DEMO_LOCAL_ONLY) {
+        let restored = null;
+        try { restored = await SA.Auth.restoreSession(); } catch (_e) {}
+        if (!SA.DEMO_LOCAL_ONLY) {
+          if (!restored && !SA.Auth.session) {
+            try { await SA.DB.loadPublicScope(); } catch (_e) {}
+          } else if (restored) {
+            UI.activeTab = restored.sessionMode === 'admin' ? 'dash' : 'entry';
+          }
+          this.render();
+        }
+      }
+      if ('serviceWorker' in navigator && /^https?:$/i.test(global.location.protocol)) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+      if (SA.QR && /^#verify=/.test(global.location.hash || '')) {
+        SA.QR.showCertVerifyModal(global.location.hash.replace(/^#verify=/, ''));
+      }
+    }
+  };
+
+  document.addEventListener('DOMContentLoaded', () => SA.Shell.init());
+})(window);
+
+
+if (typeof window !== 'undefined' && window.SA) {
+  const _origShellRender = SA.App && SA.App.render;
+  if (typeof _origShellRender === 'function') {
+    SA.App.render = function () {
+      const out = _origShellRender.apply(this, arguments);
+      setTimeout(function () {
+        try {
+          if (SA.IntraEntryForm && typeof SA.IntraEntryForm.apply === 'function') {
+            SA.IntraEntryForm.apply(window.ST || {});
+          }
+        } catch (_e) {}
+      }, 0);
+      return out;
+    };
+  }
+}
