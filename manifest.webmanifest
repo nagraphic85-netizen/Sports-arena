@@ -1,0 +1,20 @@
+{
+  "name": "Sports Arena",
+  "short_name": "Sports Arena",
+  "description": "স্কুল থেকে রাজ্য — বার্ষিক ক্রীড়া ও সাংস্কৃতিক প্রতিযোগিতা ম্যানেজমেন্ট",
+  "lang": "bn",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F1ECFF",
+  "theme_color": "#4B1D96",
+  "icons": [
+    {
+      "src": "logo-na.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

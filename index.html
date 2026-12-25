@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <title>Sports Arena v2.62.86</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#5B0FA8">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="favicon.png">
+  <link rel="apple-touch-icon" href="logo-na.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-theme="amethyst">
+  <!-- স্প্ল্যাশ স্ক্রিন -->
+  <div id="spl">
+    <div class="spl-bg"></div>
+    <div class="spl-float-bed"></div>
+    <div class="spl-ripples">
+      <div class="spl-rip r1"></div>
+      <div class="spl-rip r2"></div>
+      <div class="spl-rip r3"></div>
+      <div class="spl-rip r4"></div>
+      <div class="spl-rip r5"></div>
+    </div>
+    <img id="sa-spl-img" data-sa-logo="1" src="logo-amethyst.webp" alt="Sports Arena">
+    <button type="button" id="sa-spl-skip" class="spl-skip">স্কিপ ✕</button>
+  </div>
+
+    <div class="sa-top-wave" aria-hidden="true">
+    <svg viewBox="0 0 1440 120" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="saWaveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#5B0FA8"/>
+          <stop offset="45%" stop-color="#6D18C5"/>
+          <stop offset="78%" stop-color="#8A2BE2"/>
+          <stop offset="100%" stop-color="#C084FC"/>
+        </linearGradient>
+        <linearGradient id="saGoldRibbon" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#C084FC" stop-opacity="0.2"/>
+          <stop offset="35%" stop-color="#FFC107"/>
+          <stop offset="70%" stop-color="#FFE082"/>
+          <stop offset="100%" stop-color="#C084FC" stop-opacity="0.2"/>
+        </linearGradient>
+      </defs>
+      <path d="M0,0 L1440,0 L1440,62 Q1080,115 720,70 Q360,25 0,88 Z" fill="url(#saWaveGrad)"/>
+      <path d="M0,88 Q360,25 720,70 Q1080,115 1440,62 L1440,70 Q1080,122 720,77 Q360,33 0,95 Z" fill="url(#saGoldRibbon)"/>
+    </svg>
+  </div>
+  <div class="wrap">
+    <!-- কেন্দ্রীয় হেডার (সিঙ্ক ব্যাজ + গ্লোবাল QR + ডে/নাইট টগল + লগইন ব্যাজ) -->
+    <header class="topbar">
+      <div class="brand" style="cursor:pointer" onclick="SA.Shell.goHome()" title="হোম (মিনিমাইজড ভিউ)">
+        <img class="brand-logo" data-sa-logo="1" src="logo-amethyst.webp" alt="NA">
+        <div>
+          <h1 id="sa-app-title">বার্ষিক ক্রীড়া ও সাংস্কৃতিক প্রতিযোগিতা</h1>
+          <div class="sub" id="sa-app-sub">Sports Arena</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span id="sa-user-slot" class="row-gap"></span>
+        <button type="button" id="sa-sync-pill" class="sync-pill synced" style="display:none" onclick="SA.DB.flushOutbox().then(()=>SA.toast('সিঙ্ক যাচাই সম্পন্ন'))">🟢 সিঙ্কড</button>
+        <button type="button" class="b s" onclick="SA.QR.openScanner('auto')">📷 QR</button>
+        <button type="button" id="sa-bio-btn" class="b s" style="display:none" onclick="SA.Biometric.openSettingsModal()" title="ফিঙ্গারপ্রিন্ট লগইন ও অ্যাপ লক সেটিংস">👆 ফিঙ্গারপ্রিন্ট</button>
+        <button type="button" id="sa-lock-now-btn" class="b s" style="display:none" onclick="SA.Biometric.showLockScreen(false)" title="এখনই অ্যাপ লক করুন">🔒 লক</button>
+        <div class="theme-dock" role="group" aria-label="থিম নির্বাচন">
+          <button type="button" class="th-dot" data-th="obsidian" onclick="SA.Theme.apply('obsidian',true)" title="Obsidian & Electric Indigo (Default)" style="--sw1:#6366F1;--sw2:#22D3EE"></button>
+          <button type="button" class="th-dot" data-th="pearl" onclick="SA.Theme.apply('pearl',true)" title="Pearl & Royal Slate (Light)" style="--sw1:#4F46E5;--sw2:#D97706"></button>
+          <button type="button" class="th-dot" data-th="luxury" onclick="SA.Theme.apply('luxury',true)" title="Deep Emerald & Champagne" style="--sw1:#10B981;--sw2:#EAB308"></button>
+          <button type="button" class="th-dot" data-th="neon" onclick="SA.Theme.apply('neon',true)" title="Neon Glassmorphism (Default)" style="--sw1:#7C3AED;--sw2:#06B6D4"></button>
+          <button type="button" class="th-dot" data-th="amethyst" onclick="SA.Theme.apply('amethyst',true)" title="Royal Amethyst & Gold" style="--sw1:#6D28D9;--sw2:#D4A24C"></button>
+          <button type="button" class="th-dot" data-th="apricot" onclick="SA.Theme.apply('apricot',true)" title="Warm Apricot & Deep Navy" style="--sw1:#152852;--sw2:#EA6A3D"></button>
+          <button type="button" class="th-dot" data-th="maroon" onclick="SA.Theme.apply('maroon',true)" title="Imperial Rose Maroon & Gold" style="--sw1:#7A1833;--sw2:#D99B38"></button>
+          <button type="button" class="th-dot" data-th="emerald" onclick="SA.Theme.apply('emerald',true)" title="Emerald Sage & Amber" style="--sw1:#0E5B45;--sw2:#E09F24"></button>
+          <button type="button" class="th-dot" data-th="midnight" onclick="SA.Theme.apply('midnight',true)" title="Modern Midnight (Night)" style="--sw1:#0F172A;--sw2:#38BDF8"></button>
+          <button type="button" id="sa-theme-toggle" class="th-more" onclick="SA.Theme.openPicker()" title="সব থিম দেখুন ও বদলান">🎨 থিম</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- মূল কন্টেন্ট -->
+    <main id="app-main"></main>
+  </div>
+
+  <!-- মডাল, টোস্ট ও A4 প্রিন্ট কন্টেইনার -->
+  <div id="md"><div id="mb"></div></div>
+  <div id="sa-toast"></div>
+  <div id="pr"></div>
+
+  <!-- এক্সেল সাপোর্ট (ঐচ্ছিক, অফলাইনে CSV ফলব্যাক সক্রিয়) -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+
+  <!-- iOS/Desktop ক্যামেরা QR ফলব্যাক -->
+  <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+
+  <!-- Sports Arena v2.0 — সম্পূর্ণ মডিউলার স্ক্রিপ্ট -->
+  <script src="config.js"></script>
+  <script src="intra-events.js"></script>
+  <script src="db-sync.js"></script>
+  <script src="auth-chain.js"></script>
+  <script src="biometric.js"></script>
+  <script src="qr-engine.js"></script>
+  <script src="print-sheets.js"></script>
+  <script src="cards-share.js"></script>
+  <script src="results-promo.js"></script>
+  <script src="judge-live.js"></script>
+  <script src="storage-mgr.js"></script>
+  <script src="live-tts.js"></script>
+  <script src="stage-program.js"></script>
+  <script src="ui-entry-edit.js"></script>
+  <script src="ui-admin.js"></script>
+  <script src="app-shell.js"></script>
+<div id="sa-entry-gender-tabs" style="display:none"></div>
+</body>
+</html>
