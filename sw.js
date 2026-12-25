@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sports-arena-v2-cache-v153';
+const CACHE_NAME = 'sports-arena-v2-cache-v154';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -39,7 +39,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   const isSameOrigin = url.origin === self.location.origin;
 
-  // HTML, manifest ও আইকন/লোগো ফাইলগুলোর জন্য Network-First (আগে সার্ভার থেকে নতুন কপি আনবে)
   const isFreshAsset =
     event.request.mode === 'navigate' ||
     url.pathname.endsWith('.html') ||
