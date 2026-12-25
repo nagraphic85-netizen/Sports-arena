@@ -3474,6 +3474,26 @@ function buildCallScript(callNo, item, opts = {}) {
         <div id="sa-board-live-slide">${(() => {
           try { const s = JSON.parse(localStorage.getItem('sa_v2_live_slide') || 'null'); return renderLiveSlideBannerHtml(s); } catch (_e) { return ''; }
         })()}</div>
+        <div id="sa-board-ev-picker" style="background:#131C31;border:1.5px solid #38BDF8;border-radius:12px;padding:12px 14px;margin-bottom:14px">
+          <div class="row-between" style="flex-wrap:wrap;gap:8px;margin-bottom:8px">
+            <b style="color:#7DD3FC;font-size:16px">📋 ইভেন্ট অনুযায়ী প্রতিযোগীদের তালিকা ও ফলাফল</b>
+            <div class="row-gap" style="gap:6px">
+              <button type="button" id="sa-fs-btn-list" class="b s p" onclick="SA.LiveTTS.setBoardViewMode('list')">🏃 প্রতিযোগীদের তালিকা</button>
+              <button type="button" id="sa-fs-btn-res" class="b s" onclick="SA.LiveTTS.setBoardViewMode('res')">🏆 ফলাফল</button>
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+            <select id="sa-fs-ev-sel" onchange="SA.LiveTTS.renderBoardEventPanel()" style="flex:1;min-width:240px;background:#0F172A;color:#F8FAFC;border:1px solid #38BDF8;border-radius:8px;padding:8px 10px;font-size:14px">
+              <option value="">— যেকোনো বিভাগ ও ইভেন্ট বাছুন —</option>
+              ${(SA.Rules.allEvents() || []).map(([c, s, e], idx) => {
+                const m = SA.Rules.eventScheduleMeta(c, s, e);
+                const lbl = `#${m ? m.seqNo : idx + 1} • ${SA.Rules.catLabel(c)}${s ? ' ' + SA.Rules.secLabel(c, s, false) : ''} — ${e}`;
+                return `<option value="${SA.esc(c + '|' + (s || '') + '|' + e)}">${SA.esc(lbl)}</option>`;
+              }).join('')}
+            </select>
+          </div>
+          <div id="sa-fs-ev-body" style="overflow-x:auto"></div>
+        </div>
         <div id="sa-board-body">${buildLiveBoardBodyHtml(true)}</div>
       </div>`;
     document.body.appendChild(ov);
@@ -6129,3 +6149,85 @@ if (typeof window !== 'undefined') {
     return true;
   };
 }
+
+
+;(function(){
+  if (!window.SA || !SA.LiveTTS) return;
+  let _fsMode = 'list';
+  SA.LiveTTS.setBoardViewMode = function(mode){
+    _fsMode = (mode === 'res') ? 'res' : 'list';
+    const b1 = document.getElementById('sa-fs-btn-list');
+    const b2 = document.getElementById('sa-fs-btn-res');
+    if (b1) b1.className = _fsMode === 'list' ? 'b s p' : 'b s';
+    if (b2) b2.className = _fsMode === 'res' ? 'b s p' : 'b s';
+    SA.LiveTTS.renderBoardEventPanel();
+  };
+  SA.LiveTTS.renderBoardEventPanel = function(){
+    const sel = document.getElementById('sa-fs-ev-sel');
+    const body = document.getElementById('sa-fs-ev-body');
+    if (!sel || !body) return;
+    const val = sel.value;
+    if (!val) {
+      body.innerHTML = '<div style="color:#94A3B8;font-size:13px">ওপর থেকে যেকোনো ইভেন্ট বেছে নিলে সেই ইভেন্টের প্রতিযোগীদের তালিকা ও ফলাফল এখানে বড় করে দেখাবে।</div>';
+      return;
+    }
+    const parts = val.split('|');
+    const cat = parts[0], sec = parts[1] || '', ev = parts.slice(2).join('|');
+    const unitMap = new Map((SA.DB.state.units || []).map(u => [String(u.id), u.name || '']));
+    if (_fsMode === 'list') {
+      const aths = (SA.DB.state.athletes || [])
+        .filter(a => a.cat === cat && String(a.sec || '') === sec && (a.events || []).includes(ev))
+        .sort((x, y) => (parseInt(String(x.chest || '').replace(/\D/g, ''), 10) || 99999) - (parseInt(String(y.chest || '').replace(/\D/g, ''), 10) || 99999));
+      if (!aths.length) {
+        body.innerHTML = '<div style="color:#FBBF24;font-size:13.5px">এই ইভেন্টে এখনো কোনো প্রতিযোগী এন্ট্রি হয়নি।</div>';
+        return;
+      }
+      body.innerHTML = `
+        <table style="width:100%;border-collapse:collapse;font-size:14px;color:#F8FAFC">
+          <thead>
+            <tr style="background:#1E293B;color:#7DD3FC">
+              <th style="padding:7px;border:1px solid #334155;width:65px;text-align:center">ক্রমিক</th>
+              <th style="padding:7px;border:1px solid #334155;text-align:left">প্রতিযোগীর নাম</th>
+              <th style="padding:7px;border:1px solid #334155;width:110px;text-align:center">চেস্ট নং</th>
+              <th style="padding:7px;border:1px solid #334155;text-align:left">বিদ্যালয় / ইউনিট</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${aths.map((a, i) => `
+              <tr>
+                <td style="padding:7px;border:1px solid #334155;text-align:center">${i + 1}</td>
+                <td style="padding:7px;border:1px solid #334155"><b>${SA.esc(a.name_bn || a.name || '')}</b>${a.name_bn && a.name ? ' (' + SA.esc(a.name) + ')' : ''}</td>
+                <td style="padding:7px;border:1px solid #334155;text-align:center;font-weight:800;color:#FACC15">${SA.esc(a.chest || '—')}</td>
+                <td style="padding:7px;border:1px solid #334155">${SA.esc((a.origin && a.origin.school) || unitMap.get(String(a.unit_id)) || '—')}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+    } else {
+      const res = (SA.DB.state.results || []).find(r => r.cat === cat && String(r.sec || '') === sec && r.ev === ev);
+      if (!res || !(res.winners || []).length) {
+        body.innerHTML = '<div style="color:#FBBF24;font-size:13.5px">এই ইভেন্টের ফলাফল এখনো প্রকাশিত হয়নি।</div>';
+        return;
+      }
+      body.innerHTML = `
+        <table style="width:100%;border-collapse:collapse;font-size:14px;color:#F8FAFC">
+          <thead>
+            <tr style="background:#1E293B;color:#FACC15">
+              <th style="padding:7px;border:1px solid #334155;width:85px;text-align:center">স্থান</th>
+              <th style="padding:7px;border:1px solid #334155;text-align:left">বিজয়ীর নাম</th>
+              <th style="padding:7px;border:1px solid #334155;width:110px;text-align:center">চেস্ট নং</th>
+              <th style="padding:7px;border:1px solid #334155;text-align:left">বিদ্যালয় / ইউনিট</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${res.winners.map(w => `
+              <tr>
+                <td style="padding:7px;border:1px solid #334155;text-align:center;font-weight:800;color:#FACC15">${w.pos === 1 ? '🥇 ১ম' : w.pos === 2 ? '🥈 ২য়' : w.pos === 3 ? '🥉 ৩য়' : (w.pos + 'ম')}</td>
+                <td style="padding:7px;border:1px solid #334155"><b>${SA.esc(w.name_bn || w.name || '')}</b></td>
+                <td style="padding:7px;border:1px solid #334155;text-align:center;font-weight:800">${SA.esc(w.chest || '—')}</td>
+                <td style="padding:7px;border:1px solid #334155">${SA.esc(w.school || w.unit_name || '—')}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+    }
+  };
+})();

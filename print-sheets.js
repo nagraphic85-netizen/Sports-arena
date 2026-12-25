@@ -3268,6 +3268,7 @@
         <button type="button" class="b s${ST.fieldSub === 'flow' ? ' on' : ''}" onclick="SA.Print.setFieldSub('flow')">🎯 QR কন্ট্রোল ও কলিং ফ্লো</button>
         <button type="button" class="b s${ST.fieldSub === 'sheets' ? ' on' : ''}" onclick="SA.Print.setFieldSub('sheets')">📄 ইভেন্ট শিট</button>
         <button type="button" class="b s${ST.fieldSub === 'sched' ? ' on' : ''}" onclick="SA.Print.setFieldSub('sched')">📅 মাস্টার শিডিউল</button>
+        <button type="button" class="b s${ST.fieldSub === 'eknojor' ? ' on' : ''}" onclick="SA.Print.setFieldSub('eknojor')">👁️ এক নজর তালিকা</button>
         <button type="button" class="b s${ST.fieldSub === 'blind' ? ' on' : ''}" onclick="SA.Print.setFieldSub('blind')">🎨 ব্লাইন্ড জাজিং</button>
         <button type="button" class="b s${ST.fieldSub === 'gym' ? ' on' : ''}" onclick="SA.Print.setFieldSub('gym')">🤸 জিমন্যাস্টিক্স</button>
         <button type="button" class="b s${ST.fieldSub === 'livejudge' ? ' on' : ''}" onclick="SA.Print.setFieldSub('livejudge')">📱 লাইভ জাজিং</button>
@@ -3297,6 +3298,49 @@
         ${SA.CallingFlow ? SA.CallingFlow.renderCallingFlowUI() : ''}`;
     } else if (ST.fieldSub === 'livejudge') {
       body = SA.JudgeLive ? SA.JudgeLive.renderJudgeConsole() : '';
+    } else if (ST.fieldSub === 'eknojor') {
+      const tl = SA.Rules.getScheduleTimeline(false).filter(x => x.kind === 'event');
+      const aths = scopedAthletes();
+      body = `
+        <div class="row-between" style="margin-bottom:10px">
+          <div>
+            <h2 style="margin:0">👁️ এক নজর তালিকা (মাস্টার শিডিউল অনুযায়ী)</h2>
+            <div class="mu">বিভাগ → প্রতিযোগিতা (ইভেন্ট) অনুযায়ী ক্রমিক নং, প্রতিযোগীর নাম ও চেস্ট নম্বর।</div>
+          </div>
+          <div class="row-gap">
+            <button type="button" class="b p s" onclick="SA.Print.previewEkNojor()">🖨️ A4 প্রিভিউ ও প্রিন্ট</button>
+          </div>
+        </div>
+        ${tl.length ? tl.map(it => {
+          const list = aths
+            .filter(a => a.cat === it.cat && String(a.sec || '') === String(it.sec || '') && (a.events || []).includes(it.ev))
+            .sort(cmpChest);
+          const divLbl = `${SA.Rules.catLabel(it.cat)}${it.sec ? ' ' + SA.Rules.secLabel(it.cat, it.sec) : ''}`;
+          return `
+            <div class="unit-card" style="margin-bottom:10px;padding:10px">
+              <div class="row-between" style="margin-bottom:6px">
+                <div>
+                  <span class="badge info">#${it.seqNo}</span>
+                  <b style="color:var(--h);margin-left:4px">বিভাগ: ${SA.esc(divLbl)}</b>
+                  <span style="margin:0 6px;color:var(--mu)">|</span>
+                  <b>প্রতিযোগিতা: ${SA.esc(it.ev)}</b>
+                </div>
+                <span class="badge ok">${list.length} জন</span>
+              </div>
+              ${list.length ? `
+                <div class="tw">
+                  <table>
+                    <tr><th style="width:12%;text-align:center">ক্রমিক নং</th><th>প্রতিযোগীর নাম</th><th style="width:20%;text-align:center">চেস্ট নং</th></tr>
+                    ${list.map((a, idx) => `
+                      <tr>
+                        <td style="text-align:center">${idx + 1}</td>
+                        <td><b>${SA.esc(a.name_bn || a.name || '')}</b>${a.name_bn && a.name ? ' <span class="mu">(' + SA.esc(a.name) + ')</span>' : ''}</td>
+                        <td style="text-align:center;font-weight:800">${SA.esc(a.chest || '—')}</td>
+                      </tr>`).join('')}
+                  </table>
+                </div>` : '<div class="mu" style="font-size:12px">এই ইভেন্টে এখনো কোনো প্রতিযোগী নেই।</div>'}
+            </div>`;
+        }).join('') : '<p class="mu">মাস্টার শিডিউলে কোনো ইভেন্ট পাওয়া যায়নি।</p>'}`;
     } else if (ST.fieldSub === 'sched') {
       const ms = SA.Rules.getMasterSchedule();
       const tlAll = SA.Rules.getScheduleTimeline(true);
@@ -4278,6 +4322,47 @@
       showPreview(html, isEscList ? 'এসকর্ট আইডি ব্যাজ (প্রিমিয়াম)' : `${BADGE_ST.role} ব্যাজ (প্রিমিয়াম)`, { noWatermark: true });
     },
     previewSchedule() { showPreview(buildScheduleHtml(), 'মাস্টার শিডিউল'); },
+    previewEkNojor() {
+      const hd = effHeader();
+      const tl = SA.Rules.getScheduleTimeline(false).filter(x => x.kind === 'event');
+      const aths = scopedAthletes();
+      let sectionsHtml = '';
+      tl.forEach(it => {
+        const list = aths
+          .filter(a => a.cat === it.cat && String(a.sec || '') === String(it.sec || '') && (a.events || []).includes(it.ev))
+          .sort(cmpChest);
+        if (!list.length) return;
+        const divLbl = `${SA.Rules.catLabel(it.cat)}${it.sec ? ' ' + SA.Rules.secLabel(it.cat, it.sec) : ''}`;
+        sectionsHtml += `
+          <div style="margin-bottom:5mm;page-break-inside:avoid">
+            <div style="background:#1e3a8a;color:#fff;padding:3px 8px;font-weight:800;font-size:11.5px;border-radius:3px 3px 0 0">
+              #${it.seqNo} • বিভাগ: ${SA.esc(divLbl)} &nbsp;|&nbsp; প্রতিযোগিতা: ${SA.esc(it.ev)} (${list.length} জন)
+            </div>
+            <table>
+              <thead><tr><th style="width:12%;text-align:center">ক্রমিক নং</th><th>প্রতিযোগীর নাম</th><th style="width:20%;text-align:center">চেস্ট নং</th></tr></thead>
+              <tbody>
+                ${list.map((a, idx) => `
+                  <tr>
+                    <td style="text-align:center">${idx + 1}</td>
+                    <td><b>${SA.esc(a.name_bn || a.name || '')}</b>${a.name_bn && a.name ? ' (' + SA.esc(a.name) + ')' : ''}</td>
+                    <td style="text-align:center;font-weight:800">${SA.esc(a.chest || '—')}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>`;
+      });
+      const html = `<style>@page{size:A4 portrait;margin:7mm}</style>
+        <div class="pg">
+          ${renderTricolorLetterhead({
+            title: SA.esc(hd.h),
+            sub1: `${SA.esc(hd.unitName)}${hd.d ? ' • ' + SA.esc(hd.d) : ''}`,
+            sub2: 'এক নজর তালিকা (মাস্টার শিডিউল অনুযায়ী — বিভাগ ও ইভেন্টভিত্তিক)',
+            rightHtml: '<div style="width:12mm"></div>'
+          })}
+          ${sectionsHtml || '<p style="text-align:center">কোনো প্রতিযোগীর তথ্য পাওয়া যায়নি।</p>'}
+        </div>`;
+      showPreview(html, 'এক নজর তালিকা (A4)');
+    },
 
     async setMsConfig(key, val) {
       const ms = SA.Rules.getMasterSchedule();
@@ -4811,69 +4896,3 @@ if (typeof window !== 'undefined' && window.SA) {
     return SA.EVENTS.resolvePrintSheetRows(ev, fallbackRows);
   };
 }
-
-
-/* === NA Graphic Patch: এক নজর তালিকা (Master Schedule Order) === */
-(function(){
-  window.NAEkNojorList = {
-    buildData: function(){
-      const state = window.state || window.appState || window.SA_STATE || {};
-      const entries = Array.isArray(state.entries) ? state.entries : (Array.isArray(window.entries) ? window.entries : []);
-      const schedule = Array.isArray(state.masterSchedule) ? state.masterSchedule
-        : Array.isArray(state.schedule) ? state.schedule
-        : [];
-      const orderMap = new Map();
-      schedule.forEach((item, idx) => {
-        const key = ((item.group || item.category || '') + '||' + (item.event || item.eventName || item.name || '')).trim();
-        if (key) orderMap.set(key, idx);
-      });
-      const grouped = new Map();
-      entries.forEach(e => {
-        const grp = (e.group || e.category || e.division || 'সাধারণ বিভাগ').trim();
-        const evt = (e.event || e.eventName || 'ইভেন্ট').trim();
-        const key = grp + '||' + evt;
-        if (!grouped.has(key)) grouped.set(key, { group: grp, event: evt, order: orderMap.has(key) ? orderMap.get(key) : 9999, items: [] });
-        grouped.get(key).items.push({
-          name: e.name || e.athlete || '',
-          chestNo: e.chestNo || e.chest || '-'
-        });
-      });
-      return [...grouped.values()].sort((a,b) => a.order - b.order || a.group.localeCompare(b.group,'bn') || a.event.localeCompare(b.event,'bn'));
-    },
-    renderHTML: function(){
-      const sections = this.buildData();
-      if (!sections.length) return '<p style="color:#594A78;">মাস্টার শিডিউল বা প্রতিযোগীর তথ্য পাওয়া যায়নি।</p>';
-      return sections.map(sec => `
-        <div style="margin-bottom:16px;page-break-inside:avoid;">
-          <div style="background:#4C1D95;color:#fff;padding:7px 12px;border-radius:8px 8px 0 0;font-weight:700;">
-            বিভাগ: ${sec.group} &nbsp;|&nbsp; প্রতিযোগিতা: ${sec.event}
-          </div>
-          <table style="width:100%;border-collapse:collapse;font-size:13px;">
-            <thead>
-              <tr style="background:#EDE6FD;color:#240E4F;">
-                <th style="width:70px;padding:6px;border:1px solid #D4C5F2;">ক্রমিক নং</th>
-                <th style="padding:6px;border:1px solid #D4C5F2;text-align:left;">প্রতিযোগীর নাম</th>
-                <th style="width:120px;padding:6px;border:1px solid #D4C5F2;">চেস্ট নং</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${sec.items.map((it, idx) => `
-                <tr>
-                  <td style="padding:6px;border:1px solid #D4C5F2;text-align:center;">${idx + 1}</td>
-                  <td style="padding:6px;border:1px solid #D4C5F2;">${it.name}</td>
-                  <td style="padding:6px;border:1px solid #D4C5F2;text-align:center;">${it.chestNo}</td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      `).join('');
-    },
-    openPrintWindow: function(){
-      const w = window.open('', '_blank');
-      if (!w) return;
-      w.document.write('<!doctype html><html lang="bn"><head><meta charset="utf-8"><title>এক নজর তালিকা</title><style>body{font-family:"Anek Bangla","Hind Siliguri",sans-serif;padding:20px;color:#1A1033;}h2{margin:0 0 14px;color:#4C1D95;}</style></head><body><h2>এক নজর তালিকা (মাস্টার শিডিউল অনুযায়ী)</h2>' + this.renderHTML() + '<script>window.print();<\/script></body></html>');
-      w.document.close();
-    }
-  };
-})();

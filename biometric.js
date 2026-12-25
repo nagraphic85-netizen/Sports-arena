@@ -209,10 +209,7 @@
       return !!(cfg.credId && cfg.quickLogin && cfg.quickLogin.unitId);
     },
 
-    isAppLockEnabled() {
-      const cfg = loadCfg();
-      return !!(cfg.appLock && (cfg.credId || cfg.backupPinHash));
-    },
+    isAppLockEnabled() { return false; },
 
     isUnlockedInSession() {
       try { return sessionStorage.getItem(UNLOCK_KEY) === '1'; } catch (_e) { return false; }
@@ -235,14 +232,14 @@
 
       return `
         <div class="unit-card${cfg.credId || cfg.appLock ? ' locked' : ''}">
-          <h3>👆 ফিঙ্গারপ্রিন্ট (WebAuthn) লগইন ও অ্যাপ লক</h3>
+          <h3>👆 অ্যাডমিন / ওনার ফিঙ্গারপ্রিন্ট লগইন (হোম লক ছাড়া)</h3>
           <div class="chip-row">${statusTxt}${lockTxt}</div>
           <p class="mu">${secure
             ? 'এই লাইভ HTTPS সাইটে আপনার ফোনের ফিঙ্গারপ্রিন্ট / ফেস-লক দিয়ে ১-ট্যাপ লগইন এবং অ্যাপ ওপেন লক সরাসরি সেট করতে পারবেন।'
             : 'লোকাল ফাইল থেকে দেখলে আসল ফিঙ্গারপ্রিন্ট সেন্সর ব্রাউজার ব্লক করে — তবে লাইভ HTTPS সাইটে আপলোড করলে সরাসরি কাজ করবে। নিচে ক্লিক করে সেটিংস ও প্রিভিউ দেখুন।'}</p>
           <div class="row-gap">
             <button type="button" class="b p s" onclick="SA.Biometric.openSettingsModal()">👆 ফিঙ্গারপ্রিন্ট সেট / পরিবর্তন করুন</button>
-            <button type="button" class="b s" onclick="SA.Biometric.showLockScreen(true)">🧪 লক স্ক্রিন প্রিভিউ</button>
+            
           </div>
         </div>`;
     },
@@ -366,6 +363,10 @@
 
     async registerFingerprint() {
       const s = SA.Auth.session;
+      if (!s || (s.role !== 'owner' && s.sessionMode !== 'admin')) {
+        setModalStatus('err', '⚠️ শুধুমাত্র অ্যাডমিন, সুপার অ্যাডমিন বা ওনার লগইন করে ফিঙ্গারপ্রিন্ট সেট করতে পারবেন।');
+        return;
+      }
       const cfg = loadCfg();
       const pinEl = $('bio-backup-pin');
       const rawPin = SA.Bn ? SA.Bn.digits(String(pinEl ? pinEl.value : '')).trim() : String(pinEl ? pinEl.value : '').trim();
@@ -500,22 +501,7 @@
           <input id="bio-backup-pin" type="password" inputmode="numeric" maxlength="8" placeholder="${cfg.backupPinHash ? 'নতুন পিন দিতে চাইলে লিখুন' : 'যেমন: 4580 (ঐচ্ছিক)'}">
         </div>
 
-        <div class="unit-card" style="margin:10px 0">
-          <h3 style="margin-top:0">২) অ্যাপ ওপেন লক (App Lock)</h3>
-          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:6px 0">
-            <input id="bio-applock-chk" type="checkbox" style="width:20px;min-height:20px;margin:0"${cfg.appLock ? ' checked' : ''}>
-            <span><b>অ্যাপ ওপেন করলেই লক স্ক্রিন দেখাবে</b> (ফিঙ্গারপ্রিন্ট বা ব্যাকআপ পিন ছাড়া খুলবে না)</span>
-          </label>
-          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:6px 0">
-            <input id="bio-autohide-chk" type="checkbox" style="width:20px;min-height:20px;margin:0"${cfg.autoLockOnHide ? ' checked' : ''}>
-            <span class="mu">অ্যাপ ১৫ সেকেন্ডের বেশি মিনিমাইজ/ব্যাকগ্রাউন্ডে থাকলে অটো-লক হবে</span>
-          </label>
-          <div class="row-gap" style="margin-top:8px">
-            <button type="button" class="b p" onclick="SA.Biometric.saveAppLockOptions()">💾 লক সেটিংস সেভ করুন</button>
-            <button type="button" class="b s" onclick="document.getElementById('md').style.display='none';SA.Biometric.showLockScreen(true)">🧪 লক স্ক্রিন প্রিভিউ</button>
-            ${(cfg.credId || cfg.appLock || cfg.backupPinHash) ? '<button type="button" class="b s d" onclick="SA.Biometric.clearBiometric()">🗑️ রিসেট</button>' : ''}
-          </div>
-        </div>
+        <div class="alert-box ok" style="margin:10px 0">✅ হোম স্ক্রিন লক বন্ধ আছে — শুধুমাত্র অ্যাডমিন / সুপার অ্যাডমিন / ওনার পিন ছাড়াই ফিঙ্গারপ্রিন্ট দিয়ে লগইন করতে পারবেন।</div>
       `;
 
       const mb = $('mb');
@@ -537,86 +523,16 @@
     },
 
     init() {
+      // হোম স্ক্রিন / অ্যাপ ওপেন লক সম্পূর্ণ বন্ধ — কেবল অ্যাডমিন/সুপার অ্যাডমিন/ওনার লগইনে ফিঙ্গারপ্রিন্ট
+      const cfg = loadCfg();
+      if (cfg.appLock || cfg.autoLockOnHide) {
+        cfg.appLock = false;
+        cfg.autoLockOnHide = false;
+        saveCfg(cfg);
+      }
+      this.hideLockScreen(true);
       this.updateTopbarButton();
       checkPlatformSensor();
-      if (this.isAppLockEnabled() && !this.isUnlockedInSession()) {
-        this.showLockScreen(false);
-      }
-      document.addEventListener('visibilitychange', () => {
-        const cfg = loadCfg();
-        if (!cfg.appLock || !cfg.autoLockOnHide) return;
-        if (document.visibilityState === 'hidden') {
-          _hiddenAt = Date.now();
-        } else if (document.visibilityState === 'visible' && _hiddenAt && (Date.now() - _hiddenAt) > 15000) {
-          _hiddenAt = 0;
-          this.showLockScreen(false);
-        }
-      });
     }
   };
 })(window);
-
-
-/* === NA Graphic Patch: Role-scoped Biometric (Admin / Super Admin / Owner only) === */
-(function(){
-  const ROLE_KEYS = ['owner', 'super_admin', 'superadmin', 'admin'];
-  function getRoleKey(role){
-    return String(role || '').toLowerCase().replace(/[^a-z0-9]/g, '_');
-  }
-  window.NABiometric = Object.assign(window.NABiometric || {}, {
-    disableHomeLock: true,
-    isSupported: function(){
-      return !!(window.PublicKeyCredential && navigator.credentials);
-    },
-    isRoleAllowed: function(role){
-      const k = getRoleKey(role);
-      return ROLE_KEYS.some(r => k.includes(r));
-    },
-    storageKey: function(role){
-      return 'na_bio_cred_' + getRoleKey(role || 'admin');
-    },
-    hasEnrolled: function(role){
-      try { return !!localStorage.getItem(this.storageKey(role)); } catch(e){ return false; }
-    },
-    enroll: async function(role){
-      if (!this.isRoleAllowed(role)) throw new Error('শুধুমাত্র Admin, Super Admin বা Owner ফিঙ্গারপ্রিন্ট সেট করতে পারবেন।');
-      if (!this.isSupported()) throw new Error('এই ডিভাইসে ফিঙ্গারপ্রিন্ট (WebAuthn) সাপোর্ট করছে না।');
-      const challenge = crypto.getRandomValues(new Uint8Array(32));
-      const userId = new TextEncoder().encode('na_' + getRoleKey(role));
-      const cred = await navigator.credentials.create({
-        publicKey: {
-          challenge,
-          rp: { name: 'Sports Arena' },
-          user: { id: userId, name: getRoleKey(role) + '@sportsarena.local', displayName: String(role) },
-          pubKeyCredParams: [{ alg: -7, type: 'public-key' }, { alg: -257, type: 'public-key' }],
-          authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
-          timeout: 60000
-        }
-      });
-      const rec = { id: cred.id, role: getRoleKey(role), savedAt: Date.now() };
-      localStorage.setItem(this.storageKey(role), JSON.stringify(rec));
-      return rec;
-    },
-    verify: async function(role){
-      if (!this.isRoleAllowed(role)) throw new Error('অনুমোদিত রোল নয়।');
-      if (!this.isSupported()) throw new Error('এই ডিভাইসে ফিঙ্গারপ্রিন্ট সাপোর্ট করছে না।');
-      const raw = localStorage.getItem(this.storageKey(role));
-      if (!raw) throw new Error('এই রোলের জন্য ফিঙ্গারপ্রিন্ট সেট করা নেই। আগে পিন দিয়ে ঢুকে সেট করুন।');
-      const rec = JSON.parse(raw);
-      const idBytes = Uint8Array.from(atob(rec.id.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
-      const challenge = crypto.getRandomValues(new Uint8Array(32));
-      const assertion = await navigator.credentials.get({
-        publicKey: {
-          challenge,
-          allowCredentials: [{ id: idBytes, type: 'public-key' }],
-          userVerification: 'required',
-          timeout: 60000
-        }
-      });
-      return !!assertion;
-    },
-    clear: function(role){
-      try { localStorage.removeItem(this.storageKey(role)); } catch(e){}
-    }
-  });
-})();
