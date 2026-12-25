@@ -993,34 +993,3 @@
     }
   };
 })(window);
-
-
-/* === NA Graphic Patch: Role Biometric Auth Hook === */
-(function(){
-  window.NAAuthBiometric = {
-    async loginWithFingerprint(role, onSuccess){
-      try {
-        if (!window.NABiometric || !window.NABiometric.isRoleAllowed(role)) {
-          throw new Error('শুধুমাত্র Admin / Super Admin / Owner ফিঙ্গারপ্রিন্ট লগইন করতে পারবেন।');
-        }
-        const ok = await window.NABiometric.verify(role);
-        if (ok && typeof onSuccess === 'function') onSuccess(role);
-        return ok;
-      } catch(err){
-        alert(err && err.message ? err.message : 'ফিঙ্গারপ্রিন্ট যাচাই করা যায়নি।');
-        return false;
-      }
-    },
-    async setupFingerprint(role){
-      try {
-        if (!window.NABiometric) throw new Error('Biometric মডিউল লোড হয়নি।');
-        await window.NABiometric.enroll(role);
-        alert(role + ' প্যানেলের জন্য ফিঙ্গারপ্রিন্ট সেট হয়েছে।');
-        return true;
-      } catch(err){
-        alert(err && err.message ? err.message : 'ফিঙ্গারপ্রিন্ট সেট করা যায়নি।');
-        return false;
-      }
-    }
-  };
-})();
