@@ -305,6 +305,9 @@
       offsetName: 0,
       offsetBody: 0,
       offsetSig: 0,
+      offsetPosPill: 0,
+      offsetEvPill: 0,
+      offsetDate: 0,
       lineHeight: 1.48,
       sidePad: 0,
       logoPos: 'left',       // 'left' | 'center' | 'right'
@@ -316,6 +319,20 @@
       qrX: 0,                // -40..40 mm
       qrY: 0,                // -40..40 mm
       borderStyle: 'double_gold', // 'double_gold' | 'ornate_corner' | 'sleek_thin' | 'none'
+      pillStyle: 'filled',   // 'filled' | 'outline' | 'ribbon' | 'glass' | 'plain'
+      pillRadius: 6,         // 2..50 mm
+      pillBg: '',            // custom pill fill color
+      pillBorder: '',        // custom pill border color
+      pillText: '',          // custom pill text color
+      pillOnBanner: true,
+      pillOnPos: true,
+      pillOnEvent: true,
+      pillOnName: false,
+      pillOnDate: true,
+      evLaurel: true,
+      backdropOn: false,
+      backdropOpacity: 78,   // 20..95 %
+      backdropColor: '#FFFFFF',
       headColor: '',
       nameColor: '',
       bodyColor: '',
@@ -324,6 +341,51 @@
       showSerial: true,
       customBgImg: ''
     };
+  }
+
+  function hexToRgba(hex, alpha) {
+    const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(String(hex || '#ffffff'));
+    if (!m) return `rgba(255,255,255,${alpha})`;
+    return `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${alpha})`;
+  }
+
+  function certPillStyleCss(ty, st, kind, isTwo) {
+    const enabledMap = {
+      banner: ty.pillOnBanner !== false,
+      pos:    ty.pillOnPos !== false,
+      event:  ty.pillOnEvent !== false,
+      name:   !!ty.pillOnName,
+      date:   ty.pillOnDate !== false
+    };
+    const mode = enabledMap[kind] ? (ty.pillStyle || 'filled') : 'plain';
+    const sc = isTwo ? 0.72 : 1;
+    const rad = Math.max(1, Math.min(50, Number(ty.pillRadius) || 6));
+    const radCss = rad >= 40 ? '999px' : `${(rad * sc).toFixed(1)}mm`;
+    const pBg = ty.pillBg || (kind === 'banner' ? st.pri : kind === 'pos' ? st.acc : kind === 'date' ? '#ffffff' : mixHex(st.acc, '#ffffff', 0.78));
+    const pBd = ty.pillBorder || (kind === 'banner' ? st.acc : kind === 'pos' ? shadeHex(st.acc, -26) : st.acc);
+    const pTx = ty.pillText || (kind === 'banner' ? '#ffffff' : kind === 'pos' ? st.dark : st.ink);
+
+    if (mode === 'plain') {
+      const col = ty.pillText || (kind === 'banner' ? st.pri : kind === 'pos' ? st.pri : st.ink);
+      return `background:transparent;border:none;box-shadow:none;padding:${(0.4 * sc).toFixed(1)}mm ${(2 * sc).toFixed(1)}mm;border-radius:0;color:${col};`;
+    }
+    if (mode === 'outline') {
+      const col = ty.pillText || (kind === 'banner' ? st.pri : st.ink);
+      return `background:transparent;border:${(0.55 * sc).toFixed(2)}mm solid ${pBd};box-shadow:none;border-radius:${radCss};color:${col};`;
+    }
+    if (mode === 'glass') {
+      const col = ty.pillText || st.ink;
+      return `background:${hexToRgba(ty.pillBg || '#ffffff', 0.72)};border:${(0.5 * sc).toFixed(2)}mm solid ${pBd};box-shadow:0 2px 6px rgba(0,0,0,.08);border-radius:${radCss};color:${col};`;
+    }
+    if (mode === 'ribbon') {
+      const bgGrad = `linear-gradient(90deg,${shadeHex(pBg, -18)},${pBg} 25%,${shadeHex(pBg, 14)} 50%,${pBg} 75%,${shadeHex(pBg, -18)})`;
+      return `background:${bgGrad};border:${(0.55 * sc).toFixed(2)}mm solid ${pBd};border-left-width:${(1.6 * sc).toFixed(2)}mm;border-right-width:${(1.6 * sc).toFixed(2)}mm;border-radius:${(1.8 * sc).toFixed(1)}mm;box-shadow:0 2.5px 7px rgba(0,0,0,.20);color:${pTx};`;
+    }
+    // default: 'filled'
+    const bgGrad = kind === 'date' && !ty.pillBg
+      ? '#ffffff'
+      : `linear-gradient(180deg,${shadeHex(pBg, 14)},${pBg} 58%,${shadeHex(pBg, -16)})`;
+    return `background:${bgGrad};border:${(0.55 * sc).toFixed(2)}mm solid ${pBd};border-radius:${radCss};box-shadow:0 2px 6px rgba(0,0,0,.16);color:${pTx};`;
   }
 
   function loadCertTypo() {
@@ -2750,6 +2812,14 @@
     const nameCol = ty.nameColor || st.ink;
     const bodyCol = ty.bodyColor || '#0f172a';
     const isScriptName = /Vibes|Brush|Pinyon|Sacramento/i.test(ty.nameFont || '');
+    const offPos = ((Number(ty.offsetPosPill) || 0) * sc).toFixed(1);
+    const offEv = ((Number(ty.offsetEvPill) || 0) * sc).toFixed(1);
+    const posPillCss = certPillStyleCss(ty, st, 'pos', isTwo);
+    const evPillCss = certPillStyleCss(ty, st, 'event', isTwo);
+    const showLaurel = ty.evLaurel !== false;
+    const nameExtraCss = ty.pillOnName
+      ? `${certPillStyleCss(ty, st, 'name', isTwo)}padding:${(1.2 * sc).toFixed(1)}mm ${(6 * sc).toFixed(1)}mm;border-bottom-width:${(0.55 * sc).toFixed(2)}mm;`
+      : `border-bottom-color:${st.acc};`;
 
     const evObj = SA.getCurEvent ? (SA.getCurEvent() || {}) : {};
     const gpFallback = x.gp || evObj.gp || '';
@@ -2773,8 +2843,6 @@
       else if (!x.school && unitSubFallback) unitParts.push(SA.esc(unitSubFallback));
     }
 
-    const blankDot = w => `<span class="ct-u" style="min-width:${w}mm">&nbsp;</span>`;
-
     let posNice, crLine, posBadge, leadLine, evBox, certBy;
 
     if (isBn) {
@@ -2788,14 +2856,14 @@
       crLine = [unitStr, crParts.join(' • ')].filter(Boolean).join(' ');
 
       posBadge = isPos
-        ? `<div class="ct-pos-inline" style="color:${bodyCol}">এবং <span class="ct-pos-pill" style="background:linear-gradient(180deg,${mixHex(st.acc, '#ffffff', 0.58)},${st.acc});border-color:${shadeHex(st.acc, -26)};color:${st.dark}">${posNice}</span> অধিকার করেছেন — ইভেন্ট:</div>`
-        : `<div class="ct-pos-inline" style="color:${bodyCol}"><b>${SA.esc(compName)}</b>-এ সক্রিয়ভাবে অংশগ্রহণ করেছেন — ইভেন্ট:</div>`;
+        ? `<div class="ct-pos-inline" style="color:${bodyCol};transform:translateY(${offPos}mm)">এবং <span class="ct-pos-pill" style="${posPillCss}">${posNice}</span> অধিকার করেছেন — ইভেন্ট:</div>`
+        : `<div class="ct-pos-inline" style="color:${bodyCol};transform:translateY(${offPos}mm)"><b>${SA.esc(compName)}</b>-এ সক্রিয়ভাবে অংশগ্রহণ করেছেন — ইভেন্ট:</div>`;
 
       leadLine = isPos
         ? `<div class="ct-line" style="color:${bodyCol}">${crLine ? crLine + ' ' : ''}<b style="color:${st.pri}">${SA.esc(compName)}</b>-এ অংশগ্রহণ করে</div>`
         : (crLine ? `<div class="ct-line" style="color:${bodyCol}">${crLine}</div>` : '');
 
-      evBox = `<div class="ct-ev-row"><span class="ct-mini-l">${certSvgLaurel(st.acc, false)}</span><div class="ct-ev-pill" style="background:${mixHex(st.acc, '#ffffff', 0.80)};border-color:${st.acc};color:${st.ink}">${isBlank ? evFull : SA.esc(evFull)}</div><span class="ct-mini-l">${certSvgLaurel(st.acc, true)}</span></div>`;
+      evBox = `<div class="ct-ev-row" style="transform:translateY(${offEv}mm)">${showLaurel ? `<span class="ct-mini-l">${certSvgLaurel(st.acc, false)}</span>` : ''}<div class="ct-ev-pill" style="${evPillCss}">${isBlank ? evFull : SA.esc(evFull)}</div>${showLaurel ? `<span class="ct-mini-l">${certSvgLaurel(st.acc, true)}</span>` : ''}</div>`;
 
       certBy = `<div class="ct-certify" style="color:${bodyCol}"><span class="ct-hr" style="background:${st.acc}"></span><span>এই মর্মে শংসাপত্র প্রদান করা হচ্ছে যে</span><span class="ct-hr" style="background:${st.acc}"></span></div>`;
     } else {
@@ -2810,17 +2878,15 @@
 
       posBadge = isPos
         ? (tpl === 'emerald_shield' || tpl === 'royal_silver'
-            ? `<div class="ct-pos-row"><span class="ct-mini-l">${certSvgLaurel(st.acc, false)}</span><div class="ct-pos-rib" style="background:linear-gradient(180deg,${shadeHex(st.pri, 14)},${st.pri} 55%,${st.dark});border-color:${st.acc};color:${mixHex(st.acc, '#ffffff', 0.55)}">${isBlank ? posNice : SA.esc(posNice.toUpperCase())}</div><span class="ct-mini-l">${certSvgLaurel(st.acc, true)}</span></div>`
-            : `<div class="ct-pos-inline" style="color:${bodyCol}">and secured <span class="ct-pos-pill" style="background:linear-gradient(180deg,${mixHex(st.acc, '#ffffff', 0.58)},${st.acc});border-color:${shadeHex(st.acc, -26)};color:${st.dark}">${isBlank ? posNice : SA.esc(posNice)}</span> in the event of</div>`)
-        : `<div class="ct-pos-inline" style="color:${bodyCol}">has actively participated in the <b>${SA.esc(compName)}</b> in the event of</div>`;
+            ? `<div class="ct-pos-row" style="transform:translateY(${offPos}mm)">${showLaurel ? `<span class="ct-mini-l">${certSvgLaurel(st.acc, false)}</span>` : ''}<div class="ct-pos-rib" style="${posPillCss}">${isBlank ? posNice : SA.esc(posNice.toUpperCase())}</div>${showLaurel ? `<span class="ct-mini-l">${certSvgLaurel(st.acc, true)}</span>` : ''}</div>`
+            : `<div class="ct-pos-inline" style="color:${bodyCol};transform:translateY(${offPos}mm)">and secured <span class="ct-pos-pill" style="${posPillCss}">${isBlank ? posNice : SA.esc(posNice)}</span> in the event of</div>`)
+        : `<div class="ct-pos-inline" style="color:${bodyCol};transform:translateY(${offPos}mm)">has actively participated in the <b>${SA.esc(compName)}</b> in the event of</div>`;
 
       leadLine = isPos
         ? `<div class="ct-line" style="color:${bodyCol}">${crLine ? crLine + ' ' : ''}has participated in the <b style="color:${st.pri}">${SA.esc(compName)}</b></div>`
         : (crLine ? `<div class="ct-line" style="color:${bodyCol}">${crLine}</div>` : '');
 
-      evBox = (tpl === 'emerald_shield' || tpl === 'royal_silver')
-        ? `<div class="ct-line" style="margin-top:${isTwo ? '1.2mm' : '2mm'};color:${bodyCol}">in the event of <span class="ct-u" style="color:${st.ink};border-bottom-color:${st.acc}">${isBlank ? evFull : SA.esc(evFull)}</span></div>`
-        : `<div class="ct-ev-row"><span class="ct-mini-l">${certSvgLaurel(st.acc, false)}</span><div class="ct-ev-pill" style="background:${mixHex(st.acc, '#ffffff', 0.80)};border-color:${st.acc};color:${st.ink}">${isBlank ? evFull : SA.esc(evFull)}</div><span class="ct-mini-l">${certSvgLaurel(st.acc, true)}</span></div>`;
+      evBox = `<div class="ct-ev-row" style="transform:translateY(${offEv}mm)">${showLaurel ? `<span class="ct-mini-l">${certSvgLaurel(st.acc, false)}</span>` : ''}<div class="ct-ev-pill" style="${evPillCss}">${isBlank ? evFull : SA.esc(evFull)}</div>${showLaurel ? `<span class="ct-mini-l">${certSvgLaurel(st.acc, true)}</span>` : ''}</div>`;
 
       certBy = tpl === 'royal_silver'
         ? `<div class="ct-certify-rib" style="background:linear-gradient(90deg,${st.dark},${st.pri},${st.dark});border-color:${st.acc}">This is to certify that</div>`
@@ -2834,7 +2900,6 @@
       : '';
 
     const nameDisp = isBlank ? '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' : SA.esc(x.name || (isBn ? 'প্রতিযোগীর নাম' : 'Participant Name'));
-    // Auto-shrink very long names slightly so they fit cleanly on one line
     const nameLen = String(x.name || '').length;
     const adjNameFs = (!isBlank && nameLen > 24) ? Math.max(16, Math.round(nameFs * (24 / nameLen))) : nameFs;
 
@@ -2842,7 +2907,7 @@
       <div style="font-family:${bodyFontCss};font-size:${bodyFs}px;line-height:${lh};color:${bodyCol}">
         <div style="transform:translateY(${(Number(ty.offsetName) || 0) * sc}mm)">
           ${certBy}
-          <div class="ct-name" style="font-family:${nameFontCss};font-size:${adjNameFs}px;font-style:${isScriptName ? 'normal' : 'italic'};font-weight:${isScriptName ? '400' : '900'};color:${nameCol};border-bottom-color:${st.acc}">${nameDisp}</div>
+          <div class="ct-name" style="font-family:${nameFontCss};font-size:${adjNameFs}px;font-style:${isScriptName ? 'normal' : 'italic'};font-weight:${isScriptName ? '400' : '900'};color:${nameCol};${nameExtraCss}">${nameDisp}</div>
         </div>
         <div style="transform:translateY(${(Number(ty.offsetBody) || 0) * sc}mm)">
           ${leadLine}
@@ -3094,13 +3159,13 @@
               ${orgSub ? `<div class="ct-sub"><span class="ct-sub-line" style="background:${st.acc}"></span><span>${SA.esc(orgSub)}</span><span class="ct-sub-line" style="background:${st.acc}"></span></div>` : ''}
             </div>
             <div style="transform:translateY(${offSub.toFixed(1)}mm)">
-              <div class="ct-ev-rib" style="background:linear-gradient(180deg,${shadeHex(st.pri, 14)},${st.pri} 55%,${st.dark});border-color:${st.acc};color:#ffffff">${SA.esc(cCfg.eventBanner || 'ANNUAL SPORTS COMPETITION')}${cCfg.eventYear ? ' ' + SA.esc(cCfg.eventYear) : ''}</div>
+              <div class="ct-ev-rib" style="${certPillStyleCss(ty, st, 'banner', isTwo)}">${SA.esc(cCfg.eventBanner || 'ANNUAL SPORTS COMPETITION')}${cCfg.eventYear ? ' ' + SA.esc(cCfg.eventYear) : ''}</div>
               <div class="ct-title-main" style="color:${st.dark};margin-top:${isTwo ? '0.5mm' : '1mm'}">${SA.esc(heading)}</div>
             </div>
-            <div style="width:100%">${certBodyEnglishHtml(x, cCfg, st, tpl, isTwo)}</div>
+            <div style="width:100%;${ty.backdropOn ? `background:${hexToRgba(ty.backdropColor || '#ffffff', Math.max(0.2, Math.min(0.95, (Number(ty.backdropOpacity) || 78) / 100)))};border-radius:${(3.5 * sc).toFixed(1)}mm;padding:${(2.4 * sc).toFixed(1)}mm ${(4 * sc).toFixed(1)}mm;box-shadow:0 2px 10px rgba(0,0,0,.06);` : ''}">${certBodyEnglishHtml(x, cCfg, st, tpl, isTwo)}</div>
             <div style="width:100%;margin-top:auto;padding-top:1mm;transform:translateY(${offSig.toFixed(1)}mm)">
               ${certSignaturesHtml(cCfg, st, isTwo)}
-              ${cCfg.date ? `<div class="ct-date-pill" style="border-color:${st.acc};color:${st.ink}">Date: ${SA.esc(cCfg.date)}</div>` : ''}
+              ${cCfg.date ? `<div style="transform:translateY(${((Number(ty.offsetDate) || 0) * sc).toFixed(1)}mm)"><div class="ct-date-pill" style="${certPillStyleCss(ty, st, 'date', isTwo)}">Date: ${SA.esc(cCfg.date)}</div></div>` : ''}
             </div>
           </div>
         </div>`;
@@ -3570,6 +3635,57 @@
         </div>`;
     }
 
+    if (_certPopTab === 'pill') {
+      const pSt = ty.pillStyle || 'filled';
+      return `
+        <div class="row-between" style="gap:6px;margin-bottom:7px;padding:6px 8px;border-radius:10px;background:var(--pale);border:1px solid var(--bd)">
+          <div class="row-gap" style="gap:4px">
+            <span style="font-size:11px;font-weight:800">💊 পিল ডিজাইন:</span>
+            ${[
+              ['filled', 'ভরাট পিল'],
+              ['outline', 'শুধু বর্ডার'],
+              ['ribbon', 'রিবন'],
+              ['glass', 'সফট গ্লাস'],
+              ['plain', 'পিল ছাড়া']
+            ].map(([k, lbl]) => `<button type="button" class="b s${pSt === k ? ' on' : ''}" onclick="SA.Print.livePopupTypo('pillStyle','${k}',null,null,false,true)" style="min-height:26px;padding:1px 8px;font-size:11px">${lbl}</button>`).join('')}
+          </div>
+          <button type="button" class="b s" onclick="SA.Print.livePopupTypo('pillBg','',null,null,false,false);SA.Print.livePopupTypo('pillBorder','',null,null,false,false);SA.Print.livePopupTypo('pillText','',null,null,false,true)" style="min-height:26px;padding:1px 8px;font-size:10.5px">↺ অটো রঙ</button>
+        </div>
+
+        <div class="row-gap" style="gap:10px;margin-bottom:8px;font-size:11.5px;font-weight:700;padding:5px 8px;border-radius:9px;background:var(--pale);border:1px solid var(--bd)">
+          <span class="mu">পিল থাকবে:</span>
+          <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox"${ty.pillOnBanner !== false ? ' checked' : ''} onchange="SA.Print.livePopupTypo('pillOnBanner',this.checked)" style="width:14px;height:14px;min-height:14px;margin:0"> ইভেন্ট ব্যানার</label>
+          <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox"${ty.pillOnPos !== false ? ' checked' : ''} onchange="SA.Print.livePopupTypo('pillOnPos',this.checked)" style="width:14px;height:14px;min-height:14px;margin:0"> পজিশন ব্যাজ</label>
+          <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox"${ty.pillOnEvent !== false ? ' checked' : ''} onchange="SA.Print.livePopupTypo('pillOnEvent',this.checked)" style="width:14px;height:14px;min-height:14px;margin:0"> ইভেন্টের নাম</label>
+          <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox"${ty.pillOnName ? ' checked' : ''} onchange="SA.Print.livePopupTypo('pillOnName',this.checked)" style="width:14px;height:14px;min-height:14px;margin:0"> প্রতিযোগীর নাম</label>
+          <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox"${ty.pillOnDate !== false ? ' checked' : ''} onchange="SA.Print.livePopupTypo('pillOnDate',this.checked)" style="width:14px;height:14px;min-height:14px;margin:0"> তারিখ</label>
+          <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox"${ty.evLaurel !== false ? ' checked' : ''} onchange="SA.Print.livePopupTypo('evLaurel',this.checked)" style="width:14px;height:14px;min-height:14px;margin:0"> 🌿 লরেল পাতা</label>
+        </div>
+
+        <div class="grid-4" style="gap:6px;margin-bottom:7px;align-items:center">
+          <div style="background:var(--pale);border:1px solid var(--bd);border-radius:9px;padding:5px 8px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:11px;font-weight:700">পিল ব্যাকগ্রাউন্ড</span><input type="color" value="${ty.pillBg || st.acc}" oninput="SA.Print.livePopupTypo('pillBg',this.value)" style="width:30px;height:24px;min-height:24px;padding:0;margin:0"></div>
+          <div style="background:var(--pale);border:1px solid var(--bd);border-radius:9px;padding:5px 8px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:11px;font-weight:700">পিল বর্ডার</span><input type="color" value="${ty.pillBorder || st.pri}" oninput="SA.Print.livePopupTypo('pillBorder',this.value)" style="width:30px;height:24px;min-height:24px;padding:0;margin:0"></div>
+          <div style="background:var(--pale);border:1px solid var(--bd);border-radius:9px;padding:5px 8px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:11px;font-weight:700">পিলের লেখা</span><input type="color" value="${ty.pillText || st.dark}" oninput="SA.Print.livePopupTypo('pillText',this.value)" style="width:30px;height:24px;min-height:24px;padding:0;margin:0"></div>
+          ${rng('কোণার গোলত্ব', 'pillRadius', 2, 50, 1, 'mm')}
+        </div>
+
+        <div class="grid-4" style="gap:6px;margin-bottom:7px">
+          ${rng('↕️ ইভেন্ট ব্যানার', 'offsetSub', -20, 20, 1, 'mm')}
+          ${rng('↕️ পজিশন পিল', 'offsetPosPill', -15, 15, 1, 'mm')}
+          ${rng('↕️ ইভেন্ট পিল', 'offsetEvPill', -15, 15, 1, 'mm')}
+          ${rng('↕️ তারিখ পিল', 'offsetDate', -15, 15, 1, 'mm')}
+        </div>
+
+        <div class="grid-3" style="gap:6px;align-items:center;padding:6px 8px;border-radius:10px;background:var(--pale);border:1px dashed var(--acc)">
+          <label style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;cursor:pointer">
+            <input type="checkbox"${ty.backdropOn ? ' checked' : ''} onchange="SA.Print.livePopupTypo('backdropOn',this.checked)" style="width:15px;height:15px;min-height:15px;margin:0">
+            ✨ মূল লেখার পেছনে স্বচ্ছ ব্যাকড্রপ
+          </label>
+          ${rng('ব্যাকড্রপ স্বচ্ছতা', 'backdropOpacity', 20, 95, 5, '%')}
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:0 4px"><span style="font-size:11px;font-weight:700">ব্যাকড্রপ রঙ</span><input type="color" value="${ty.backdropColor || '#FFFFFF'}" oninput="SA.Print.livePopupTypo('backdropColor',this.value)" style="width:30px;height:24px;min-height:24px;padding:0;margin:0"></div>
+        </div>`;
+    }
+
     // default tab: 'design'
     return `
       <div style="display:flex;gap:4px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px">
@@ -3637,6 +3753,7 @@
             <button type="button" class="b s${_certPopTab === 'font' ? ' on' : ''}" onclick="SA.Print.setCertPopTab('font')" style="min-height:29px;padding:2px 10px;font-size:11.5px">🔤 ফন্ট ও সাইজ</button>
             <button type="button" class="b s${_certPopTab === 'pos' ? ' on' : ''}" onclick="SA.Print.setCertPopTab('pos')" style="min-height:29px;padding:2px 10px;font-size:11.5px">↕️ পজিশন (উপরে-নিচে)</button>
             <button type="button" class="b s${_certPopTab === 'logo' ? ' on' : ''}" onclick="SA.Print.setCertPopTab('logo')" style="min-height:29px;padding:2px 10px;font-size:11.5px">🏛️ লোগো ও QR</button>
+            <button type="button" class="b s${_certPopTab === 'pill' ? ' on' : ''}" onclick="SA.Print.setCertPopTab('pill')" style="min-height:29px;padding:2px 10px;font-size:11.5px">💊 পিল ও ব্যাকড্রপ</button>
           </div>
         </div>
         <div id="sa-cert-pop-controls" style="padding:10px 14px 12px;overflow-y:auto;flex:1">
