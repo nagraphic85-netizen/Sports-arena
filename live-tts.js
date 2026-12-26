@@ -6167,55 +6167,81 @@ if (typeof window !== 'undefined') {
     const body = document.getElementById('sa-fs-ev-body');
     if (!sel || !body) return;
     const val = sel.value;
+    const curEv = (SA.DB && SA.DB.getActiveEvent && SA.DB.getActiveEvent()) || {};
+    const activeEid = String(curEv.id || (SA.DB && SA.DB.state && SA.DB.state.eventId) || '');
+    const isIntra = curEv.mode === 'intra';
+    const modeTag = isIntra
+      ? '<span style="background:#0F766E;color:#fff;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700">🏫 ইন্ট্রা-স্কুল মোড</span>'
+      : '<span style="background:#1D4ED8;color:#fff;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700">🏟️ ইন্টার-স্কুল / চেইন মোড</span>';
+
     if (!val) {
-      body.innerHTML = '<div style="color:#94A3B8;font-size:13px">ওপর থেকে যেকোনো ইভেন্ট বেছে নিলে সেই ইভেন্টের প্রতিযোগীদের তালিকা ও ফলাফল এখানে বড় করে দেখাবে।</div>';
+      body.innerHTML = `<div style="color:#94A3B8;font-size:13px">${modeTag} &nbsp; ওপর থেকে যেকোনো ইভেন্ট বেছে নিলে সেই ইভেন্টের প্রতিযোগীদের তালিকা ও ফলাফল এখানে বড় করে দেখাবে।</div>`;
       return;
     }
     const parts = val.split('|');
     const cat = parts[0], sec = parts[1] || '', ev = parts.slice(2).join('|');
-    const unitMap = new Map((SA.DB.state.units || []).map(u => [String(u.id), u.name || '']));
+    const unitMap = new Map((SA.DB.state.units || []).map(u => [String(u.id), u]));
+
     if (_fsMode === 'list') {
       const aths = (SA.DB.state.athletes || [])
-        .filter(a => a.cat === cat && String(a.sec || '') === sec && (a.events || []).includes(ev))
+        .filter(a => {
+          if (activeEid && a.event_id && String(a.event_id) !== activeEid) return false;
+          return a.cat === cat && String(a.sec || '') === sec && (a.events || []).includes(ev);
+        })
         .sort((x, y) => (parseInt(String(x.chest || '').replace(/\D/g, ''), 10) || 99999) - (parseInt(String(y.chest || '').replace(/\D/g, ''), 10) || 99999));
       if (!aths.length) {
-        body.innerHTML = '<div style="color:#FBBF24;font-size:13.5px">এই ইভেন্টে এখনো কোনো প্রতিযোগী এন্ট্রি হয়নি।</div>';
+        body.innerHTML = `<div style="color:#FBBF24;font-size:13.5px">${modeTag} &nbsp; এই ইভেন্টে এখনো কোনো প্রতিযোগী এন্ট্রি হয়নি।</div>`;
         return;
       }
+      const fourthHeader = isIntra ? 'শ্রেণি / হাউস' : 'বিদ্যালয় / ইউনিট';
       body.innerHTML = `
+        <div style="margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+          ${modeTag}
+          <span style="color:#CBD5E1;font-size:12.5px">মোট প্রতিযোগী: <b>${aths.length} জন</b></span>
+        </div>
         <table style="width:100%;border-collapse:collapse;font-size:14px;color:#F8FAFC">
           <thead>
             <tr style="background:#1E293B;color:#7DD3FC">
               <th style="padding:7px;border:1px solid #334155;width:65px;text-align:center">ক্রমিক</th>
               <th style="padding:7px;border:1px solid #334155;text-align:left">প্রতিযোগীর নাম</th>
               <th style="padding:7px;border:1px solid #334155;width:110px;text-align:center">চেস্ট নং</th>
-              <th style="padding:7px;border:1px solid #334155;text-align:left">বিদ্যালয় / ইউনিট</th>
+              <th style="padding:7px;border:1px solid #334155;text-align:left">${fourthHeader}</th>
             </tr>
           </thead>
           <tbody>
-            ${aths.map((a, i) => `
-              <tr>
-                <td style="padding:7px;border:1px solid #334155;text-align:center">${i + 1}</td>
-                <td style="padding:7px;border:1px solid #334155"><b>${SA.esc(a.name_bn || a.name || '')}</b>${a.name_bn && a.name ? ' (' + SA.esc(a.name) + ')' : ''}</td>
-                <td style="padding:7px;border:1px solid #334155;text-align:center;font-weight:800;color:#FACC15">${SA.esc(a.chest || '—')}</td>
-                <td style="padding:7px;border:1px solid #334155">${SA.esc((a.origin && a.origin.school) || unitMap.get(String(a.unit_id)) || '—')}</td>
-              </tr>`).join('')}
+            ${aths.map((a, i) => {
+              const uObj = unitMap.get(String(a.unit_id));
+              const col4 = isIntra
+                ? [a.cls ? ('শ্রেণি ' + a.cls) : '', (uObj && uObj.role === 'house') ? uObj.name : ''].filter(Boolean).join(' • ') || '—'
+                : ((a.origin && a.origin.school) || (uObj && uObj.name) || '—');
+              return `
+                <tr>
+                  <td style="padding:7px;border:1px solid #334155;text-align:center">${i + 1}</td>
+                  <td style="padding:7px;border:1px solid #334155"><b>${SA.esc(a.name_bn || a.name || '')}</b>${a.name_bn && a.name ? ' (' + SA.esc(a.name) + ')' : ''}</td>
+                  <td style="padding:7px;border:1px solid #334155;text-align:center;font-weight:800;color:#FACC15">${SA.esc(a.chest || '—')}</td>
+                  <td style="padding:7px;border:1px solid #334155">${SA.esc(col4)}</td>
+                </tr>`;
+            }).join('')}
           </tbody>
         </table>`;
     } else {
-      const res = (SA.DB.state.results || []).find(r => r.cat === cat && String(r.sec || '') === sec && r.ev === ev);
+      const res = (SA.DB.state.results || []).find(r => {
+        if (activeEid && r.event_id && String(r.event_id) !== activeEid) return false;
+        return r.cat === cat && String(r.sec || '') === sec && r.ev === ev;
+      });
       if (!res || !(res.winners || []).length) {
-        body.innerHTML = '<div style="color:#FBBF24;font-size:13.5px">এই ইভেন্টের ফলাফল এখনো প্রকাশিত হয়নি।</div>';
+        body.innerHTML = `<div style="color:#FBBF24;font-size:13.5px">${modeTag} &nbsp; এই ইভেন্টের ফলাফল এখনো প্রকাশিত হয়নি।</div>`;
         return;
       }
       body.innerHTML = `
+        <div style="margin-bottom:6px">${modeTag}</div>
         <table style="width:100%;border-collapse:collapse;font-size:14px;color:#F8FAFC">
           <thead>
             <tr style="background:#1E293B;color:#FACC15">
               <th style="padding:7px;border:1px solid #334155;width:85px;text-align:center">স্থান</th>
               <th style="padding:7px;border:1px solid #334155;text-align:left">বিজয়ীর নাম</th>
               <th style="padding:7px;border:1px solid #334155;width:110px;text-align:center">চেস্ট নং</th>
-              <th style="padding:7px;border:1px solid #334155;text-align:left">বিদ্যালয় / ইউনিট</th>
+              ${isIntra ? '' : '<th style="padding:7px;border:1px solid #334155;text-align:left">বিদ্যালয় / ইউনিট</th>'}
             </tr>
           </thead>
           <tbody>
@@ -6224,7 +6250,7 @@ if (typeof window !== 'undefined') {
                 <td style="padding:7px;border:1px solid #334155;text-align:center;font-weight:800;color:#FACC15">${w.pos === 1 ? '🥇 ১ম' : w.pos === 2 ? '🥈 ২য়' : w.pos === 3 ? '🥉 ৩য়' : (w.pos + 'ম')}</td>
                 <td style="padding:7px;border:1px solid #334155"><b>${SA.esc(w.name_bn || w.name || '')}</b></td>
                 <td style="padding:7px;border:1px solid #334155;text-align:center;font-weight:800">${SA.esc(w.chest || '—')}</td>
-                <td style="padding:7px;border:1px solid #334155">${SA.esc(w.school || w.unit_name || '—')}</td>
+                ${isIntra ? '' : `<td style="padding:7px;border:1px solid #334155">${SA.esc(w.school || w.unit_name || '—')}</td>`}
               </tr>`).join('')}
           </tbody>
         </table>`;

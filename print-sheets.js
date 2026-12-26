@@ -244,12 +244,113 @@
   const CERT_PRESET_STORAGE_KEY = 'sa_cert_preset_v1';
 
   const CERT_TEMPLATES = [
-    { id: 'royal_ornate',   icon: '🏆', label: 'রয়্যাল হেরিটেজ ওর্নেট',  defPreset: 'c_maroon_gold' },
-    { id: 'emerald_shield', icon: '🛡️', label: 'চ্যাম্পিয়ন শিল্ড ও লরেল', defPreset: 'c_emerald_gold' },
-    { id: 'royal_silver',   icon: '⚡', label: 'মেটালিক মাল্টি-স্পোর্ট',   defPreset: 'c_sapphire_silv' },
-    { id: 'minimal_wave',   icon: '✨', label: 'ক্লাসিক ওয়েভ ও স্টেডিয়াম', defPreset: 'c_navy_gold' },
-    { id: 'classic_simple', icon: '📜', label: 'সিম্পল ডাবল-বর্ডার',      defPreset: 'c_amethyst_gold' }
+    { id: 'sp1',            icon: '🏆', label: 'স্পোর্টস ১: রয়্যাল নেভি ট্রফি ও মেডেল',   defPreset: 'c_navy_gold',     img: 'tpl-sp1.webp', padTop: 42, padBot: 30, padSide: 28 },
+    { id: 'sp2',            icon: '🥇', label: 'স্পোর্টস ২: ক্লিন নেভি রিবন ও ফিনিশ',    defPreset: 'c_navy_gold',     img: 'tpl-sp2.webp', padTop: 28, padBot: 26, padSide: 32 },
+    { id: 'sp3',            icon: '🏟️', label: 'স্পোর্টস ৩: স্টেডিয়াম ওয়েভ ও মেডেল',     defPreset: 'c_sapphire_silv', img: 'tpl-sp3.webp', padTop: 36, padBot: 32, padSide: 28 },
+    { id: 'sp4',            icon: '🏃', label: 'স্পোর্টস ৪: ভাইব্রেন্ট কিডস ট্র্যাক',    defPreset: 'c_cobalt_gold',   img: 'tpl-sp4.webp', padTop: 22, padBot: 42, padSide: 38 },
+    { id: 'sp5',            icon: '⚡', label: 'স্পোর্টস ৫: ব্রাইট স্কাই অ্যাথলেটিক্স',   defPreset: 'c_azure_silver',  img: 'tpl-sp5.webp', padTop: 20, padBot: 40, padSide: 42 },
+    { id: 'sp6',            icon: '🎖️', label: 'স্পোর্টস ৬: পার্পল-গোল্ড ৩-মেডেল',       defPreset: 'c_amethyst_gold', img: 'tpl-sp6.webp', padTop: 34, padBot: 38, padSide: 42 },
+    { id: 'sp7',            icon: '🌈', label: 'স্পোর্টস ৭: কালারফুল ওয়েভ রানার্স',       defPreset: 'c_cobalt_gold',   img: 'tpl-sp7.webp', padTop: 22, padBot: 40, padSide: 30 },
+    { id: 'sp8',            icon: '🔥', label: 'স্পোর্টস ৮: রেড-ব্লু ফিনিশ উইনার',        defPreset: 'c_crimson_herit', img: 'tpl-sp8.webp', padTop: 22, padBot: 44, padSide: 32 },
+    { id: 'sp9',            icon: '🌟', label: 'স্পোর্টস ৯: স্টেডিয়াম ফ্লাডলাইট রিলে',    defPreset: 'c_amethyst_gold', img: 'tpl-sp9.webp', padTop: 20, padBot: 38, padSide: 42 },
+    { id: 'royal_ornate',   icon: '👑', label: 'রয়্যাল হেরিটেজ ওর্নেট',                   defPreset: 'c_maroon_gold' },
+    { id: 'emerald_shield', icon: '🛡️', label: 'চ্যাম্পিয়ন শিল্ড ও লরেল',                  defPreset: 'c_emerald_gold' },
+    { id: 'royal_silver',   icon: '💎', label: 'মেটালিক মাল্টি-স্পোর্ট',                   defPreset: 'c_sapphire_silv' },
+    { id: 'minimal_wave',   icon: '✨', label: 'ক্লাসিক ওয়েভ ও স্টেডিয়াম',                 defPreset: 'c_navy_gold' },
+    { id: 'classic_simple', icon: '📜', label: 'সিম্পল ডাবল-বর্ডার',                      defPreset: 'c_amethyst_gold' },
+    { id: 'custom_bg',      icon: '🖼️', label: 'নিজস্ব আপলোড বর্ডার',                     defPreset: 'c_navy_gold',     padTop: 24, padBot: 24, padSide: 28 }
   ];
+
+  const CERT_FONT_PAIRS = [
+    { id: 'royal_classic',     label: '1. Royal Classic (Cinzel + Great Vibes + Lora)',           head: 'Cinzel',             sub: 'Lora',              name: 'Great Vibes',      body: 'Lora' },
+    { id: 'imperial_heritage', label: '2. Imperial Heritage (Playfair + Alex Brush + Merriweather)', head: 'Playfair Display', sub: 'Merriweather',      name: 'Alex Brush',       body: 'Merriweather' },
+    { id: 'modern_athletic',   label: '3. Modern Athletic (Montserrat + Playfair + Jakarta)',     head: 'Montserrat',         sub: 'Plus Jakarta Sans', name: 'Playfair Display', body: 'Plus Jakarta Sans' },
+    { id: 'prestige_gold',     label: '4. Prestige Gold (Cormorant + Pinyon + Baskerville)',      head: 'Cormorant Garamond', sub: 'Libre Baskerville', name: 'Pinyon Script',    body: 'Libre Baskerville' },
+    { id: 'clean_champion',    label: '5. Clean Champion (Oswald + Sacramento + Poppins)',        head: 'Oswald',             sub: 'Poppins',           name: 'Sacramento',       body: 'Poppins' }
+  ];
+
+  const CERT_FONT_OPTIONS = [
+    ['Cinzel', 'Cinzel (Royal Serif)'],
+    ['Playfair Display', 'Playfair Display (Classic)'],
+    ['Cormorant Garamond', 'Cormorant Garamond (Elegant)'],
+    ['Montserrat', 'Montserrat (Modern Bold)'],
+    ['Oswald', 'Oswald (Athletic Tall)'],
+    ['Great Vibes', 'Great Vibes (Calligraphy Script)'],
+    ['Alex Brush', 'Alex Brush (Signature Script)'],
+    ['Pinyon Script', 'Pinyon Script (Formal Script)'],
+    ['Sacramento', 'Sacramento (Clean Script)'],
+    ['Lora', 'Lora (Readable Serif)'],
+    ['Merriweather', 'Merriweather (Classic Body)'],
+    ['Libre Baskerville', 'Libre Baskerville (Book Serif)'],
+    ['Plus Jakarta Sans', 'Plus Jakarta Sans (Clean Sans)'],
+    ['Poppins', 'Poppins (Geometric Sans)']
+  ];
+
+  const CERT_TYPO_STORAGE_KEY = 'sa_cert_typo_v1';
+
+  function defaultCertTypo() {
+    return {
+      pair: 'royal_classic',
+      headFont: 'Cinzel',
+      subFont: 'Lora',
+      nameFont: 'Great Vibes',
+      bodyFont: 'Lora',
+      headSize: 23,
+      subSize: 14,
+      nameSize: 38,
+      bodySize: 15,
+      offsetAll: 0,
+      offsetHead: 0,
+      offsetName: 0,
+      offsetBody: 0,
+      offsetSig: 0,
+      lineHeight: 1.48,
+      sidePad: 0,
+      logoPos: 'left',       // 'left' | 'center' | 'right'
+      qrPos: 'bottom_right', // 'bottom_right' | 'bottom_left' | 'top_right'
+      headColor: '',
+      nameColor: '',
+      bodyColor: '',
+      keepOriginalBg: true,
+      fullBleed: false,
+      showSerial: true,
+      customBgImg: ''
+    };
+  }
+
+  function loadCertTypo() {
+    const base = defaultCertTypo();
+    try {
+      const raw = global.localStorage && global.localStorage.getItem(CERT_TYPO_STORAGE_KEY);
+      if (raw) Object.assign(base, JSON.parse(raw) || {});
+    } catch (_e) {}
+    return base;
+  }
+
+  function saveCertTypo() {
+    try {
+      if (global.localStorage && ST.certTypo) {
+        global.localStorage.setItem(CERT_TYPO_STORAGE_KEY, JSON.stringify(ST.certTypo));
+      }
+    } catch (_e) {}
+  }
+
+  function getCertTypo() {
+    if (!ST.certTypo) ST.certTypo = loadCertTypo();
+    return ST.certTypo;
+  }
+
+  function ensureCertGoogleFontsLoaded() {
+    try {
+      if (typeof document === 'undefined' || document.getElementById('sa-cert-gfonts')) return;
+      const lnk = document.createElement('link');
+      lnk.id = 'sa-cert-gfonts';
+      lnk.rel = 'stylesheet';
+      lnk.href = 'https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cinzel:wght@600;700;800;900&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Great+Vibes&family=Hind+Siliguri:wght@400;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Lora:ital,wght@0,500;0,700;1,500;1,700&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@600;700;800;900&family=Oswald:wght@600;700&family=Pinyon+Script&family=Playfair+Display:ital,wght@0,700;0,900;1,600;1,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Poppins:wght@500;600;700&family=Sacramento&display=swap';
+      document.head.appendChild(lnk);
+    } catch (_e) {}
+  }
+  ensureCertGoogleFontsLoaded();
 
   function defaultCertStyle() {
     const p = CERT_PRESET_MAP['c_maroon_gold'] || CERT_COLOR_PRESETS[0];
@@ -287,6 +388,7 @@
 
   function getActiveCertStyle() {
     if (!ST.certStyle) ST.certStyle = loadCertStyle();
+  ST.certTypo = loadCertTypo();
     const cur = ST.certStyle;
     const p = CERT_PRESET_MAP[cur.presetId];
     return {
@@ -365,7 +467,7 @@
     // Certificate state
     certMode: 'pos',            // 'pos' | 'par'
     certLayout: 'a4l',          // 'a4l' | 'a42'
-    certTpl: 'royal_ornate',    // 'royal_ornate' | 'emerald_shield' | 'royal_silver' | 'minimal_wave' | 'classic_simple'
+    certTpl: 'sp1',    // 'royal_ornate' | 'emerald_shield' | 'royal_silver' | 'minimal_wave' | 'classic_simple'
     certTheme: 'gold',          // legacy fallback
     certPresetOpen: true,       // ৪০ কালার প্রিসেট স্টুডিও খোলা/বন্ধ (সরাসরি দেখাবে)
     certPresetCat: 'all',       // 'all' | 'blue' | 'red' | 'green' | 'purple' | 'warm' | 'dark'
@@ -374,6 +476,8 @@
     certPhoto: false,
     certQr: true,
     certShowClassRoll: true,
+    certShowDivision: true,
+    certTypo: null,
     certShowChest: true,
     certLang: 'en',             // 'en' | 'bn'
     certSearch: '',
@@ -468,7 +572,7 @@
       ${zoom ? `html{zoom:${zoom}}body{background:#475569;padding:10px 0}body::before{display:none}.pg{position:relative;isolation:isolate;width:${land ? 297 : 210}mm;min-height:${land ? 210 : 297}mm;padding:6mm;margin:0 auto 12px;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.45);page-break-after:auto}${hideWm ? '' : `.pg::before{content:"";position:absolute;inset:0;z-index:-1;background:url("${wm}") center/68% no-repeat;opacity:.06}`}` : ''}
     `;
     const autoPrint = zoom ? '' : '<' + 'script>window.onload=function(){setTimeout(function(){window.print()},350)};</' + 'script>';
-    return `<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><title>${SA.esc(title)}</title><link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Hind+Siliguri:wght@400;600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,600;1,700&display=swap" rel="stylesheet"><style>${baseCss}</style></head><body>${innerHtml}${autoPrint}</body></html>`;
+    return `<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><title>${SA.esc(title)}</title><link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cinzel:wght@600;700;800;900&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Great+Vibes&family=Hind+Siliguri:wght@400;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Lora:ital,wght@0,500;0,700;1,500;1,700&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@600;700;800;900&family=Oswald:wght@600;700&family=Pinyon+Script&family=Playfair+Display:ital,wght@0,700;0,900;1,600;1,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Poppins:wght@500;600;700&family=Sacramento&display=swap" rel="stylesheet"><style>${baseCss}</style></head><body>${innerHtml}${autoPrint}</body></html>`;
   }
 
   let _pvBlobUrl = null;
@@ -2623,101 +2727,120 @@
   function certBodyEnglishHtml(x, cCfg, st, tpl, isTwo) {
     const isBn = ST.certLang === 'bn';
     const isPos = !!x.pos;
+    const isBlank = !!x.isBlank;
+    const ty = getCertTypo();
+    const sc = isTwo ? 0.72 : 1;
+    const nameFs = Math.round((Number(ty.nameSize) || 38) * sc);
+    const bodyFs = Math.round((Number(ty.bodySize) || 15) * sc);
+    const lh = Number(ty.lineHeight) || 1.48;
+    const nameFontCss = `"${ty.nameFont || 'Great Vibes'}","Playfair Display","Hind Siliguri",serif`;
+    const bodyFontCss = `"${ty.bodyFont || 'Lora'}","Hind Siliguri",serif`;
+    const nameCol = ty.nameColor || st.ink;
+    const bodyCol = ty.bodyColor || '#0f172a';
+    const isScriptName = /Vibes|Brush|Pinyon|Sacramento/i.test(ty.nameFont || '');
+
     const evObj = SA.getCurEvent ? (SA.getCurEvent() || {}) : {};
     const gpFallback = x.gp || evObj.gp || '';
     const circleFallback = x.circle || evObj.circle || '';
     const unitSubFallback = (!gpFallback && !circleFallback && cCfg.orgSub) ? cCfg.orgSub : '';
 
-    const showCr = ST.certShowClassRoll !== false && (x.cls || x.roll);
-    const showChest = ST.certShowChest !== false && !!x.chest;
+    const showClass = ST.certShowClassRoll !== false && (isBlank || !!x.cls);
+    const showDiv = ST.certShowDivision !== false && (isBlank || !!x.group);
+    const showChest = ST.certShowChest !== false && (isBlank || !!x.chest);
     const extraTxt = isPos ? cCfg.extraPos : cCfg.extraPar;
-    const evFull = `${x.ev}${x.group ? ` (${x.group})` : ''}`;
+    const evFull = isBlank ? '................................................' : (x.ev || '');
     const compName = `${cCfg.eventBanner || (isBn ? 'বার্ষিক ক্রীড়া প্রতিযোগিতা' : 'Annual Sports Competition')}${cCfg.eventYear ? ' – ' + cCfg.eventYear : ''}`;
 
     const unitParts = [];
-    if (x.school) unitParts.push(`<b>${SA.esc(x.school)}</b>`);
-    if (gpFallback && (!x.school || !String(x.school).includes(gpFallback))) unitParts.push(SA.esc(gpFallback));
-    else if (circleFallback && (!x.school || !String(x.school).includes(circleFallback))) unitParts.push(SA.esc(circleFallback));
-    else if (!x.school && unitSubFallback) unitParts.push(SA.esc(unitSubFallback));
+    if (isBlank) {
+      unitParts.push('<span class="ct-u" style="min-width:46mm">&nbsp;</span>');
+    } else {
+      if (x.school) unitParts.push(`<b>${SA.esc(x.school)}</b>`);
+      if (gpFallback && (!x.school || !String(x.school).includes(gpFallback))) unitParts.push(SA.esc(gpFallback));
+      else if (circleFallback && (!x.school || !String(x.school).includes(circleFallback))) unitParts.push(SA.esc(circleFallback));
+      else if (!x.school && unitSubFallback) unitParts.push(SA.esc(unitSubFallback));
+    }
+
+    const blankDot = w => `<span class="ct-u" style="min-width:${w}mm">&nbsp;</span>`;
 
     let posNice, crLine, posBadge, leadLine, evBox, certBy;
 
     if (isBn) {
       const posBnMap = { '1st': 'প্রথম স্থান', '2nd': 'দ্বিতীয় স্থান', '3rd': 'তৃতীয় স্থান', '4th': 'চতুর্থ স্থান' };
-      posNice = posBnMap[x.pos] || (x.pos ? `${x.pos} স্থান` : '');
+      posNice = isBlank ? '..................' : (posBnMap[x.pos] || (x.pos ? `${x.pos} স্থান` : ''));
       const crParts = [];
-      if (showCr) {
-        if (x.cls) crParts.push(`শ্রেণি <span class="ct-u">${SA.esc(x.cls)}</span>`);
-        if (x.roll) crParts.push(`রোল নং <span class="ct-u">${SA.esc(x.roll)}</span>`);
-      }
-      if (showChest) crParts.push(`চেস্ট নং <span class="ct-u">${SA.esc(x.chest)}</span>`);
+      if (showDiv) crParts.push(`বিভাগ: <span class="ct-u">${isBlank ? '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' : SA.esc(x.group)}</span>`);
+      if (showClass) crParts.push(`শ্রেণি: <span class="ct-u">${isBlank ? '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' : SA.esc(x.cls)}</span>`);
+      if (showChest) crParts.push(`চেস্ট নং: <span class="ct-u">${isBlank ? '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' : SA.esc(x.chest)}</span>`);
       const unitStr = unitParts.length ? `${unitParts.join(', ')}-এর` : '';
-      crLine = [unitStr, crParts.join(', ')].filter(Boolean).join(' ');
+      crLine = [unitStr, crParts.join(' • ')].filter(Boolean).join(' ');
 
       posBadge = isPos
-        ? (tpl === 'emerald_shield' || tpl === 'royal_silver'
-            ? `<div class="ct-pos-row"><span class="ct-mini-l">${certSvgLaurel(st.acc, false)}</span><div class="ct-pos-rib" style="background:linear-gradient(180deg,${shadeHex(st.pri, 14)},${st.pri} 55%,${st.dark});border-color:${st.acc};color:${mixHex(st.acc, '#ffffff', 0.55)}">${SA.esc(posNice)}</div><span class="ct-mini-l">${certSvgLaurel(st.acc, true)}</span></div>`
-            : `<div class="ct-pos-inline">এবং <span class="ct-pos-pill" style="background:linear-gradient(180deg,${mixHex(st.acc, '#ffffff', 0.58)},${st.acc});border-color:${shadeHex(st.acc, -26)};color:${st.dark}">${SA.esc(posNice)}</span> অধিকার করেছেন — ইভেন্ট:</div>`)
-        : `<div class="ct-pos-inline"><b>${SA.esc(compName)}</b>-এ সক্রিয়ভাবে অংশগ্রহণ করেছেন — ইভেন্ট:</div>`;
+        ? `<div class="ct-pos-inline" style="color:${bodyCol}">এবং <span class="ct-pos-pill" style="background:linear-gradient(180deg,${mixHex(st.acc, '#ffffff', 0.58)},${st.acc});border-color:${shadeHex(st.acc, -26)};color:${st.dark}">${posNice}</span> অধিকার করেছেন — ইভেন্ট:</div>`
+        : `<div class="ct-pos-inline" style="color:${bodyCol}"><b>${SA.esc(compName)}</b>-এ সক্রিয়ভাবে অংশগ্রহণ করেছেন — ইভেন্ট:</div>`;
 
       leadLine = isPos
-        ? `<div class="ct-line">${crLine ? crLine + ' ' : ''}<b style="color:${st.pri}">${SA.esc(compName)}</b>-এ অংশগ্রহণ করে</div>`
-        : (crLine ? `<div class="ct-line">${crLine}</div>` : '');
+        ? `<div class="ct-line" style="color:${bodyCol}">${crLine ? crLine + ' ' : ''}<b style="color:${st.pri}">${SA.esc(compName)}</b>-এ অংশগ্রহণ করে</div>`
+        : (crLine ? `<div class="ct-line" style="color:${bodyCol}">${crLine}</div>` : '');
 
-      evBox = (tpl === 'royal_ornate' || tpl === 'minimal_wave')
-        ? `<div class="ct-ev-row"><span class="ct-mini-l">${certSvgLaurel(st.acc, false)}</span><div class="ct-ev-pill" style="background:${mixHex(st.acc, '#ffffff', 0.80)};border-color:${st.acc};color:${st.ink}">${SA.esc(evFull)}</div><span class="ct-mini-l">${certSvgLaurel(st.acc, true)}</span></div>`
-        : `<div class="ct-line" style="margin-top:${isTwo ? '1.2mm' : '2mm'}">ইভেন্ট: <span class="ct-u" style="color:${st.ink};border-bottom-color:${st.acc}">${SA.esc(evFull)}</span></div>`;
+      evBox = `<div class="ct-ev-row"><span class="ct-mini-l">${certSvgLaurel(st.acc, false)}</span><div class="ct-ev-pill" style="background:${mixHex(st.acc, '#ffffff', 0.80)};border-color:${st.acc};color:${st.ink}">${isBlank ? evFull : SA.esc(evFull)}</div><span class="ct-mini-l">${certSvgLaurel(st.acc, true)}</span></div>`;
 
-      certBy = tpl === 'royal_silver'
-        ? `<div class="ct-certify-rib" style="background:linear-gradient(90deg,${st.dark},${st.pri},${st.dark});border-color:${st.acc}">এই মর্মে শংসাপত্র প্রদান করা হচ্ছে যে</div>`
-        : `<div class="ct-certify"><span class="ct-hr" style="background:${st.acc}"></span><span>এই মর্মে শংসাপত্র প্রদান করা হচ্ছে যে</span><span class="ct-hr" style="background:${st.acc}"></span></div>`;
+      certBy = `<div class="ct-certify" style="color:${bodyCol}"><span class="ct-hr" style="background:${st.acc}"></span><span>এই মর্মে শংসাপত্র প্রদান করা হচ্ছে যে</span><span class="ct-hr" style="background:${st.acc}"></span></div>`;
     } else {
       const posWordMap = { '1st': 'First Position', '2nd': 'Second Position', '3rd': 'Third Position', '4th': 'Fourth Position' };
-      posNice = posWordMap[x.pos] || (x.pos ? `${x.pos} Position` : '');
+      posNice = isBlank ? '....................' : (posWordMap[x.pos] || (x.pos ? `${x.pos} Position` : ''));
       const crParts = [];
-      if (showCr) {
-        if (x.cls) crParts.push(`Class <span class="ct-u">${SA.esc(x.cls)}</span>`);
-        if (x.roll) crParts.push(`Roll No. <span class="ct-u">${SA.esc(x.roll)}</span>`);
-      }
-      if (showChest) crParts.push(`Chest No. <span class="ct-u">${SA.esc(x.chest)}</span>`);
+      if (showDiv) crParts.push(`Division <span class="ct-u">${isBlank ? '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' : SA.esc(x.group)}</span>`);
+      if (showClass) crParts.push(`Class <span class="ct-u">${isBlank ? '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' : SA.esc(x.cls)}</span>`);
+      if (showChest) crParts.push(`Chest No. <span class="ct-u">${isBlank ? '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' : SA.esc(x.chest)}</span>`);
       const unitStr = unitParts.length ? `of ${unitParts.join(', ')}` : '';
-      crLine = crParts.length
-        ? `${showCr && x.cls ? 'a student of ' : ''}${crParts.join(', ')}${unitStr ? ' ' + unitStr : ''}`
-        : unitStr;
+      crLine = [crParts.join(', '), unitStr].filter(Boolean).join(' ');
 
       posBadge = isPos
         ? (tpl === 'emerald_shield' || tpl === 'royal_silver'
-            ? `<div class="ct-pos-row"><span class="ct-mini-l">${certSvgLaurel(st.acc, false)}</span><div class="ct-pos-rib" style="background:linear-gradient(180deg,${shadeHex(st.pri, 14)},${st.pri} 55%,${st.dark});border-color:${st.acc};color:${mixHex(st.acc, '#ffffff', 0.55)}">${SA.esc(posNice.toUpperCase())}</div><span class="ct-mini-l">${certSvgLaurel(st.acc, true)}</span></div>`
-            : `<div class="ct-pos-inline">and secured <span class="ct-pos-pill" style="background:linear-gradient(180deg,${mixHex(st.acc, '#ffffff', 0.58)},${st.acc});border-color:${shadeHex(st.acc, -26)};color:${st.dark}">${SA.esc(posNice)}</span> in the event of</div>`)
-        : `<div class="ct-pos-inline">has actively participated in the <b>${SA.esc(compName)}</b> in the event of</div>`;
+            ? `<div class="ct-pos-row"><span class="ct-mini-l">${certSvgLaurel(st.acc, false)}</span><div class="ct-pos-rib" style="background:linear-gradient(180deg,${shadeHex(st.pri, 14)},${st.pri} 55%,${st.dark});border-color:${st.acc};color:${mixHex(st.acc, '#ffffff', 0.55)}">${isBlank ? posNice : SA.esc(posNice.toUpperCase())}</div><span class="ct-mini-l">${certSvgLaurel(st.acc, true)}</span></div>`
+            : `<div class="ct-pos-inline" style="color:${bodyCol}">and secured <span class="ct-pos-pill" style="background:linear-gradient(180deg,${mixHex(st.acc, '#ffffff', 0.58)},${st.acc});border-color:${shadeHex(st.acc, -26)};color:${st.dark}">${isBlank ? posNice : SA.esc(posNice)}</span> in the event of</div>`)
+        : `<div class="ct-pos-inline" style="color:${bodyCol}">has actively participated in the <b>${SA.esc(compName)}</b> in the event of</div>`;
 
       leadLine = isPos
-        ? `<div class="ct-line">${crLine ? crLine + ' ' : ''}has participated in the <b style="color:${st.pri}">${SA.esc(compName)}</b></div>`
-        : (crLine ? `<div class="ct-line">${crLine}</div>` : '');
+        ? `<div class="ct-line" style="color:${bodyCol}">${crLine ? crLine + ' ' : ''}has participated in the <b style="color:${st.pri}">${SA.esc(compName)}</b></div>`
+        : (crLine ? `<div class="ct-line" style="color:${bodyCol}">${crLine}</div>` : '');
 
-      evBox = (tpl === 'royal_ornate' || tpl === 'minimal_wave')
-        ? `<div class="ct-ev-row"><span class="ct-mini-l">${certSvgLaurel(st.acc, false)}</span><div class="ct-ev-pill" style="background:${mixHex(st.acc, '#ffffff', 0.80)};border-color:${st.acc};color:${st.ink}">${SA.esc(evFull)}</div><span class="ct-mini-l">${certSvgLaurel(st.acc, true)}</span></div>`
-        : `<div class="ct-line" style="margin-top:${isTwo ? '1.2mm' : '2mm'}">in the event of <span class="ct-u" style="color:${st.ink};border-bottom-color:${st.acc}">${SA.esc(evFull)}</span></div>`;
+      evBox = (tpl === 'emerald_shield' || tpl === 'royal_silver')
+        ? `<div class="ct-line" style="margin-top:${isTwo ? '1.2mm' : '2mm'};color:${bodyCol}">in the event of <span class="ct-u" style="color:${st.ink};border-bottom-color:${st.acc}">${isBlank ? evFull : SA.esc(evFull)}</span></div>`
+        : `<div class="ct-ev-row"><span class="ct-mini-l">${certSvgLaurel(st.acc, false)}</span><div class="ct-ev-pill" style="background:${mixHex(st.acc, '#ffffff', 0.80)};border-color:${st.acc};color:${st.ink}">${isBlank ? evFull : SA.esc(evFull)}</div><span class="ct-mini-l">${certSvgLaurel(st.acc, true)}</span></div>`;
 
       certBy = tpl === 'royal_silver'
         ? `<div class="ct-certify-rib" style="background:linear-gradient(90deg,${st.dark},${st.pri},${st.dark});border-color:${st.acc}">This is to certify that</div>`
-        : `<div class="ct-certify"><span class="ct-hr" style="background:${st.acc}"></span><span>This is to certify that</span><span class="ct-hr" style="background:${st.acc}"></span></div>`;
+        : `<div class="ct-certify" style="color:${bodyCol}"><span class="ct-hr" style="background:${st.acc}"></span><span>This is to certify that</span><span class="ct-hr" style="background:${st.acc}"></span></div>`;
     }
 
     const coOrgHtml = cCfg.coOrg ? `<div class="ct-coorg" style="color:${st.dark}">${SA.esc(cCfg.coOrg)}</div>` : '';
     const orgSubVal = cCfg.orgSub || '';
     const venueDateInline = (cCfg.venue && !orgSubVal.includes(cCfg.venue))
-      ? `<div class="ct-extra">${isBn ? 'স্থান:' : 'Held at'} <b>${SA.esc(cCfg.venue)}</b>${cCfg.date ? (isBn ? ' • তারিখ: ' : ' on ') + '<b>' + SA.esc(cCfg.date) + '</b>' : ''}</div>`
+      ? `<div class="ct-extra" style="color:${bodyCol}">${isBn ? 'স্থান:' : 'Held at'} <b>${SA.esc(cCfg.venue)}</b>${cCfg.date ? (isBn ? ' • তারিখ: ' : ' on ') + '<b>' + SA.esc(cCfg.date) + '</b>' : ''}</div>`
       : '';
+
+    const nameDisp = isBlank ? '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' : SA.esc(x.name || (isBn ? 'প্রতিযোগীর নাম' : 'Participant Name'));
+    // Auto-shrink very long names slightly so they fit cleanly on one line
+    const nameLen = String(x.name || '').length;
+    const adjNameFs = (!isBlank && nameLen > 24) ? Math.max(16, Math.round(nameFs * (24 / nameLen))) : nameFs;
+
     return `
-      ${certBy}
-      <div class="ct-name" style="color:${st.ink};border-bottom-color:${st.acc}">${SA.esc(x.name || (isBn ? 'প্রতিযোগীর নাম' : 'Participant Name'))}</div>
-      ${leadLine}
-      ${posBadge}
-      ${evBox}
-      ${coOrgHtml}
-      ${venueDateInline}
-      ${extraTxt ? `<div class="ct-extra">${SA.esc(extraTxt)}</div>` : ''}`;
+      <div style="font-family:${bodyFontCss};font-size:${bodyFs}px;line-height:${lh};color:${bodyCol}">
+        <div style="transform:translateY(${(Number(ty.offsetName) || 0) * sc}mm)">
+          ${certBy}
+          <div class="ct-name" style="font-family:${nameFontCss};font-size:${adjNameFs}px;font-style:${isScriptName ? 'normal' : 'italic'};font-weight:${isScriptName ? '400' : '900'};color:${nameCol};border-bottom-color:${st.acc}">${nameDisp}</div>
+        </div>
+        <div style="transform:translateY(${(Number(ty.offsetBody) || 0) * sc}mm)">
+          ${leadLine}
+          ${posBadge}
+          ${evBox}
+          ${coOrgHtml}
+          ${venueDateInline}
+          ${extraTxt ? `<div class="ct-extra" style="color:${bodyCol}">${SA.esc(extraTxt)}</div>` : ''}
+        </div>
+      </div>`;
   }
 
   function getCertCardCss(tpl, isTwo) {
@@ -2861,7 +2984,79 @@
       minimal_wave:   absUrl('tpl-wave.webp')
     };
 
-    /* ----- ১. 🏆 রয়্যাল হেরিটেজ ওর্নেট (আপলোড করা ডিজাইন ২) ----- */
+    const ty = getCertTypo();
+    const sc = isTwo ? 0.72 : 1;
+    const headFontCss = `"${ty.headFont || 'Cinzel'}","Playfair Display","Hind Siliguri",serif`;
+    const subFontCss = `"${ty.subFont || 'Lora'}","Plus Jakarta Sans","Hind Siliguri",sans-serif`;
+    const headFs = Math.round((Number(ty.headSize) || 23) * sc);
+    const subFs = Math.round((Number(ty.subSize) || 14) * sc);
+    const headCol = ty.headColor || st.pri;
+    const tplDef = CERT_TEMPLATES.find(t => t.id === tpl);
+    const serialBadge = (ty.showSerial !== false && x.serial)
+      ? `<div style="position:absolute;top:${isTwo ? '4mm' : '6mm'};left:${isTwo ? '5mm' : '8mm'};z-index:7;font-family:${subFontCss};font-size:${isTwo ? '8px' : '10.5px'};font-weight:700;color:${st.dark};background:rgba(255,255,255,0.82);padding:1px 6px;border-radius:4px;border:1px solid ${st.acc}">Sl. No: ${SA.esc(x.serial)}</div>`
+      : '';
+
+    /* ----- নতুন ৯টি প্রিমিয়াম স্পোর্টস ডিজাইন (sp1..sp9) ও নিজস্ব আপলোড বর্ডার (custom_bg) ----- */
+    if ((tplDef && tplDef.img) || tpl === 'custom_bg') {
+      const bgSrc = tpl === 'custom_bg'
+        ? (ty.customBgImg || absUrl('tpl-sp1.webp'))
+        : absUrl(tplDef.img);
+      const useFilter = (!ty.keepOriginalBg && tpl !== 'custom_bg') ? certBgFilterCss('minimal_wave', st) : 'none';
+      const padT = Math.max(8, ((tplDef && tplDef.padTop) || 26) * sc);
+      const padB = Math.max(8, ((tplDef && tplDef.padBot) || 28) * sc);
+      const padS = Math.max(10, (((Number(ty.sidePad) || 0) > 0 ? Number(ty.sidePad) : ((tplDef && tplDef.padSide) || 30))) * sc);
+      const offAll = (Number(ty.offsetAll) || 0) * sc;
+      const offHead = (Number(ty.offsetHead) || 0) * sc;
+      const offSig = (Number(ty.offsetSig) || 0) * sc;
+
+      // Logo positioning (left / center / right)
+      const logoPos = ty.logoPos || 'left';
+      const logoFloating = (logoUrl && logoPos !== 'center')
+        ? `<div style="position:absolute;top:${isTwo ? '7mm' : '11mm'};${logoPos === 'right' ? `right:${isTwo ? '8mm' : '13mm'}` : `left:${isTwo ? '8mm' : '13mm'}`};z-index:7">${certLogoBadgeHtml(logoUrl, cCfg, st, 'free', isTwo)}</div>`
+        : '';
+      const logoCenter = (logoUrl && logoPos === 'center')
+        ? `<div style="margin-bottom:${isTwo ? '1mm' : '1.8mm'}">${certLogoBadgeHtml(logoUrl, cCfg, st, 'free', isTwo)}</div>`
+        : '';
+
+      // QR positioning (bottom_right / bottom_left / top_right)
+      const qrPos = ty.qrPos || 'bottom_right';
+      const qrPosCss = qrPos === 'bottom_left'
+        ? `bottom:${isTwo ? '6mm' : '9mm'};left:${isTwo ? '7mm' : '11mm'}`
+        : qrPos === 'top_right'
+          ? `top:${isTwo ? '7mm' : '11mm'};right:${isTwo ? '8mm' : '13mm'}`
+          : `bottom:${isTwo ? '6mm' : '9mm'};right:${isTwo ? '7mm' : '11mm'}`;
+      const qrFloating = qrSrc
+        ? `<div style="position:absolute;${qrPosCss};z-index:7">${qrHtml}</div>`
+        : '';
+      const phFloating = photoHtml
+        ? `<div style="position:absolute;top:${isTwo ? '26mm' : '38mm'};right:${isTwo ? '9mm' : '14mm'};z-index:7">${photoHtml}</div>`
+        : '';
+
+      return `
+        <div class="ct-card" style="background:${st.bg}">
+          <img class="ct-bg-svg" src="${SA.esc(bgSrc)}" style="object-fit:fill;filter:${useFilter}" alt="">
+          ${serialBadge}
+          ${logoFloating}
+          ${qrFloating}
+          ${phFloating}
+          <div class="ct-frame-in" style="padding:${padT.toFixed(1)}mm ${padS.toFixed(1)}mm ${padB.toFixed(1)}mm ${padS.toFixed(1)}mm;justify-content:flex-start;gap:${isTwo ? '1.1mm' : '1.8mm'};text-align:center;transform:translateY(${offAll.toFixed(1)}mm)">
+            <div style="transform:translateY(${offHead.toFixed(1)}mm)">
+              ${logoCenter}
+              <div class="ct-org" style="font-family:${headFontCss};font-size:${headFs}px;color:${headCol}">${SA.esc(orgName)}</div>
+              ${orgSub ? `<div class="ct-sub" style="font-family:${subFontCss};font-size:${subFs}px"><span class="ct-sub-line" style="background:${st.acc}"></span><span>${SA.esc(orgSub)}</span><span class="ct-sub-line" style="background:${st.acc}"></span></div>` : ''}
+              <div class="ct-ev-rib" style="font-family:${headFontCss};font-size:${Math.round(subFs * 1.05)}px;background:linear-gradient(180deg,${shadeHex(st.pri, 14)},${st.pri} 55%,${st.dark});border-color:${st.acc};color:#ffffff">${SA.esc(cCfg.eventBanner || 'ANNUAL SPORTS COMPETITION')}${cCfg.eventYear ? ' ' + SA.esc(cCfg.eventYear) : ''}</div>
+              <div class="ct-title-main" style="font-family:${headFontCss};font-size:${Math.round(headFs * 0.96)}px;color:${st.dark};margin-top:${isTwo ? '0.6mm' : '1.2mm'}">${SA.esc(heading)}</div>
+            </div>
+            <div style="width:100%">${certBodyEnglishHtml(x, cCfg, st, tpl, isTwo)}</div>
+            <div style="width:100%;margin-top:auto;padding-top:1mm;transform:translateY(${offSig.toFixed(1)}mm)">
+              ${certSignaturesHtml(cCfg, st, isTwo)}
+              ${cCfg.date ? `<div class="ct-date-pill" style="font-family:${subFontCss};border-color:${st.acc};color:${st.ink}">Date: ${SA.esc(cCfg.date)}</div>` : ''}
+            </div>
+          </div>
+        </div>`;
+    }
+
+        /* ----- ১. 🏆 রয়্যাল হেরিটেজ ওর্নেট (আপলোড করা ডিজাইন ২) ----- */
     if (tpl === 'royal_ornate') {
       return `
         <div class="ct-card" style="background:${st.bg}">
@@ -3021,10 +3216,10 @@
             pid: (a && a.id) || w.pid || w.chest,
             name: w.name || (a && a.name) || '',
             cls: (a && a.cls) || '',
-            roll: (a && a.chest) || w.chest || '',
+            chest: (a && a.chest) || w.chest || '',
             school: w.school || (a && a.origin && a.origin.school) || '',
             ev: SA.EVENTS.EN_MAP[r.ev] || r.ev,
-            group: `${r.cat.toUpperCase()}${r.sec ? ' - Group ' + r.sec : ''}`,
+            group: `${SA.Rules.catLabel(r.cat) ? (r.cat === 'boys' ? 'Boys' : r.cat === 'girls' ? 'Girls' : r.cat === 'cult' ? 'Cultural' : r.cat.toUpperCase()) : r.cat.toUpperCase()}${r.sec ? ' - Group ' + r.sec : ''}`,
             pos: posEn[w.pos - 1] || `${w.pos}th`,
             photo: (a && a.photo_url) || ''
           });
@@ -3040,25 +3235,46 @@
           pid: a.id,
           name: a.name,
           cls: a.cls || '',
-          roll: a.chest || '',
+          chest: a.chest || '',
           school: (a.origin && a.origin.school) || (u && u.name) || '',
           ev: (a.events || []).map(e => SA.EVENTS.EN_MAP[e] || e).join(' & '),
-          group: `${a.cat.toUpperCase()}${a.sec ? ' - Group ' + a.sec : ''}`,
+          group: `${a.cat === 'boys' ? 'Boys' : a.cat === 'girls' ? 'Girls' : a.cat === 'cult' ? 'Cultural' : a.cat.toUpperCase()}${a.sec ? ' - Group ' + a.sec : ''}`,
           pos: '',
           photo: a.photo_url || ''
         });
       });
     }
 
+    if (specificAthleteId === '__BLANK__') {
+      items = [{
+        pid: 'BLANK',
+        name: '',
+        cls: '',
+        chest: '',
+        school: '',
+        ev: '',
+        group: '',
+        pos: ST.certMode === 'pos' ? '1st' : '',
+        photo: '',
+        isBlank: true
+      }];
+    }
     if (!items.length) return null;
 
+    const yrStr = cCfg.eventYear || String(new Date().getFullYear());
+    items.forEach((it, idx) => {
+      it.serial = it.isBlank ? `SA-${yrStr}-____` : `SA-${yrStr}-${String(idx + 1).padStart(3, '0')}`;
+    });
+
     const st = getActiveCertStyle();
-    const tpl = ST.certTpl || 'royal_ornate';
+    const ty = getCertTypo();
+    const tpl = ST.certTpl || 'sp1';
     const isTwo = ST.certLayout === 'a42';
+    const pageMargin = ty.fullBleed ? '0mm' : '5mm';
     const baseHref = (global.location.href || '').split('#')[0];
     const ctx = { tpl, isTwo, hd, baseHref };
 
-    const css = `<style>@page{size:A4 ${isTwo ? 'portrait' : 'landscape'};margin:5mm}${getCertCardCss(tpl, isTwo)}${isTwo ? '.c2wrap{display:flex;flex-direction:column;gap:4.5mm}' : ''}</style>`;
+    const css = `<style>@page{size:A4 ${isTwo ? 'portrait' : 'landscape'};margin:${pageMargin}}${getCertCardCss(tpl, isTwo)}${isTwo ? '.c2wrap{display:flex;flex-direction:column;gap:4.5mm}' : ''}</style>`;
     let pages = '';
     if (isTwo) {
       for (let i = 0; i < items.length; i += 2) {
@@ -3091,7 +3307,7 @@
               pid: (a && a.id) || w.pid || '101',
               name: w.name || (a && a.name) || 'Amit Kumar Pal',
               cls: (a && a.cls) || 'V',
-              roll: (a && a.chest) || w.chest || '12',
+              chest: (a && a.chest) || w.chest || '105', serial: 'SA-2026-001',
               school: w.school || (a && a.origin && a.origin.school) || 'Daspur Primary School',
               ev: SA.EVENTS.EN_MAP[r.ev] || r.ev,
               group: `${r.cat.toUpperCase()}${r.sec ? ' - Group ' + r.sec : ''}`,
@@ -3111,7 +3327,7 @@
           pid: a.id,
           name: a.name,
           cls: a.cls || 'V',
-          roll: a.chest || '12',
+          chest: a.chest || '105', serial: 'SA-2026-001',
           school: (a.origin && a.origin.school) || (u && u.name) || 'Daspur Primary School',
           ev: (a.events && a.events.length) ? (SA.EVENTS.EN_MAP[a.events[0]] || a.events[0]) : '100 Metre Race',
           group: `${(a.cat || 'boys').toUpperCase()}${a.sec ? ' - Group ' + a.sec : ''}`,
@@ -3126,10 +3342,10 @@
         pid: 'SAMPLE-101',
         name: 'Amit Kumar Pal',
         cls: 'V',
-        roll: '12',
+        chest: '105', serial: 'SA-2026-001',
         school: 'Daspur Primary School',
         ev: '100 Metre Race',
-        group: 'BOYS - Group A',
+        group: 'Boys - Group A',
         pos: ST.certMode === 'pos' ? '1st' : '',
         photo: ''
       }
@@ -3670,6 +3886,144 @@
 
         ${certPresetStudioHtml}
 
+        ${(() => {
+          const ty = getCertTypo();
+          return `
+          <div style="margin:8px 0 12px;padding:12px;border-radius:14px;background:var(--pale);border:1.5px solid var(--bd)">
+            <div class="row-between" style="gap:8px;margin-bottom:8px">
+              <div>
+                <b style="color:var(--h);font-size:14px">🔤 ইংলিশ ফন্ট পেয়ার, ফন্ট সাইজ ও লেখা উপরে-নিচে সরানো</b>
+                <div class="mu" style="font-size:11.5px">হেডিং, সাবহেডিং, নাম ও বডি টেক্সটের ফন্ট, সাইজ এবং উপরে-নিচে (mm) পজিশন ইচ্ছামতো সেট করুন।</div>
+              </div>
+              <div class="row-gap" style="gap:5px">
+                <button type="button" class="b s" onclick="SA.Print.resetCertTypo()">↺ ফন্ট রিসেট</button>
+                <button type="button" class="b s p" onclick="SA.Print.openCertPresetPopup()">🪟 লাইভ পপ-আপ</button>
+              </div>
+            </div>
+
+            <div class="grid-2" style="gap:8px;margin-bottom:8px">
+              <div>
+                <label class="mu" style="font-weight:700">✨ প্রিমিয়াম ফন্ট পেয়ার (১ ক্লিকে সব ফন্ট)</label>
+                <select onchange="SA.Print.applyCertFontPair(this.value)">
+                  <option value="custom"${ty.pair === 'custom' ? ' selected' : ''}>কাস্টম ফন্ট কম্বিনেশন</option>
+                  ${CERT_FONT_PAIRS.map(fp => `<option value="${fp.id}"${ty.pair === fp.id ? ' selected' : ''}>${SA.esc(fp.label)}</option>`).join('')}
+                </select>
+              </div>
+              <div class="row-gap" style="align-items:flex-end;gap:6px;padding-bottom:6px">
+                <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;cursor:pointer">
+                  <input type="checkbox"${ty.keepOriginalBg !== false ? ' checked' : ''} onchange="SA.Print.setCertTypo('keepOriginalBg',this.checked)" style="width:15px;height:15px;min-height:15px;margin:0">
+                  নতুন ডিজাইনের আসল রঙ রাখুন
+                </label>
+                <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;cursor:pointer">
+                  <input type="checkbox"${ty.showSerial !== false ? ' checked' : ''} onchange="SA.Print.setCertTypo('showSerial',this.checked)" style="width:15px;height:15px;min-height:15px;margin:0">
+                  Sl. No. দেখান
+                </label>
+                <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;cursor:pointer">
+                  <input type="checkbox"${ty.fullBleed ? ' checked' : ''} onchange="SA.Print.setCertTypo('fullBleed',this.checked)" style="width:15px;height:15px;min-height:15px;margin:0">
+                  Full-Bleed (0mm)
+                </label>
+              </div>
+            </div>
+
+            <div class="grid-4" style="gap:6px;margin-bottom:8px">
+              <div>
+                <label class="mu">হেডিং ফন্ট</label>
+                <select onchange="SA.Print.setCertTypo('headFont',this.value,true)" style="font-size:12px">
+                  ${CERT_FONT_OPTIONS.map(([v, l]) => `<option value="${v}"${ty.headFont === v ? ' selected' : ''}>${l}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="mu">সাবহেডিং ফন্ট</label>
+                <select onchange="SA.Print.setCertTypo('subFont',this.value,true)" style="font-size:12px">
+                  ${CERT_FONT_OPTIONS.map(([v, l]) => `<option value="${v}"${ty.subFont === v ? ' selected' : ''}>${l}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="mu">প্রতিযোগীর নাম ফন্ট</label>
+                <select onchange="SA.Print.setCertTypo('nameFont',this.value,true)" style="font-size:12px">
+                  ${CERT_FONT_OPTIONS.map(([v, l]) => `<option value="${v}"${ty.nameFont === v ? ' selected' : ''}>${l}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="mu">বডি টেক্সট ফন্ট</label>
+                <select onchange="SA.Print.setCertTypo('bodyFont',this.value,true)" style="font-size:12px">
+                  ${CERT_FONT_OPTIONS.map(([v, l]) => `<option value="${v}"${ty.bodyFont === v ? ' selected' : ''}>${l}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+
+            <div class="grid-4" style="gap:6px;margin-bottom:8px">
+              <div>
+                <label class="mu">হেডিং সাইজ: <b>${ty.headSize}px</b></label>
+                <input type="range" min="15" max="36" value="${ty.headSize}" onchange="SA.Print.setCertTypo('headSize',+this.value)" style="margin:2px 0">
+              </div>
+              <div>
+                <label class="mu">সাবহেডিং সাইজ: <b>${ty.subSize}px</b></label>
+                <input type="range" min="10" max="22" value="${ty.subSize}" onchange="SA.Print.setCertTypo('subSize',+this.value)" style="margin:2px 0">
+              </div>
+              <div>
+                <label class="mu">নামের সাইজ: <b>${ty.nameSize}px</b></label>
+                <input type="range" min="22" max="54" value="${ty.nameSize}" onchange="SA.Print.setCertTypo('nameSize',+this.value)" style="margin:2px 0">
+              </div>
+              <div>
+                <label class="mu">বডি সাইজ: <b>${ty.bodySize}px</b></label>
+                <input type="range" min="11" max="22" value="${ty.bodySize}" onchange="SA.Print.setCertTypo('bodySize',+this.value)" style="margin:2px 0">
+              </div>
+            </div>
+
+            <div class="grid-4" style="gap:6px;margin-bottom:8px">
+              <div>
+                <label class="mu">↕️ পুরো লেখা উপরে/নিচে: <b>${ty.offsetAll}mm</b></label>
+                <input type="range" min="-20" max="20" value="${ty.offsetAll}" onchange="SA.Print.setCertTypo('offsetAll',+this.value)" style="margin:2px 0">
+              </div>
+              <div>
+                <label class="mu">↕️ হেডিং উপরে/নিচে: <b>${ty.offsetHead}mm</b></label>
+                <input type="range" min="-15" max="15" value="${ty.offsetHead}" onchange="SA.Print.setCertTypo('offsetHead',+this.value)" style="margin:2px 0">
+              </div>
+              <div>
+                <label class="mu">↕️ নাম উপরে/নিচে: <b>${ty.offsetName}mm</b></label>
+                <input type="range" min="-15" max="15" value="${ty.offsetName}" onchange="SA.Print.setCertTypo('offsetName',+this.value)" style="margin:2px 0">
+              </div>
+              <div>
+                <label class="mu">↕️ বডি / স্বাক্ষর: <b>${ty.offsetBody} / ${ty.offsetSig}mm</b></label>
+                <div style="display:flex;gap:4px">
+                  <input type="range" min="-15" max="15" value="${ty.offsetBody}" title="বডি উপরে/নিচে" onchange="SA.Print.setCertTypo('offsetBody',+this.value)" style="margin:2px 0">
+                  <input type="range" min="-15" max="15" value="${ty.offsetSig}" title="স্বাক্ষর উপরে/নিচে" onchange="SA.Print.setCertTypo('offsetSig',+this.value)" style="margin:2px 0">
+                </div>
+              </div>
+            </div>
+
+            <div class="grid-4" style="gap:6px;align-items:center">
+              <div>
+                <label class="mu">লাইন স্পেসিং: <b>${ty.lineHeight}</b></label>
+                <input type="range" min="1.15" max="1.85" step="0.05" value="${ty.lineHeight}" onchange="SA.Print.setCertTypo('lineHeight',+this.value)" style="margin:2px 0">
+              </div>
+              <div>
+                <label class="mu">লোগো পজিশন</label>
+                <select onchange="SA.Print.setCertTypo('logoPos',this.value)" style="font-size:12px">
+                  <option value="left"${ty.logoPos === 'left' ? ' selected' : ''}>বামে (Top-Left)</option>
+                  <option value="center"${ty.logoPos === 'center' ? ' selected' : ''}>মাঝে (Top-Center)</option>
+                  <option value="right"${ty.logoPos === 'right' ? ' selected' : ''}>ডানে (Top-Right)</option>
+                </select>
+              </div>
+              <div>
+                <label class="mu">QR পজিশন</label>
+                <select onchange="SA.Print.setCertTypo('qrPos',this.value)" style="font-size:12px">
+                  <option value="bottom_right"${ty.qrPos === 'bottom_right' ? ' selected' : ''}>ডান নিচে (Bottom-Right)</option>
+                  <option value="bottom_left"${ty.qrPos === 'bottom_left' ? ' selected' : ''}>বাম নিচে (Bottom-Left)</option>
+                  <option value="top_right"${ty.qrPos === 'top_right' ? ' selected' : ''}>ডান উপরে (Top-Right)</option>
+                </select>
+              </div>
+              <div class="row-gap" style="gap:6px;padding-top:14px">
+                <label title="হেডিং রঙ" style="font-size:11px;font-weight:700">H <input type="color" value="${ty.headColor || st.pri}" onchange="SA.Print.setCertTypo('headColor',this.value)" style="width:26px;height:24px;min-height:24px;padding:0;margin:0;vertical-align:middle"></label>
+                <label title="নামের রঙ" style="font-size:11px;font-weight:700">N <input type="color" value="${ty.nameColor || st.ink}" onchange="SA.Print.setCertTypo('nameColor',this.value)" style="width:26px;height:24px;min-height:24px;padding:0;margin:0;vertical-align:middle"></label>
+                <label title="বডি রঙ" style="font-size:11px;font-weight:700">B <input type="color" value="${ty.bodyColor || '#0f172a'}" onchange="SA.Print.setCertTypo('bodyColor',this.value)" style="width:26px;height:24px;min-height:24px;padding:0;margin:0;vertical-align:middle"></label>
+                <label class="b s" style="cursor:pointer;padding:2px 7px;min-height:26px;font-size:11px" title="নিজস্ব বর্ডার ছবি আপলোড">🖼️ বর্ডার<input type="file" accept="image/*" style="display:none" onchange="SA.Print.pickCustomCertBg(this)"></label>
+              </div>
+            </div>
+          </div>`;
+        })()}
+
         <div class="row-gap" style="margin:8px 0">
           <button type="button" class="b s${ST.certMode === 'pos' ? ' on' : ''}" onclick="SA.Print.setCertOpt('certMode','pos')">🏆 Achievement Certificate (১ম–৩য়)</button>
           <button type="button" class="b s${ST.certMode === 'par' ? ' on' : ''}" onclick="SA.Print.setCertOpt('certMode','par')">🎖️ Participation Certificate (সবাই)</button>
@@ -3677,7 +4031,8 @@
           <button type="button" class="b s${ST.certLayout === 'a42' ? ' on' : ''}" onclick="SA.Print.setCertOpt('certLayout','a42')">A4 পোর্ট্রেট (পৃষ্ঠায় ২টি)</button>
           <button type="button" class="b s${ST.certPhoto ? ' on' : ''}" onclick="SA.Print.setCertOpt('certPhoto',!${ST.certPhoto})">📷 ছবি: ${ST.certPhoto ? 'হ্যাঁ' : 'না'}</button>
           <button type="button" class="b s${ST.certQr !== false ? ' on' : ''}" onclick="SA.Print.setCertOpt('certQr',!${ST.certQr !== false})">📱 QR: ${ST.certQr !== false ? 'হ্যাঁ' : 'না'}</button>
-          <button type="button" class="b s${ST.certShowClassRoll !== false ? ' on' : ''}" onclick="SA.Print.setCertOpt('certShowClassRoll',!${ST.certShowClassRoll !== false})">🏷️ Class/Roll: ${ST.certShowClassRoll !== false ? 'হ্যাঁ' : 'না'}</button>
+          <button type="button" class="b s${ST.certShowDivision !== false ? ' on' : ''}" onclick="SA.Print.setCertOpt('certShowDivision',!${ST.certShowDivision !== false})">🏷️ বিভাগ (Division): ${ST.certShowDivision !== false ? 'হ্যাঁ' : 'না'}</button>
+          <button type="button" class="b s${ST.certShowClassRoll !== false ? ' on' : ''}" onclick="SA.Print.setCertOpt('certShowClassRoll',!${ST.certShowClassRoll !== false})">🎓 শ্রেণি (Class): ${ST.certShowClassRoll !== false ? 'হ্যাঁ' : 'না'}</button>
           <button type="button" class="b s${ST.certShowChest !== false ? ' on' : ''}" onclick="SA.Print.setCertOpt('certShowChest',!${ST.certShowChest !== false})">🎽 Chest No: ${ST.certShowChest !== false ? 'হ্যাঁ' : 'না'}</button>
           <button type="button" class="b s${ST.certLang === 'bn' ? ' on' : ''}" onclick="SA.Print.setCertOpt('certLang','${ST.certLang === 'bn' ? 'en' : 'bn'}')">🌐 ভাষা: ${ST.certLang === 'bn' ? 'বাংলা' : 'English'}</button>
         </div>
@@ -3785,6 +4140,7 @@
           <button type="button" class="b s p" onclick="SA.Print.saveCertCfg()">💾 সার্টিফিকেট সেটআপ সেভ করুন</button>
           <button type="button" class="b p" onclick="SA.Print.previewCerts()">👁️ সার্টিফিকেট প্রিভিউ ও প্রিন্ট</button>
           <button type="button" class="b" onclick="SA.Print.openCertPresetPopup()">🪟 লাইভ পপ-আপ প্রিভিউ</button>
+          <button type="button" class="b" onclick="SA.Print.previewCerts('__BLANK__')">📝 ব্ল্যাঙ্ক সার্টিফিকেট প্রিন্ট</button>
           <button type="button" class="b" onclick="SA.Print.copyPortalLink()">🔗 ডিজিটাল যাচাই লিংক কপি</button>
         </div>
       </div>
@@ -4620,7 +4976,55 @@
       renderCertPopupIntoStage();
       if (showMsg) SA.toast(`সার্টিফিকেট কালার ${String(hex).toUpperCase()} সেভ হয়েছে ✔`);
     },
-    resetCertPreset() {
+    applyCertFontPair(pairId) {
+      const ty = getCertTypo();
+      const fp = CERT_FONT_PAIRS.find(x => x.id === pairId);
+      if (!fp) { ty.pair = 'custom'; saveCertTypo(); return; }
+      ty.pair = fp.id;
+      ty.headFont = fp.head;
+      ty.subFont = fp.sub;
+      ty.nameFont = fp.name;
+      ty.bodyFont = fp.body;
+      saveCertTypo();
+      const pvOpen = !!($('sa-pv-host') && $('sa-pv-host').innerHTML.trim());
+      SA.toast(`ফন্ট পেয়ার «${fp.label.split('(')[0].trim()}» সেট হয়েছে ✔`);
+      SA.Shell.render();
+      this._refreshCertPreviewIfOpen(pvOpen);
+    },
+    setCertTypo(k, v, markCustomPair) {
+      const ty = getCertTypo();
+      ty[k] = v;
+      if (markCustomPair) ty.pair = 'custom';
+      saveCertTypo();
+      const pvOpen = !!($('sa-pv-host') && $('sa-pv-host').innerHTML.trim());
+      SA.Shell.render();
+      this._refreshCertPreviewIfOpen(pvOpen);
+    },
+    resetCertTypo() {
+      ST.certTypo = defaultCertTypo();
+      saveCertTypo();
+      const pvOpen = !!($('sa-pv-host') && $('sa-pv-host').innerHTML.trim());
+      SA.toast('ফন্ট ও পজিশন ডিফল্টে রিসেট হয়েছে ✔');
+      SA.Shell.render();
+      this._refreshCertPreviewIfOpen(pvOpen);
+    },
+    pickCustomCertBg(inp) {
+      const f = inp && inp.files && inp.files[0];
+      if (!f) return;
+      const rd = new FileReader();
+      rd.onload = () => {
+        const ty = getCertTypo();
+        ty.customBgImg = String(rd.result || '');
+        ST.certTpl = 'custom_bg';
+        saveCertTypo();
+        const pvOpen = !!($('sa-pv-host') && $('sa-pv-host').innerHTML.trim());
+        SA.toast('নিজস্ব সার্টিফিকেট বর্ডার যুক্ত হয়েছে ✔');
+        SA.Shell.render();
+        this._refreshCertPreviewIfOpen(pvOpen);
+      };
+      rd.readAsDataURL(f);
+    },
+        resetCertPreset() {
       const pvOpen = !!($('sa-pv-host') && $('sa-pv-host').innerHTML.trim());
       ST.certStyle = defaultCertStyle();
       saveCertStyle();
