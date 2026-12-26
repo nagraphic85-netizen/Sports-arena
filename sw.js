@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sports-arena-v2-cache-v162';
+const CACHE_NAME = 'sports-arena-v2-cache-v163';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,8 @@ const CORE_ASSETS = [
   './favicon.png',
   './logo-na.png',
   './result-card-bg.webp',
+  './tpl-bkss-2027.webp',
+  './tpl-univ-achieve.webp',
   './apple-touch-icon.png',
   './icon-192.png',
   './icon-512.png',

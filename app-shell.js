@@ -1,3 +1,19 @@
+
+/* === Global safety guard for isOwnSchool (fixes ReferenceError in Results tab) === */
+try {
+  if (typeof Object.getOwnPropertyDescriptor(window, 'isOwnSchool') === 'undefined') {
+    Object.defineProperty(window, 'isOwnSchool', {
+      configurable: true,
+      get: function () {
+        try {
+          var ev = window.SA && SA.DB && SA.DB.getActiveEvent ? SA.DB.getActiveEvent() : null;
+          return !!(ev && ev.mode === 'intra');
+        } catch (_e) { return false; }
+      }
+    });
+  }
+} catch (_e) { window.isOwnSchool = false; }
+
 /* ============================================================================
    Sports Arena v2.0 — ধাপ ২: কেন্দ্রীয় রাউটার, ডুয়েল লগইন ও ৬-ট্যাব / ৩-ট্যাব শেল
    ============================================================================ */
@@ -103,6 +119,7 @@
             <span>🏟️ Sports Arena</span>
             <span class="hm-micro-sep"></span>
             <span class="mu" style="font-weight:700">v${SA.esc((SA.CONFIG && SA.CONFIG.VERSION) || '2.25')}</span>
+            ${events.length > 1 ? `<select onchange="SA.Shell.switchPublicEvent(+this.value)" style="width:auto;max-width:210px;min-height:28px;padding:2px 6px;margin:0;font-size:11.5px;font-weight:700;border-radius:8px;border:1px solid var(--acc);background:var(--cd-solid);color:var(--h)">${events.map(e => `<option value="${e.id}"${String(e.id) === String(curEv.id) ? ' selected' : ''}>🏟️ ${SA.esc(e.name)}</option>`).join('')}</select>` : ''}
             ${allRes.length ? `<button type="button" class="hm-micro-link" onclick="SA.Shell.setHome('overview')">📊 ${allRes.length}টি ফলাফল</button>` : ''}
             ${allNotices.length ? `<button type="button" class="hm-micro-link" onclick="SA.Shell.setHome('gal')">📎 ${allNotices.length} নোটিশ</button>` : ''}
             ${(SA.LiveTTS && SA.LiveTTS.isPublicLiveEnabled && SA.LiveTTS.isPublicLiveEnabled()) ? `<button type="button" class="hm-micro-link" style="background:var(--a1);color:#fff;border-color:var(--acc);font-weight:700" onclick="SA.LiveTTS.openScoreboard()">📺 লাইভ ফুল স্ক্রিন</button>` : ''}
@@ -682,6 +699,12 @@
       await SA.DB.loadPublicScope(evId);
       this.render();
     },
+    async switchPublicEvent(evId) {
+      SA.DB.state.eventId = evId;
+      try { localStorage.setItem('sa_v2_public_ev_id', String(evId)); } catch (_e) {}
+      try { await SA.DB.loadPublicScope(evId); } catch (_e) {}
+      this.render();
+    },
     async doLogin() {
       try {
         const s = await SA.Auth.login({
@@ -757,7 +780,14 @@
         try { restored = await SA.Auth.restoreSession(); } catch (_e) {}
         if (!SA.DEMO_LOCAL_ONLY) {
           if (!restored && !SA.Auth.session) {
-            try { await SA.DB.loadPublicScope(); } catch (_e) {}
+            try {
+              const qp = new URLSearchParams(global.location.search || '');
+              const urlEv = Number(qp.get('event') || 0);
+              const savedEv = Number((function(){ try { return localStorage.getItem('sa_v2_public_ev_id') || '0'; } catch(_e){ return '0'; } })());
+              const targetEv = urlEv || savedEv || undefined;
+              if (targetEv) SA.DB.state.eventId = targetEv;
+              await SA.DB.loadPublicScope(targetEv);
+            } catch (_e) {}
           } else if (restored) {
             UI.activeTab = restored.sessionMode === 'admin' ? 'dash' : 'entry';
           }
@@ -888,7 +918,7 @@ if (typeof window !== 'undefined' && window.SA) {
     ctx.fillStyle = '#013A11';
     ctx.fillRect(733, 206, 392, 44);
     const evTitle = resObj.ev || '';
-    drawFittedText(ctx, evTitle, 742, 229, 376, 34, '#FEF08A', true);
+    drawFittedText(ctx, evTitle, 740, 229, 380, 38, '#FEF08A', true);
 
     // 2. গ্রুপ (Cream Pill: dotted line x=693..944, y=268..304)
     ctx.fillStyle = '#FEF8E7';
@@ -896,7 +926,7 @@ if (typeof window !== 'undefined' && window.SA) {
     const catLbl = (SA.Rules && SA.Rules.catLabel) ? SA.Rules.catLabel(resObj.cat) : (resObj.cat || '');
     const secLbl = resObj.sec && SA.Rules && SA.Rules.secLabel ? SA.Rules.secLabel(resObj.cat, resObj.sec) : (resObj.sec || '');
     const grpText = `${catLbl}${secLbl ? ' • ' + secLbl : ''}`.trim();
-    drawFittedText(ctx, grpText, 700, 287, 240, 25, '#1E1B4B', true);
+    drawFittedText(ctx, grpText, 698, 287, 244, 29, '#1E1B4B', true);
 
     // 3. Winners (1st = center, 2nd = left, 3rd = right)
     const winners = Array.isArray(resObj.winners) ? resObj.winners : [];
@@ -950,8 +980,8 @@ if (typeof window !== 'undefined' && window.SA) {
 
       const dispName = win.name_bn || win.name || '—';
       const dispChest = win.chest ? String(win.chest) : '—';
-      drawFittedText(ctx, dispName, sl.nameTxt.x, sl.nameTxt.y, sl.nameTxt.maxW, 27, sl.nameTxt.col, true);
-      drawFittedText(ctx, dispChest, sl.chestTxt.x, sl.chestTxt.y, sl.chestTxt.maxW, 27, sl.chestTxt.col, true);
+      drawFittedText(ctx, dispName, sl.nameTxt.x, sl.nameTxt.y, sl.nameTxt.maxW, 35, sl.nameTxt.col, true);
+      drawFittedText(ctx, dispChest, sl.chestTxt.x, sl.chestTxt.y, sl.chestTxt.maxW, 37, sl.chestTxt.col, true);
 
       // Draw winner photo clipped cleanly inside rounded photo frame
       const phUrl = resolveWinnerPhoto(win);
