@@ -224,10 +224,13 @@
                 <button type="button" class="b s" onclick="SA.Shell.setHome('res')">সব দেখুন →</button>
               </div>
               ${latestRes.length ? latestRes.map(r => `
-                <div class="hm-pod-card">
+                <div class="hm-pod-card" style="cursor:pointer" onclick="SA.ResultCardPopup && SA.ResultCardPopup.openById('${SA.esc(r.id)}')">
                   <div class="hm-pod-ev">
                     <span>${SA.Rules.catLabel(r.cat)} ${SA.Rules.secLabel(r.cat, r.sec, false)} — ${SA.esc(r.ev)}</span>
-                    ${r.unit_name ? `<span class="badge">${SA.esc(r.unit_name)}</span>` : ''}
+                    <span class="row-gap" style="gap:4px">
+                      ${r.unit_name ? `<span class="badge">${SA.esc(r.unit_name)}</span>` : ''}
+                      <span class="badge ok" style="font-size:10.5px">🖼️ PNG কার্ড</span>
+                    </span>
                   </div>
                   ${(r.winners || []).slice(0, 3).map(w => `
                     <div class="hm-pod-row">
@@ -380,10 +383,13 @@
                 <h3>🏅 প্রকাশিত ফলাফল (${filteredRes.length})</h3>
               </div>
               ${filteredRes.length ? filteredRes.slice().reverse().map(r => `
-                <div class="hm-pod-card">
+                <div class="hm-pod-card" style="cursor:pointer" onclick="SA.ResultCardPopup && SA.ResultCardPopup.openById('${SA.esc(r.id)}')">
                   <div class="hm-pod-ev">
                     <span>${SA.Rules.catLabel(r.cat)} ${SA.Rules.secLabel(r.cat, r.sec, false)} — ${SA.esc(r.ev)}</span>
-                    ${r.unit_name ? `<span class="badge">${SA.esc(r.unit_name)}</span>` : ''}
+                    <span class="row-gap" style="gap:4px">
+                      ${r.unit_name ? `<span class="badge">${SA.esc(r.unit_name)}</span>` : ''}
+                      <span class="badge ok" style="font-size:10.5px">🖼️ PNG কার্ড</span>
+                    </span>
                   </div>
                   ${(r.winners || []).map(w => `
                     <div class="hm-pod-row">
@@ -505,7 +511,9 @@
     const base = buildHomeContent(true);
     try {
       const resList = (SA.DB && SA.DB.state && SA.DB.state.results) || [];
-      const cards = (SA.ResultsPromo && SA.ResultsPromo.renderPublishedHomeCards) ? SA.ResultsPromo.renderPublishedHomeCards(resList) : '';
+      const cards = (SA.ResultCardPopup && SA.ResultCardPopup.renderHomeGrid)
+        ? SA.ResultCardPopup.renderHomeGrid(resList)
+        : ((SA.ResultsPromo && SA.ResultsPromo.renderPublishedHomeCards) ? SA.ResultsPromo.renderPublishedHomeCards(resList) : '');
       return base + cards;
     } catch (_e) { return base; }
   }
@@ -785,3 +793,372 @@ if (typeof window !== 'undefined' && window.SA) {
     };
   }
 }
+
+
+/* ============================================================================
+   SA.ResultCardPopup — ক্রীড়া প্রতিযোগিতা PNG ফলাফল কার্ড পপ-আপ, ডাউনলোড ও WhatsApp শেয়ার
+   - আপলোড করা result-card-bg.webp (1536x1024) টেমপ্লেটে সূক্ষ্ম পজিশনিং
+   - হোম ট্যাবে যেকোনো ফলাফলে টাচ করলেই পপ-আপে PNG কার্ড দেখাবে
+   - সরাসরি WhatsApp শেয়ার (Web Share API ফাইল শেয়ার + ডেস্কটপ ফলব্যাক) ও PNG ডাউনলোড
+   ============================================================================ */
+;(function (global) {
+  'use strict';
+  const SA = (global.SA = global.SA || {});
+  const $ = id => document.getElementById(id);
+
+  const W = 1536, H = 1024;
+  let _bgImgPromise = null;
+  let _curDataUrl = '';
+  let _curBlob = null;
+  let _curRes = null;
+
+  function loadImg(url) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      if (!/^data:|^blob:/i.test(url)) img.crossOrigin = 'anonymous';
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = url;
+    });
+  }
+
+  function getBgImg() {
+    if (!_bgImgPromise) {
+      const url = (typeof global.SA_ASSET === 'function' && global.SA_ASSET('result-card-bg.webp')) || 'result-card-bg.webp';
+      _bgImgPromise = loadImg(url).catch(() => null);
+    }
+    return _bgImgPromise;
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  function drawFittedText(ctx, text, x, y, maxW, baseSize, color, bold) {
+    const str = String(text || '').trim();
+    if (!str) return;
+    let sz = baseSize;
+    ctx.fillStyle = color;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    while (sz > 15) {
+      ctx.font = `${bold ? '800' : '700'} ${sz}px "Hind Siliguri","Noto Sans Bengali",sans-serif`;
+      if (ctx.measureText(str).width <= maxW) break;
+      sz -= 1;
+    }
+    ctx.fillText(str, x, y);
+  }
+
+  function resolveWinnerPhoto(w) {
+    if (!w) return '';
+    if (w.photo_url) return w.photo_url;
+    const aths = (SA.DB && SA.DB.state && SA.DB.state.athletes) || [];
+    const hit = aths.find(a =>
+      (w.pid && String(a.id) === String(w.pid)) ||
+      (w.chest && String(a.chest) === String(w.chest))
+    );
+    return (hit && hit.photo_url) || '';
+  }
+
+  async function renderResultPngCanvas(resObj) {
+    const cvs = document.createElement('canvas');
+    cvs.width = W;
+    cvs.height = H;
+    const ctx = cvs.getContext('2d');
+
+    const bg = await getBgImg();
+    if (bg) {
+      ctx.drawImage(bg, 0, 0, W, H);
+    } else {
+      ctx.fillStyle = '#FFFDF5';
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    const curEv = (SA.DB && SA.DB.getActiveEvent && SA.DB.getActiveEvent()) || {};
+    const isIntra = curEv.mode === 'intra';
+
+    // 1. প্রতিযোগিতার নাম (Dark Green Banner: dotted line x=734..1122, y=206..250)
+    ctx.fillStyle = '#013A11';
+    ctx.fillRect(733, 206, 392, 44);
+    const evTitle = resObj.ev || '';
+    drawFittedText(ctx, evTitle, 742, 229, 376, 34, '#FEF08A', true);
+
+    // 2. গ্রুপ (Cream Pill: dotted line x=693..944, y=268..304)
+    ctx.fillStyle = '#FEF8E7';
+    ctx.fillRect(692, 269, 254, 34);
+    const catLbl = (SA.Rules && SA.Rules.catLabel) ? SA.Rules.catLabel(resObj.cat) : (resObj.cat || '');
+    const secLbl = resObj.sec && SA.Rules && SA.Rules.secLabel ? SA.Rules.secLabel(resObj.cat, resObj.sec) : (resObj.sec || '');
+    const grpText = `${catLbl}${secLbl ? ' • ' + secLbl : ''}`.trim();
+    drawFittedText(ctx, grpText, 700, 287, 240, 25, '#1E1B4B', true);
+
+    // 3. Winners (1st = center, 2nd = left, 3rd = right)
+    const winners = Array.isArray(resObj.winners) ? resObj.winners : [];
+    const w1 = winners.find(x => Number(x.pos) === 1) || winners[0] || null;
+    const w2 = winners.find(x => Number(x.pos) === 2) || winners[1] || null;
+    const w3 = winners.find(x => Number(x.pos) === 3) || winners[2] || null;
+
+    const slots = [
+      {
+        w: w2,
+        photo: { x: 222, y: 482, w: 174, h: 222, r: 22 },
+        nameCover: { x: 206, y: 721, w: 280, h: 37, bg: '#FEFCF3' },
+        nameTxt: { x: 214, y: 740, maxW: 268, col: '#0F2A6B' },
+        chestCover: { x: 299, y: 783, w: 187, h: 35, bg: '#FEFEF9' },
+        chestTxt: { x: 308, y: 801, maxW: 174, col: '#0F2A6B' },
+        ribbonCol: 'rgba(15, 42, 107, 0.86)'
+      },
+      {
+        w: w1,
+        photo: { x: 682, y: 535, w: 172, h: 193, r: 22 },
+        nameCover: { x: 688, y: 739, w: 274, h: 35, bg: '#FEFBEF' },
+        nameTxt: { x: 696, y: 757, maxW: 262, col: '#7F1D1D' },
+        chestCover: { x: 782, y: 799, w: 188, h: 35, bg: '#FDFDF5' },
+        chestTxt: { x: 790, y: 817, maxW: 176, col: '#7F1D1D' },
+        ribbonCol: 'rgba(127, 29, 29, 0.88)'
+      },
+      {
+        w: w3,
+        photo: { x: 1182, y: 482, w: 176, h: 222, r: 22 },
+        nameCover: { x: 1172, y: 721, w: 282, h: 37, bg: '#FEFDF3' },
+        nameTxt: { x: 1180, y: 740, maxW: 270, col: '#14532D' },
+        chestCover: { x: 1264, y: 783, w: 190, h: 35, bg: '#FCFDF6' },
+        chestTxt: { x: 1272, y: 801, maxW: 178, col: '#14532D' },
+        ribbonCol: 'rgba(20, 83, 45, 0.86)'
+      }
+    ];
+
+    for (const sl of slots) {
+      const win = sl.w;
+      // Cover dotted lines cleanly
+      ctx.fillStyle = sl.nameCover.bg;
+      ctx.fillRect(sl.nameCover.x, sl.nameCover.y, sl.nameCover.w, sl.nameCover.h);
+      ctx.fillStyle = sl.chestCover.bg;
+      ctx.fillRect(sl.chestCover.x, sl.chestCover.y, sl.chestCover.w, sl.chestCover.h);
+
+      if (!win) {
+        drawFittedText(ctx, '—', sl.nameTxt.x, sl.nameTxt.y, sl.nameTxt.maxW, 24, sl.nameTxt.col, true);
+        drawFittedText(ctx, '—', sl.chestTxt.x, sl.chestTxt.y, sl.chestTxt.maxW, 24, sl.chestTxt.col, true);
+        continue;
+      }
+
+      const dispName = win.name_bn || win.name || '—';
+      const dispChest = win.chest ? String(win.chest) : '—';
+      drawFittedText(ctx, dispName, sl.nameTxt.x, sl.nameTxt.y, sl.nameTxt.maxW, 27, sl.nameTxt.col, true);
+      drawFittedText(ctx, dispChest, sl.chestTxt.x, sl.chestTxt.y, sl.chestTxt.maxW, 27, sl.chestTxt.col, true);
+
+      // Draw winner photo clipped cleanly inside rounded photo frame
+      const phUrl = resolveWinnerPhoto(win);
+      if (phUrl) {
+        try {
+          const pImg = await loadImg(phUrl);
+          ctx.save();
+          roundRectPath(ctx, sl.photo.x, sl.photo.y, sl.photo.w, sl.photo.h, sl.photo.r);
+          ctx.clip();
+          const scale = Math.max(sl.photo.w / pImg.width, sl.photo.h / pImg.height);
+          const dw = pImg.width * scale;
+          const dh = pImg.height * scale;
+          const dx = sl.photo.x + (sl.photo.w - dw) / 2;
+          const dy = sl.photo.y + (sl.photo.h - dh) / 2.6;
+          ctx.drawImage(pImg, dx, dy, dw, dh);
+          ctx.restore();
+        } catch (_e) {}
+      }
+
+      // In Inter-School / Chain mode, show School Name ribbon cleanly at bottom of photo frame
+      const sch = !isIntra ? String(win.school || win.unit_name || '').trim() : '';
+      if (sch) {
+        ctx.save();
+        roundRectPath(ctx, sl.photo.x, sl.photo.y, sl.photo.w, sl.photo.h, sl.photo.r);
+        ctx.clip();
+        const rh = 30;
+        const ry = sl.photo.y + sl.photo.h - rh;
+        ctx.fillStyle = sl.ribbonCol;
+        ctx.fillRect(sl.photo.x, ry, sl.photo.w, rh);
+        let ssz = 16;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        while (ssz > 11) {
+          ctx.font = `700 ${ssz}px "Hind Siliguri","Noto Sans Bengali",sans-serif`;
+          if (ctx.measureText(sch).width <= sl.photo.w - 12) break;
+          ssz -= 1;
+        }
+        ctx.fillText(sch, sl.photo.x + sl.photo.w / 2, ry + rh / 2);
+        ctx.restore();
+      }
+    }
+
+    return cvs;
+  }
+
+  function ensurePopupEl() {
+    let ov = $('sa-rcp-ov');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'sa-rcp-ov';
+      ov.style.cssText = 'position:fixed;inset:0;z-index:2700;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(15,23,42,0.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)';
+      ov.addEventListener('click', e => { if (e.target === ov) SA.ResultCardPopup.close(); });
+      document.body.appendChild(ov);
+    }
+    return ov;
+  }
+
+  function buildShareCaption(r) {
+    if (!r) return 'Sports Arena ফলাফল';
+    const ev = (SA.DB && SA.DB.getActiveEvent && SA.DB.getActiveEvent()) || {};
+    const catLbl = (SA.Rules && SA.Rules.catLabel) ? SA.Rules.catLabel(r.cat) : (r.cat || '');
+    const secLbl = r.sec && SA.Rules && SA.Rules.secLabel ? SA.Rules.secLabel(r.cat, r.sec) : (r.sec || '');
+    const lines = [
+      `🏆 *${ev.name || 'ক্রীড়া প্রতিযোগিতা'}*`,
+      `📌 ইভেন্ট: *${r.ev || ''}* (${catLbl}${secLbl ? ' ' + secLbl : ''})`,
+      ''
+    ];
+    (r.winners || []).slice(0, 3).forEach(w => {
+      const m = w.pos === 1 ? '🥇 ১ম' : w.pos === 2 ? '🥈 ২য়' : '🥉 ৩য়';
+      lines.push(`${m}: ${w.name_bn || w.name || ''} ${w.chest ? '(চেস্ট #' + w.chest + ')' : ''}${w.school && ev.mode !== 'intra' ? ' — ' + w.school : ''}`);
+    });
+    return lines.join('\n');
+  }
+
+  SA.ResultCardPopup = {
+    renderHomeGrid(resList) {
+      const list = Array.isArray(resList) ? resList.slice().reverse() : [];
+      if (!list.length) return '';
+      const curEv = (SA.DB && SA.DB.getActiveEvent && SA.DB.getActiveEvent()) || {};
+      const isIntra = curEv.mode === 'intra';
+      return `
+        <div class="hm-panel" style="margin-top:10px">
+          <div class="hm-sec-head" style="margin-bottom:8px">
+            <h3 style="margin:0">🏆 প্রকাশিত ফলাফল কার্ড (${list.length}টি)</h3>
+            <span class="badge ok" style="font-size:11px">👆 টাচ করলেই PNG কার্ড পপ-আপ</span>
+          </div>
+          <div class="grid-2" style="gap:10px">
+            ${list.map(r => {
+              const catLbl = (SA.Rules && SA.Rules.catLabel) ? SA.Rules.catLabel(r.cat) : (r.cat || '');
+              const secLbl = r.sec && SA.Rules && SA.Rules.secLabel ? SA.Rules.secLabel(r.cat, r.sec, false) : (r.sec || '');
+              return `
+                <div class="hm-pod-card" style="cursor:pointer;border:1.5px solid var(--acc);transition:transform .15s" onclick="SA.ResultCardPopup.openById('${SA.esc(r.id)}')">
+                  <div class="hm-pod-ev">
+                    <span><b>${SA.esc(r.ev)}</b> (${SA.esc(catLbl)}${secLbl ? ' ' + SA.esc(secLbl) : ''})</span>
+                    <span class="badge ok" style="font-size:10.5px">🖼️ PNG দেখুন</span>
+                  </div>
+                  ${(r.winners || []).slice(0, 3).map(w => `
+                    <div class="hm-pod-row">
+                      <span class="hm-pod-pos">${w.pos === 1 ? '🥇 ১ম' : w.pos === 2 ? '🥈 ২য়' : '🥉 ৩য়'}</span>
+                      <span class="hm-pod-name">${w.chest ? '#' + SA.esc(w.chest) + ' ' : ''}${SA.esc(w.name_bn || w.name || '')}</span>
+                      ${isIntra ? '' : `<span class="hm-pod-sch">${SA.esc(w.school || w.unit_name || '')}</span>`}
+                    </div>`).join('')}
+                </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+    },
+
+    openById(resId) {
+      const list = (SA.DB && SA.DB.state && SA.DB.state.results) || [];
+      const r = list.find(x => String(x.id) === String(resId));
+      if (!r) return SA.toast && SA.toast('ফলাফল পাওয়া যায়নি।');
+      this.open(r);
+    },
+
+    async open(resObj) {
+      if (!resObj) return;
+      _curRes = resObj;
+      _curDataUrl = '';
+      _curBlob = null;
+      const ov = ensurePopupEl();
+      const catLbl = (SA.Rules && SA.Rules.catLabel) ? SA.Rules.catLabel(resObj.cat) : (resObj.cat || '');
+      const secLbl = resObj.sec && SA.Rules && SA.Rules.secLabel ? SA.Rules.secLabel(resObj.cat, resObj.sec) : (resObj.sec || '');
+
+      ov.style.display = 'flex';
+      ov.innerHTML = `
+        <div style="width:100%;max-width:760px;max-height:94vh;overflow-y:auto;background:var(--cd-solid);color:var(--tx);border:2px solid var(--acc);border-radius:18px;padding:14px 16px;box-shadow:0 24px 60px rgba(0,0,0,.60)">
+          <div class="row-between" style="gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--bd)">
+            <div>
+              <div style="font-size:15.5px;font-weight:800;color:var(--h)">🏆 ${SA.esc(resObj.ev || 'ফলাফল কার্ড')}</div>
+              <div class="mu" style="font-size:12px">${SA.esc(catLbl)}${secLbl ? ' • ' + SA.esc(secLbl) : ''} — হাই-কোয়ালিটি PNG কার্ড</div>
+            </div>
+            <button type="button" class="b s" onclick="SA.ResultCardPopup.close()">✕ বন্ধ</button>
+          </div>
+          <div id="sa-rcp-stage" style="text-align:center;min-height:220px;display:flex;align-items:center;justify-content:center;background:#0f172a;border-radius:12px;padding:8px;margin-bottom:12px">
+            <span style="color:#e2e8f0;font-weight:700">⏳ PNG ফলাফল কার্ড তৈরি হচ্ছে...</span>
+          </div>
+          <div class="row-gap" style="justify-content:center;gap:10px;flex-wrap:wrap">
+            <button type="button" class="b p" style="background:linear-gradient(135deg,#16a34a,#15803d);border-color:#15803d" onclick="SA.ResultCardPopup.shareWhatsApp()">💬 WhatsApp-এ সরাসরি শেয়ার</button>
+            <button type="button" class="b p" onclick="SA.ResultCardPopup.downloadPng()">⬇️ PNG ডাউনলোড করুন</button>
+            <button type="button" class="b s" onclick="SA.ResultCardPopup.close()">✕ বন্ধ</button>
+          </div>
+        </div>`;
+
+      try {
+        const cvs = await renderResultPngCanvas(resObj);
+        _curDataUrl = cvs.toDataURL('image/png');
+        _curBlob = await new Promise(res => cvs.toBlob(b => res(b), 'image/png'));
+        const stg = $('sa-rcp-stage');
+        if (stg) {
+          stg.innerHTML = `<img src="${_curDataUrl}" alt="Result Card PNG" style="max-width:100%;max-height:66vh;border-radius:10px;display:block;margin:0 auto;box-shadow:0 8px 24px rgba(0,0,0,.45)">`;
+        }
+      } catch (err) {
+        const stg = $('sa-rcp-stage');
+        if (stg) stg.innerHTML = `<p style="color:#fca5a5">কার্ড রেন্ডার করতে সমস্যা হয়েছে।</p>`;
+      }
+    },
+
+    downloadPng() {
+      if (!_curDataUrl) return SA.toast && SA.toast('কার্ড এখনো প্রস্তুত হয়নি।');
+      const a = document.createElement('a');
+      a.href = _curDataUrl;
+      const slug = (SA.slug && _curRes && _curRes.ev) ? SA.slug(_curRes.ev) : 'result-card';
+      a.download = `Result-${slug}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      if (SA.toast) SA.toast('PNG ফলাফল কার্ড ডাউনলোড হয়েছে ✔');
+    },
+
+    async shareWhatsApp() {
+      if (!_curRes) return;
+      const caption = buildShareCaption(_curRes);
+      const slug = (SA.slug && _curRes.ev) ? SA.slug(_curRes.ev) : 'result-card';
+      // 1. Mobile Web Share API (direct PNG image share to WhatsApp!)
+      if (_curBlob && navigator.share && navigator.canShare) {
+        try {
+          const file = new File([_curBlob], `Result-${slug}.png`, { type: 'image/png' });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              files: [file],
+              title: _curRes.ev || 'Sports Arena Result',
+              text: caption
+            });
+            return;
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      // 2. Desktop / fallback: download PNG + open WhatsApp with caption
+      this.downloadPng();
+      const waUrl = `https://wa.me/?text=${encodeURIComponent(caption)}`;
+      global.open(waUrl, '_blank');
+      if (SA.toast) SA.toast('PNG সেভ হয়েছে — WhatsApp-এ অ্যাটাচ করে পাঠিয়ে দিন ✔');
+    },
+
+    close() {
+      const ov = $('sa-rcp-ov');
+      if (ov) ov.style.display = 'none';
+    }
+  };
+
+  // Hook SA.Cards if present so Results tab PNG card button also uses this gorgeous template
+  if (SA.Cards) {
+    SA.Cards.openResultCardModal = function (r) { SA.ResultCardPopup.open(r); };
+    SA.Cards.showResultCard = function (r) { SA.ResultCardPopup.open(r); };
+  }
+})(window);

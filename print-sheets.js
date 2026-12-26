@@ -301,13 +301,21 @@
       bodySize: 15,
       offsetAll: 0,
       offsetHead: 0,
+      offsetSub: 0,
       offsetName: 0,
       offsetBody: 0,
       offsetSig: 0,
       lineHeight: 1.48,
       sidePad: 0,
       logoPos: 'left',       // 'left' | 'center' | 'right'
-      qrPos: 'bottom_right', // 'bottom_right' | 'bottom_left' | 'top_right'
+      logoSizeMm: 24,        // 12..44 mm
+      logoX: 0,              // -40..40 mm
+      logoY: 0,              // -20..40 mm
+      qrPos: 'bottom_right', // 'bottom_right' | 'bottom_left' | 'top_right' | 'top_left'
+      qrSizeMm: 22,          // 14..34 mm
+      qrX: 0,                // -40..40 mm
+      qrY: 0,                // -40..40 mm
+      borderStyle: 'double_gold', // 'double_gold' | 'ornate_corner' | 'sleek_thin' | 'none'
       headColor: '',
       nameColor: '',
       bodyColor: '',
@@ -2675,10 +2683,14 @@
     if (!logoUrl) return '';
     const shape = (cCfg.logoShape && cCfg.logoShape !== 'auto') ? cCfg.logoShape : 'free';
     const bdMode = cCfg.logoBackdrop || 'none';
+    const tyL = getCertTypo();
+    const customMm = Number(tyL.logoSizeMm) || 0;
     const sizeMap = isTwo
       ? { sm: '15mm', md: '19mm', lg: '23mm' }
       : { sm: '21mm', md: '26mm', lg: '31mm' };
-    const sz = sizeMap[cCfg.logoSize || 'md'] || sizeMap.md;
+    const sz = customMm > 0
+      ? (customMm * (isTwo ? 0.72 : 1)).toFixed(1) + 'mm'
+      : (sizeMap[cCfg.logoSize || 'md'] || sizeMap.md);
     const cap = cCfg.logoCaption ? `<div class="ct-lgo-cap" style="background:${st.pri};color:#fff">${SA.esc(cCfg.logoCaption)}</div>` : '';
     const bdCss = {
       none: { bg: 'transparent', filter: 'drop-shadow(0 1.5px 3px rgba(0,0,0,.18))' },
@@ -2846,77 +2858,103 @@
   function getCertCardCss(tpl, isTwo) {
     const h = isTwo ? '137mm' : '193mm';
     const sc = isTwo ? 0.72 : 1;
+    const ty = getCertTypo();
+    const headFontCss = `"${ty.headFont || 'Cinzel'}","Playfair Display","Hind Siliguri",serif`;
+    const subFontCss = `"${ty.subFont || 'Lora'}","Plus Jakarta Sans","Hind Siliguri",sans-serif`;
+    const nameFontCss = `"${ty.nameFont || 'Great Vibes'}","Playfair Display","Hind Siliguri",serif`;
+    const bodyFontCss = `"${ty.bodyFont || 'Lora'}","Hind Siliguri",serif`;
+    const headFs = Math.round((Number(ty.headSize) || 23) * sc);
+    const subFs = Math.round((Number(ty.subSize) || 14) * sc);
+    const nameFs = Math.round((Number(ty.nameSize) || 38) * sc);
+    const bodyFs = Math.round((Number(ty.bodySize) || 15) * sc);
+    const lh = Number(ty.lineHeight) || 1.48;
+    const qrMm = ((Number(ty.qrSizeMm) || 22) * sc).toFixed(1);
+    const isScriptName = /Vibes|Brush|Pinyon|Sacramento/i.test(ty.nameFont || '');
+
     return `
-      .ct-card{position:relative;height:${h};width:100%;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;font-family:"Playfair Display","Georgia","Hind Siliguri",serif;color:#1e293b}
+      .ct-card{position:relative;height:${h};width:100%;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;font-family:${bodyFontCss};color:#1e293b}
       .ct-bg-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+      .ct-border-ov{position:absolute;pointer-events:none;z-index:5;box-sizing:border-box}
       .ct-corner{position:absolute;width:${(18*sc).toFixed(1)}mm;height:${(18*sc).toFixed(1)}mm;pointer-events:none;z-index:6}
-      .ct-corner.tl{top:${(2.5*sc).toFixed(1)}mm;left:${(2.5*sc).toFixed(1)}mm}
-      .ct-corner.tr{top:${(2.5*sc).toFixed(1)}mm;right:${(2.5*sc).toFixed(1)}mm}
-      .ct-corner.bl{bottom:${(2.5*sc).toFixed(1)}mm;left:${(2.5*sc).toFixed(1)}mm}
-      .ct-corner.br{bottom:${(2.5*sc).toFixed(1)}mm;right:${(2.5*sc).toFixed(1)}mm}
+      .ct-corner.tl{top:${(3.2*sc).toFixed(1)}mm;left:${(3.2*sc).toFixed(1)}mm}
+      .ct-corner.tr{top:${(3.2*sc).toFixed(1)}mm;right:${(3.2*sc).toFixed(1)}mm}
+      .ct-corner.bl{bottom:${(3.2*sc).toFixed(1)}mm;left:${(3.2*sc).toFixed(1)}mm}
+      .ct-corner.br{bottom:${(3.2*sc).toFixed(1)}mm;right:${(3.2*sc).toFixed(1)}mm}
       .ct-frame-in{position:relative;z-index:4;flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:${isTwo ? '4.5mm 6mm 4mm' : '8.5mm 11mm 7mm'};box-sizing:border-box}
       .ct-top-row{display:flex;align-items:flex-start;justify-content:space-between;gap:4mm}
       .ct-side-l{width:${isTwo ? '33mm' : '46mm'};flex-shrink:0;display:flex;flex-direction:column;align-items:center;position:relative;z-index:5}
       .ct-side-r{width:${isTwo ? '31mm' : '44mm'};flex-shrink:0;display:flex;flex-direction:column;align-items:center;position:relative;z-index:5}
       .ct-mid-col{flex:1;min-width:0;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:space-between;position:relative;z-index:5}
-      .ct-org{font-family:"Playfair Display","Georgia","Hind Siliguri",serif;font-weight:900;font-size:${isTwo ? '16.5px' : '25px'};line-height:1.12;letter-spacing:.4px;text-transform:uppercase}
-      .ct-sub{font-family:"Plus Jakarta Sans","Hind Siliguri","Georgia",sans-serif;font-size:${isTwo ? '10.5px' : '14px'};font-weight:700;color:#1e293b;margin-top:1mm;display:flex;align-items:center;justify-content:center;gap:2.5mm}
+      .ct-org{font-family:${headFontCss};font-weight:900;font-size:${headFs}px;line-height:1.12;letter-spacing:.4px;text-transform:uppercase}
+      .ct-sub{font-family:${subFontCss};font-size:${subFs}px;font-weight:700;color:#1e293b;margin-top:1mm;display:flex;align-items:center;justify-content:center;gap:2.5mm}
       .ct-sub-line{height:.4mm;width:${isTwo ? '10mm' : '16mm'};opacity:.7}
-      .ct-ev-rib{margin:${isTwo ? '1.6mm' : '2.6mm'} auto ${isTwo ? '1mm' : '1.8mm'};padding:${isTwo ? '1.2mm 6mm' : '1.8mm 10mm'};border-radius:1.8mm;border:.55mm solid;font-family:"Playfair Display","Hind Siliguri",serif;font-weight:900;font-size:${isTwo ? '12px' : '16.5px'};letter-spacing:.7px;box-shadow:0 2.5px 6px rgba(0,0,0,.22);display:inline-block}
-      .ct-yr-tag{margin:-1.2mm auto ${isTwo ? '1mm' : '1.6mm'};padding:.5mm 5mm;border-radius:0 0 2.5mm 2.5mm;font-family:"Plus Jakarta Sans",sans-serif;font-weight:800;font-size:${isTwo ? '10px' : '13px'};letter-spacing:1.2px;box-shadow:0 2px 4px rgba(0,0,0,.15)}
+      .ct-ev-rib{margin:${isTwo ? '1.6mm' : '2.6mm'} auto ${isTwo ? '1mm' : '1.8mm'};padding:${isTwo ? '1.2mm 6mm' : '1.8mm 10mm'};border-radius:1.8mm;border:.55mm solid;font-family:${headFontCss};font-weight:900;font-size:${Math.round(subFs * 1.08)}px;letter-spacing:.7px;box-shadow:0 2.5px 6px rgba(0,0,0,.22);display:inline-block}
+      .ct-yr-tag{margin:-1.2mm auto ${isTwo ? '1mm' : '1.6mm'};padding:.5mm 5mm;border-radius:0 0 2.5mm 2.5mm;font-family:${subFontCss};font-weight:800;font-size:${Math.round(subFs * 0.92)}px;letter-spacing:1.2px;box-shadow:0 2px 4px rgba(0,0,0,.15)}
       .ct-title-row{display:flex;align-items:center;justify-content:center;gap:2mm;margin:${isTwo ? '.8mm' : '1.5mm'} 0}
       .ct-title-l{width:${isTwo ? '6mm' : '9mm'};height:${isTwo ? '10mm' : '15mm'};flex-shrink:0}
-      .ct-title-main{font-family:"Playfair Display","Georgia",serif;font-weight:900;font-size:${isTwo ? '17px' : '25px'};line-height:1.08;letter-spacing:.6px}
-      .ct-title-sub{font-family:"Playfair Display","Georgia",serif;font-weight:800;font-size:${isTwo ? '11.5px' : '16px'};letter-spacing:1.1px}
-      .ct-title-script{font-family:"Playfair Display","Georgia",serif;font-style:italic;font-weight:900;font-size:${isTwo ? '17.5px' : '26px'};line-height:1.1;letter-spacing:.5px}
+      .ct-title-main{font-family:${headFontCss};font-weight:900;font-size:${Math.round(headFs * 0.96)}px;line-height:1.08;letter-spacing:.6px}
+      .ct-title-sub{font-family:${subFontCss};font-weight:800;font-size:${Math.round(subFs * 1.1)}px;letter-spacing:1.1px}
+      .ct-title-script{font-family:${headFontCss};font-style:italic;font-weight:900;font-size:${Math.round(headFs * 1.02)}px;line-height:1.1;letter-spacing:.5px}
       .ct-title-shield{padding:${isTwo ? '1.6mm 7mm' : '2.5mm 10mm'};border-radius:3.5mm;border:.75mm solid;box-shadow:0 3px 10px rgba(0,0,0,.25),inset 0 0 0 .35mm rgba(255,255,255,.35)}
       .ct-stars{font-size:${isTwo ? '9.5px' : '12.5px'};letter-spacing:2.5px;margin-top:.4mm}
-      .ct-certify{display:flex;align-items:center;justify-content:center;gap:3mm;font-style:italic;font-size:${isTwo ? '11.5px' : '16px'};font-weight:700;color:#1e293b;margin:${isTwo ? '1.2mm 0 .5mm' : '2mm 0 .8mm'}}
+      .ct-certify{display:flex;align-items:center;justify-content:center;gap:3mm;font-family:${bodyFontCss};font-style:italic;font-size:${bodyFs}px;font-weight:700;color:#1e293b;margin:${isTwo ? '1.2mm 0 .5mm' : '2mm 0 .8mm'}}
       .ct-hr{height:.45mm;width:${isTwo ? '12mm' : '20mm'};display:inline-block}
-      .ct-certify-rib{display:inline-block;padding:${isTwo ? '.8mm 6mm' : '1.2mm 9mm'};border-radius:999px;border:.45mm solid;color:#ffffff;font-style:italic;font-size:${isTwo ? '11px' : '15px'};font-weight:700;margin:${isTwo ? '1mm 0 .5mm' : '1.6mm 0 .8mm'}}
-      .ct-name{font-family:"Playfair Display","Georgia","Hind Siliguri",serif;font-style:italic;font-size:${isTwo ? '21px' : '32px'};font-weight:900;line-height:1.15;padding:0 5mm .6mm;border-bottom:.55mm solid;display:inline-block;max-width:96%;white-space:normal;overflow-wrap:anywhere;line-height:1.14;margin-bottom:${isTwo ? '1.2mm' : '2mm'}}
-      .ct-line{font-family:"Playfair Display","Hind Siliguri",serif;font-size:${isTwo ? '11.5px' : '16px'};font-weight:600;line-height:1.48;color:#0f172a}
+      .ct-certify-rib{display:inline-block;padding:${isTwo ? '.8mm 6mm' : '1.2mm 9mm'};border-radius:999px;border:.45mm solid;color:#ffffff;font-family:${bodyFontCss};font-style:italic;font-size:${bodyFs}px;font-weight:700;margin:${isTwo ? '1mm 0 .5mm' : '1.6mm 0 .8mm'}}
+      .ct-name{font-family:${nameFontCss};font-style:${isScriptName ? 'normal' : 'italic'};font-size:${nameFs}px;font-weight:${isScriptName ? '400' : '900'};line-height:1.15;padding:0 5mm .6mm;border-bottom:.55mm solid;display:inline-block;max-width:96%;white-space:normal;overflow-wrap:anywhere;margin-bottom:${isTwo ? '1.2mm' : '2mm'}}
+      .ct-line{font-family:${bodyFontCss};font-size:${bodyFs}px;font-weight:600;line-height:${lh};color:#0f172a}
       .ct-u{display:inline-block;min-width:10mm;padding:0 2mm;border-bottom:.45mm solid #475569;font-weight:800;font-style:italic}
-      .ct-pos-inline{font-family:"Playfair Display","Hind Siliguri",serif;font-size:${isTwo ? '11.5px' : '16px'};font-weight:600;margin:${isTwo ? '1mm' : '1.8mm'} 0;color:#0f172a}
-      .ct-pos-pill{display:inline-block;padding:${isTwo ? '.6mm 4mm' : '1mm 6.5mm'};border-radius:1.8mm;border:.5mm solid;font-weight:900;font-size:${isTwo ? '12px' : '17px'};margin:0 1.5mm;box-shadow:0 2px 4px rgba(0,0,0,.15)}
+      .ct-pos-inline{font-family:${bodyFontCss};font-size:${bodyFs}px;font-weight:600;line-height:${lh};margin:${isTwo ? '1mm' : '1.8mm'} 0;color:#0f172a}
+      .ct-pos-pill{display:inline-block;padding:${isTwo ? '.6mm 4mm' : '1mm 6.5mm'};border-radius:1.8mm;border:.5mm solid;font-family:${headFontCss};font-weight:900;font-size:${Math.round(bodyFs * 1.06)}px;margin:0 1.5mm;box-shadow:0 2px 4px rgba(0,0,0,.15)}
       .ct-pos-row,.ct-ev-row{display:flex;align-items:center;justify-content:center;gap:1.8mm;margin:${isTwo ? '1mm' : '1.6mm'} 0}
       .ct-mini-l{width:${isTwo ? '4.8mm' : '6.8mm'};height:${isTwo ? '7.5mm' : '11mm'};flex-shrink:0}
-      .ct-pos-rib{padding:${isTwo ? '1mm 6mm' : '1.4mm 10mm'};border-radius:1.8mm;border:.6mm solid;font-weight:900;font-size:${isTwo ? '13px' : '18.5px'};letter-spacing:1.2px;box-shadow:0 2.5px 6px rgba(0,0,0,.22)}
-      .ct-ev-pill{padding:${isTwo ? '.8mm 5mm' : '1.2mm 8mm'};border-radius:2.2mm;border:.5mm solid;font-weight:800;font-style:italic;font-size:${isTwo ? '12px' : '17px'}}
-      .ct-coorg{font-family:"Plus Jakarta Sans","Hind Siliguri",sans-serif;font-size:${isTwo ? '10px' : '14px'};font-weight:800;margin-top:${isTwo ? '.8mm' : '1.4mm'}}
-      .ct-extra{font-family:"Plus Jakarta Sans","Hind Siliguri",sans-serif;font-size:${isTwo ? '10px' : '13.5px'};font-weight:600;color:#1e293b;margin-top:${isTwo ? '.7mm' : '1.2mm'}}
+      .ct-pos-rib{padding:${isTwo ? '1mm 6mm' : '1.4mm 10mm'};border-radius:1.8mm;border:.6mm solid;font-family:${headFontCss};font-weight:900;font-size:${Math.round(bodyFs * 1.12)}px;letter-spacing:1.2px;box-shadow:0 2.5px 6px rgba(0,0,0,.22)}
+      .ct-ev-pill{padding:${isTwo ? '.8mm 5mm' : '1.2mm 8mm'};border-radius:2.2mm;border:.5mm solid;font-family:${subFontCss};font-weight:800;font-style:italic;font-size:${Math.round(bodyFs * 1.08)}px}
+      .ct-coorg{font-family:${subFontCss};font-size:${Math.round(bodyFs * 0.92)}px;font-weight:800;margin-top:${isTwo ? '.8mm' : '1.4mm'}}
+      .ct-extra{font-family:${bodyFontCss};font-size:${Math.round(bodyFs * 0.90)}px;font-weight:600;color:#1e293b;margin-top:${isTwo ? '.7mm' : '1.2mm'}}
       .ct-lgo-wrap{text-align:center}
       .ct-lgo-circle{background:transparent;border:.9mm solid;padding:1.2mm;display:flex;align-items:center;justify-content:center;box-sizing:border-box;margin:0 auto}
       .ct-lgo-circle img{width:100%;height:100%;object-fit:contain;display:block}
       .ct-lgo-shield{background:transparent;border:.9mm solid;border-radius:2.5mm 2.5mm 50% 50% / 2.5mm 2.5mm 38% 38%;padding:1.4mm;display:flex;align-items:center;justify-content:center;box-sizing:border-box;margin:0 auto}
       .ct-lgo-shield img{width:100%;height:100%;object-fit:contain;display:block}
-      .ct-lgo-cap{margin-top:1mm;padding:.4mm 2.5mm;border-radius:999px;font-family:"Plus Jakarta Sans","Hind Siliguri",sans-serif;font-size:${isTwo ? '6.8px' : '8.5px'};font-weight:800;letter-spacing:.3px;display:inline-block}
-      .ct-medal-box{position:relative;display:flex;flex-direction:column;align-items:center;margin-top:${isTwo ? '-5mm' : '-9mm'}}
-      .ct-medal-rib{width:${isTwo ? '18mm' : '25mm'};height:${isTwo ? '15mm' : '22mm'};display:block}
-      .ct-medal-coin{width:${isTwo ? '24mm' : '34mm'};height:${isTwo ? '24mm' : '34mm'};object-fit:contain;margin-top:${isTwo ? '-3.5mm' : '-5mm'};filter:drop-shadow(0 3px 6px rgba(0,0,0,.32));display:block}
-      .ct-qr-box{margin-top:${isTwo ? '4mm' : '7mm'};text-align:center}
+      .ct-lgo-cap{margin-top:1mm;padding:.4mm 2.5mm;border-radius:999px;font-family:${subFontCss};font-size:${isTwo ? '6.8px' : '8.5px'};font-weight:800;letter-spacing:.3px;display:inline-block}
+      .ct-qr-box{margin-top:0;text-align:center}
       .ct-qr-frame{background:#ffffff;border:.6mm solid;border-radius:2.5mm;padding:1.2mm;display:inline-block;box-shadow:0 2px 6px rgba(0,0,0,.14)}
-      .ct-qr-frame img{width:${isTwo ? '17mm' : '24mm'};height:${isTwo ? '17mm' : '24mm'};display:block}
-      .ct-qr-lbl{margin-top:1mm;padding:.6mm 2.8mm;border-radius:1.4mm;color:#ffffff;font-family:"Plus Jakarta Sans",sans-serif;font-size:${isTwo ? '7px' : '9px'};font-weight:800;display:inline-block}
+      .ct-qr-frame img{width:${qrMm}mm;height:${qrMm}mm;display:block}
+      .ct-qr-lbl{margin-top:1mm;padding:.6mm 2.8mm;border-radius:1.4mm;color:#ffffff;font-family:${subFontCss};font-size:${isTwo ? '7px' : '9px'};font-weight:800;display:inline-block}
       .ct-ath-ph{width:${isTwo ? '15mm' : '21mm'};height:${isTwo ? '18.5mm' : '25mm'};object-fit:cover;border-radius:2.2mm;border:.7mm solid;box-shadow:0 2px 6px rgba(0,0,0,.2);margin-top:2.5mm;display:block}
-      .ct-trophy-wrap{position:relative;width:${isTwo ? '28mm' : '40mm'};margin-top:auto;display:flex;flex-direction:column;align-items:center}
-      .ct-trophy-img{width:${isTwo ? '24mm' : '35mm'};height:auto;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.28));display:block;position:relative;z-index:2}
-      .ct-trophy-podium{width:${isTwo ? '28mm' : '40mm'};height:${isTwo ? '4.5mm' : '6.5mm'};border-radius:50%;margin-top:-2.2mm;z-index:1}
-      .ct-runner-box{width:${isTwo ? '28mm' : '41mm'};height:${isTwo ? '27mm' : '39mm'};margin:${isTwo ? '2mm 0' : '4mm 0'}}
-      .ct-multi-box{width:${isTwo ? '28mm' : '40mm'};height:${isTwo ? '48mm' : '70mm'};margin:${isTwo ? '1mm 0' : '2mm 0'}}
       .ct-sigs{display:flex;align-items:flex-end;justify-content:space-around;gap:${isTwo ? '6mm' : '12mm'};width:100%;margin-top:${isTwo ? '2.5mm' : '4.5mm'}}
       .ct-sig{flex:1;max-width:${isTwo ? '36mm' : '50mm'};text-align:center}
       .ct-sig-img-box{height:${isTwo ? '7.5mm' : '11mm'};display:flex;align-items:flex-end;justify-content:center;margin-bottom:.6mm}
       .ct-sig-img-box img{max-height:100%;max-width:100%;object-fit:contain;display:block}
       .ct-sig-line{border-top:.45mm solid;padding-top:1mm}
-      .ct-sig-name{font-family:"Plus Jakarta Sans","Hind Siliguri",sans-serif;font-size:${isTwo ? '9.5px' : '13px'};font-weight:800;line-height:1.18}
-      .ct-sig-ttl{font-family:"Plus Jakarta Sans","Hind Siliguri",sans-serif;font-size:${isTwo ? '9px' : '12px'};font-weight:700;color:#1e293b;line-height:1.18}
-      .ct-date-pill{margin:${isTwo ? '1.2mm auto 0' : '2mm auto 0'};padding:.9mm 6mm;border-radius:999px;background:#ffffff;border:.55mm solid;font-family:"Plus Jakarta Sans",sans-serif;font-size:${isTwo ? '9.5px' : '12.5px'};font-weight:800;display:inline-block}
-      .ct-wm-laurel{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:${isTwo ? '96mm' : '138mm'};height:${isTwo ? '68mm' : '96mm'};display:flex;justify-content:space-between;opacity:.14;pointer-events:none;z-index:2}
-      .ct-wm-laurel > div{width:34%;height:100%}
-      .ct-stad-br{position:absolute;right:${isTwo ? '8mm' : '12mm'};bottom:${isTwo ? '12mm' : '18mm'};width:${isTwo ? '44mm' : '64mm'};height:${isTwo ? '23mm' : '34mm'};pointer-events:none;z-index:2}
-      .ct-run-bl{position:absolute;left:${isTwo ? '7mm' : '10mm'};bottom:${isTwo ? '16mm' : '24mm'};width:${isTwo ? '36mm' : '52mm'};height:${isTwo ? '35mm' : '50mm'};opacity:.22;pointer-events:none;z-index:2}
+      .ct-sig-name{font-family:${subFontCss};font-size:${isTwo ? '9.5px' : '13px'};font-weight:800;line-height:1.18}
+      .ct-sig-ttl{font-family:${subFontCss};font-size:${isTwo ? '9px' : '12px'};font-weight:700;color:#1e293b;line-height:1.18}
+      .ct-date-pill{margin:${isTwo ? '1.2mm auto 0' : '2mm auto 0'};padding:.9mm 6mm;border-radius:999px;background:#ffffff;border:.55mm solid;font-family:${subFontCss};font-size:${isTwo ? '9.5px' : '12.5px'};font-weight:800;display:inline-block}
     `;
+  }
+
+  function certBorderOverlayHtml(ty, st, isTwo) {
+    const style = ty.borderStyle || 'double_gold';
+    if (style === 'none') return '';
+    const sc = isTwo ? 0.72 : 1;
+    const inset1 = (2.6 * sc).toFixed(1);
+    const inset2 = (4.6 * sc).toFixed(1);
+    if (style === 'sleek_thin') {
+      return `<div class="ct-border-ov" style="inset:${inset1}mm;border:${(0.75 * sc).toFixed(2)}mm solid ${st.acc};border-radius:${(2.5 * sc).toFixed(1)}mm"></div>`;
+    }
+    if (style === 'ornate_corner') {
+      return `
+        <div class="ct-border-ov" style="inset:${inset1}mm;border:${(0.9 * sc).toFixed(2)}mm solid ${st.acc};border-radius:${(2.5 * sc).toFixed(1)}mm"></div>
+        <div class="ct-border-ov" style="inset:${inset2}mm;border:${(0.45 * sc).toFixed(2)}mm solid ${st.pri};border-radius:${(1.5 * sc).toFixed(1)}mm;opacity:.75"></div>
+        <div class="ct-corner tl">${certSvgOrnateCorner(st.acc, 0)}</div>
+        <div class="ct-corner tr">${certSvgOrnateCorner(st.acc, 90)}</div>
+        <div class="ct-corner br">${certSvgOrnateCorner(st.acc, 180)}</div>
+        <div class="ct-corner bl">${certSvgOrnateCorner(st.acc, 270)}</div>`;
+    }
+    // default: 'double_gold'
+    return `
+      <div class="ct-border-ov" style="inset:${inset1}mm;border:${(1.0 * sc).toFixed(2)}mm solid ${st.acc};border-radius:${(2.5 * sc).toFixed(1)}mm;box-shadow:inset 0 0 0 ${(0.5 * sc).toFixed(2)}mm rgba(255,255,255,0.45)"></div>
+      <div class="ct-border-ov" style="inset:${inset2}mm;border:${(0.45 * sc).toFixed(2)}mm solid ${st.pri};border-radius:${(1.5 * sc).toFixed(1)}mm;opacity:.8"></div>`;
   }
 
   function hexToHslCert(hex) {
@@ -2996,6 +3034,41 @@
       ? `<div style="position:absolute;top:${isTwo ? '4mm' : '6mm'};left:${isTwo ? '5mm' : '8mm'};z-index:7;font-family:${subFontCss};font-size:${isTwo ? '8px' : '10.5px'};font-weight:700;color:${st.dark};background:rgba(255,255,255,0.82);padding:1px 6px;border-radius:4px;border:1px solid ${st.acc}">Sl. No: ${SA.esc(x.serial)}</div>`
       : '';
 
+    const borderOv = certBorderOverlayHtml(ty, st, isTwo);
+    const offAll = (Number(ty.offsetAll) || 0) * sc;
+    const offHead = (Number(ty.offsetHead) || 0) * sc;
+    const offSub = (Number(ty.offsetSub) || 0) * sc;
+    const offSig = (Number(ty.offsetSig) || 0) * sc;
+    const lX = (Number(ty.logoX) || 0) * sc;
+    const lY = (Number(ty.logoY) || 0) * sc;
+    const qX = (Number(ty.qrX) || 0) * sc;
+    const qY = (Number(ty.qrY) || 0) * sc;
+
+    // Shared Logo positioning (left / center / right + X/Y fine move)
+    const logoPos = ty.logoPos || 'left';
+    const logoFloating = (logoUrl && logoPos !== 'center')
+      ? `<div style="position:absolute;top:${isTwo ? '7mm' : '11mm'};${logoPos === 'right' ? `right:${isTwo ? '8mm' : '13mm'}` : `left:${isTwo ? '8mm' : '13mm'}`};transform:translate(${lX.toFixed(1)}mm,${lY.toFixed(1)}mm);z-index:7">${certLogoBadgeHtml(logoUrl, cCfg, st, 'free', isTwo)}</div>`
+      : '';
+    const logoCenter = (logoUrl && logoPos === 'center')
+      ? `<div style="margin-bottom:${isTwo ? '1mm' : '1.8mm'};transform:translate(${lX.toFixed(1)}mm,${lY.toFixed(1)}mm)">${certLogoBadgeHtml(logoUrl, cCfg, st, 'free', isTwo)}</div>`
+      : '';
+
+    // Shared QR positioning (bottom_right / bottom_left / top_right / top_left + X/Y fine move)
+    const qrPos = ty.qrPos || 'bottom_right';
+    const qrPosCss = qrPos === 'bottom_left'
+      ? `bottom:${isTwo ? '6mm' : '9mm'};left:${isTwo ? '7mm' : '11mm'}`
+      : qrPos === 'top_right'
+        ? `top:${isTwo ? '7mm' : '11mm'};right:${isTwo ? '8mm' : '13mm'}`
+        : qrPos === 'top_left'
+          ? `top:${isTwo ? '7mm' : '11mm'};left:${isTwo ? '8mm' : '13mm'}`
+          : `bottom:${isTwo ? '6mm' : '9mm'};right:${isTwo ? '7mm' : '11mm'}`;
+    const qrFloating = qrSrc
+      ? `<div style="position:absolute;${qrPosCss};transform:translate(${qX.toFixed(1)}mm,${qY.toFixed(1)}mm);z-index:7">${qrHtml}</div>`
+      : '';
+    const phFloating = photoHtml
+      ? `<div style="position:absolute;top:${isTwo ? '26mm' : '38mm'};right:${isTwo ? '9mm' : '14mm'};z-index:7">${photoHtml}</div>`
+      : '';
+
     /* ----- নতুন ৯টি প্রিমিয়াম স্পোর্টস ডিজাইন (sp1..sp9) ও নিজস্ব আপলোড বর্ডার (custom_bg) ----- */
     if ((tplDef && tplDef.img) || tpl === 'custom_bg') {
       const bgSrc = tpl === 'custom_bg'
@@ -3005,36 +3078,11 @@
       const padT = Math.max(8, ((tplDef && tplDef.padTop) || 26) * sc);
       const padB = Math.max(8, ((tplDef && tplDef.padBot) || 28) * sc);
       const padS = Math.max(10, (((Number(ty.sidePad) || 0) > 0 ? Number(ty.sidePad) : ((tplDef && tplDef.padSide) || 30))) * sc);
-      const offAll = (Number(ty.offsetAll) || 0) * sc;
-      const offHead = (Number(ty.offsetHead) || 0) * sc;
-      const offSig = (Number(ty.offsetSig) || 0) * sc;
-
-      // Logo positioning (left / center / right)
-      const logoPos = ty.logoPos || 'left';
-      const logoFloating = (logoUrl && logoPos !== 'center')
-        ? `<div style="position:absolute;top:${isTwo ? '7mm' : '11mm'};${logoPos === 'right' ? `right:${isTwo ? '8mm' : '13mm'}` : `left:${isTwo ? '8mm' : '13mm'}`};z-index:7">${certLogoBadgeHtml(logoUrl, cCfg, st, 'free', isTwo)}</div>`
-        : '';
-      const logoCenter = (logoUrl && logoPos === 'center')
-        ? `<div style="margin-bottom:${isTwo ? '1mm' : '1.8mm'}">${certLogoBadgeHtml(logoUrl, cCfg, st, 'free', isTwo)}</div>`
-        : '';
-
-      // QR positioning (bottom_right / bottom_left / top_right)
-      const qrPos = ty.qrPos || 'bottom_right';
-      const qrPosCss = qrPos === 'bottom_left'
-        ? `bottom:${isTwo ? '6mm' : '9mm'};left:${isTwo ? '7mm' : '11mm'}`
-        : qrPos === 'top_right'
-          ? `top:${isTwo ? '7mm' : '11mm'};right:${isTwo ? '8mm' : '13mm'}`
-          : `bottom:${isTwo ? '6mm' : '9mm'};right:${isTwo ? '7mm' : '11mm'}`;
-      const qrFloating = qrSrc
-        ? `<div style="position:absolute;${qrPosCss};z-index:7">${qrHtml}</div>`
-        : '';
-      const phFloating = photoHtml
-        ? `<div style="position:absolute;top:${isTwo ? '26mm' : '38mm'};right:${isTwo ? '9mm' : '14mm'};z-index:7">${photoHtml}</div>`
-        : '';
 
       return `
         <div class="ct-card" style="background:${st.bg}">
           <img class="ct-bg-svg" src="${SA.esc(bgSrc)}" style="object-fit:fill;filter:${useFilter}" alt="">
+          ${borderOv}
           ${serialBadge}
           ${logoFloating}
           ${qrFloating}
@@ -3042,25 +3090,29 @@
           <div class="ct-frame-in" style="padding:${padT.toFixed(1)}mm ${padS.toFixed(1)}mm ${padB.toFixed(1)}mm ${padS.toFixed(1)}mm;justify-content:flex-start;gap:${isTwo ? '1.1mm' : '1.8mm'};text-align:center;transform:translateY(${offAll.toFixed(1)}mm)">
             <div style="transform:translateY(${offHead.toFixed(1)}mm)">
               ${logoCenter}
-              <div class="ct-org" style="font-family:${headFontCss};font-size:${headFs}px;color:${headCol}">${SA.esc(orgName)}</div>
-              ${orgSub ? `<div class="ct-sub" style="font-family:${subFontCss};font-size:${subFs}px"><span class="ct-sub-line" style="background:${st.acc}"></span><span>${SA.esc(orgSub)}</span><span class="ct-sub-line" style="background:${st.acc}"></span></div>` : ''}
-              <div class="ct-ev-rib" style="font-family:${headFontCss};font-size:${Math.round(subFs * 1.05)}px;background:linear-gradient(180deg,${shadeHex(st.pri, 14)},${st.pri} 55%,${st.dark});border-color:${st.acc};color:#ffffff">${SA.esc(cCfg.eventBanner || 'ANNUAL SPORTS COMPETITION')}${cCfg.eventYear ? ' ' + SA.esc(cCfg.eventYear) : ''}</div>
-              <div class="ct-title-main" style="font-family:${headFontCss};font-size:${Math.round(headFs * 0.96)}px;color:${st.dark};margin-top:${isTwo ? '0.6mm' : '1.2mm'}">${SA.esc(heading)}</div>
+              <div class="ct-org" style="color:${headCol}">${SA.esc(orgName)}</div>
+              ${orgSub ? `<div class="ct-sub"><span class="ct-sub-line" style="background:${st.acc}"></span><span>${SA.esc(orgSub)}</span><span class="ct-sub-line" style="background:${st.acc}"></span></div>` : ''}
+            </div>
+            <div style="transform:translateY(${offSub.toFixed(1)}mm)">
+              <div class="ct-ev-rib" style="background:linear-gradient(180deg,${shadeHex(st.pri, 14)},${st.pri} 55%,${st.dark});border-color:${st.acc};color:#ffffff">${SA.esc(cCfg.eventBanner || 'ANNUAL SPORTS COMPETITION')}${cCfg.eventYear ? ' ' + SA.esc(cCfg.eventYear) : ''}</div>
+              <div class="ct-title-main" style="color:${st.dark};margin-top:${isTwo ? '0.5mm' : '1mm'}">${SA.esc(heading)}</div>
             </div>
             <div style="width:100%">${certBodyEnglishHtml(x, cCfg, st, tpl, isTwo)}</div>
             <div style="width:100%;margin-top:auto;padding-top:1mm;transform:translateY(${offSig.toFixed(1)}mm)">
               ${certSignaturesHtml(cCfg, st, isTwo)}
-              ${cCfg.date ? `<div class="ct-date-pill" style="font-family:${subFontCss};border-color:${st.acc};color:${st.ink}">Date: ${SA.esc(cCfg.date)}</div>` : ''}
+              ${cCfg.date ? `<div class="ct-date-pill" style="border-color:${st.acc};color:${st.ink}">Date: ${SA.esc(cCfg.date)}</div>` : ''}
             </div>
           </div>
         </div>`;
     }
 
-        /* ----- ১. 🏆 রয়্যাল হেরিটেজ ওর্নেট (আপলোড করা ডিজাইন ২) ----- */
+    /* ----- ১. 🏆 রয়্যাল হেরিটেজ ওর্নেট (আপলোড করা ডিজাইন ২) ----- */
     if (tpl === 'royal_ornate') {
       return `
         <div class="ct-card" style="background:${st.bg}">
           <img class="ct-bg-svg" src="${bgImgMap.royal_ornate}" style="object-fit:fill;filter:${bgFilter}" alt="">
+          ${borderOv}
+          ${serialBadge}
           ${logoUrl ? `<div style="position:absolute;top:${isTwo ? '6.5mm' : '10mm'};left:${isTwo ? '12mm' : '17mm'};z-index:6">${certLogoBadgeHtml(logoUrl, cCfg, st, 'shield', isTwo)}</div>` : ''}
           ${qrSrc ? `<div style="position:absolute;top:${isTwo ? '72mm' : '102mm'};right:${isTwo ? '7.5mm' : '11mm'};z-index:6">${qrHtml}</div>` : ''}
           ${photoHtml ? `<div style="position:absolute;top:${isTwo ? '52mm' : '74mm'};right:${isTwo ? '10mm' : '15mm'};z-index:6">${photoHtml}</div>` : ''}
@@ -3093,6 +3145,8 @@
       return `
         <div class="ct-card" style="background:${st.bg}">
           <img class="ct-bg-svg" src="${bgImgMap.emerald_shield}" style="object-fit:fill;filter:${bgFilter}" alt="">
+          ${borderOv}
+          ${serialBadge}
           ${logoUrl ? `<div style="position:absolute;top:${isTwo ? '9mm' : '13mm'};left:${isTwo ? '17.5mm' : '25.5mm'};z-index:6">${certLogoBadgeHtml(logoUrl, cCfg, st, 'circle', isTwo)}</div>` : ''}
           ${qrSrc ? `<div style="position:absolute;top:${isTwo ? '59mm' : '84mm'};right:${isTwo ? '9mm' : '13.5mm'};z-index:6">${qrHtml}</div>` : ''}
           ${photoHtml ? `<div style="position:absolute;top:${isTwo ? '40mm' : '56mm'};right:${isTwo ? '11mm' : '16mm'};z-index:6">${photoHtml}</div>` : ''}
@@ -3127,6 +3181,8 @@
       return `
         <div class="ct-card" style="background:${st.bg}">
           <img class="ct-bg-svg" src="${bgImgMap.royal_silver}" style="object-fit:fill;filter:${bgFilter}" alt="">
+          ${borderOv}
+          ${serialBadge}
           ${qrSrc ? `<div style="position:absolute;top:${isTwo ? '68mm' : '97mm'};right:${isTwo ? '8.5mm' : '12.5mm'};z-index:6">${qrHtml}</div>` : ''}
           ${photoHtml ? `<div style="position:absolute;top:${isTwo ? '48mm' : '68mm'};right:${isTwo ? '10.5mm' : '15.5mm'};z-index:6">${photoHtml}</div>` : ''}
           <div class="ct-frame-in" style="padding:${isTwo ? '7.5mm 36mm 6.8mm 37mm' : '11.0mm 55mm 10.5mm 57mm'};justify-content:flex-start;gap:${isTwo ? '1.1mm' : '2.0mm'};text-align:center">
@@ -3156,6 +3212,8 @@
       return `
         <div class="ct-card" style="background:${st.bg}">
           <img class="ct-bg-svg" src="${bgImgMap.minimal_wave}" style="object-fit:fill;filter:${bgFilter}" alt="">
+          ${borderOv}
+          ${serialBadge}
           <div class="ct-frame-in" style="padding:${isTwo ? '8.5mm 11mm 7mm' : '13mm 18mm 11mm'}">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:4mm">
               <div style="width:${isTwo ? '24mm' : '32mm'}">${certLogoBadgeHtml(logoUrl, cCfg, st, 'circle', isTwo)}</div>
@@ -3352,28 +3410,32 @@
     };
   }
 
+  let _certPopTab = 'design'; // 'design' | 'font' | 'pos' | 'logo'
+
   function renderCertPopupIntoStage() {
     const stage = $('sa-cert-pop-stage');
     if (!stage) return;
+    ensureCertGoogleFontsLoaded();
     const { item, isSample } = sampleCertItem();
     const cCfg = getCertCfg();
     const st = getActiveCertStyle();
-    const tpl = ST.certTpl || 'royal_ornate';
+    const tpl = ST.certTpl || 'sp1';
     const cardWmm = 287;
     const cardHmm = 193;
     const pxPerMm = 3.779527559;
     const cardPxW = cardWmm * pxPerMm;
     const cardPxH = cardHmm * pxPerMm;
     const box = $('sa-cert-pop-box');
-    const maxW = Math.max(260, Math.min(680, (box ? box.clientWidth - 34 : global.innerWidth - 48)));
-    const maxH = Math.max(190, Math.min(410, global.innerHeight * 0.48));
-    const scale = Math.max(0.24, Math.min(0.65, maxW / cardPxW, maxH / cardPxH));
+    const maxW = Math.max(260, Math.min(720, (box ? box.clientWidth - 30 : global.innerWidth - 44)));
+    const maxH = Math.max(175, Math.min(340, global.innerHeight * 0.42));
+    const scale = Math.max(0.22, Math.min(0.65, maxW / cardPxW, maxH / cardPxH));
     const ctx = { tpl, isTwo: false, hd: effHeader(), baseHref: (global.location.href || '').split('#')[0] };
 
     const innerHtml = `
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cinzel:wght@600;700;800;900&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Great+Vibes&family=Hind+Siliguri:wght@400;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Lora:ital,wght@0,500;0,700;1,500;1,700&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@600;700;800;900&family=Oswald:wght@600;700&family=Pinyon+Script&family=Playfair+Display:ital,wght@0,700;0,900;1,600;1,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Poppins:wght@500;600;700&family=Sacramento&display=swap">
       <style>
         *{box-sizing:border-box}
-        .sa-cert-outer{width:${(cardPxW * scale).toFixed(1)}px;height:${(cardPxH * scale).toFixed(1)}px;position:relative;margin:0 auto;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+        .sa-cert-outer{width:${(cardPxW * scale).toFixed(1)}px;height:${(cardPxH * scale).toFixed(1)}px;position:relative;margin:0 auto;box-shadow:0 8px 24px rgba(0,0,0,.38)}
         .sa-cert-inner{width:${cardWmm}mm;height:${cardHmm}mm;transform:scale(${scale.toFixed(4)});transform-origin:top left}
         ${getCertCardCss(tpl, false)}
       </style>
@@ -3396,7 +3458,7 @@
     if (!pop) {
       pop = document.createElement('div');
       pop.id = 'sa-cert-pop';
-      pop.setAttribute('style', 'position:fixed;inset:0;z-index:2550;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(15,23,42,.76);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)');
+      pop.setAttribute('style', 'position:fixed;inset:0;z-index:2550;display:none;align-items:center;justify-content:center;padding:8px;background:rgba(15,23,42,.80);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)');
       pop.addEventListener('click', e => { if (e.target === pop) SA.Print.closeCertPresetPopup(); });
       document.body.appendChild(pop);
     }
@@ -3412,76 +3474,173 @@
     return pop;
   }
 
+  function buildCertPopControlsHtml() {
+    const st = getActiveCertStyle();
+    const ty = getCertTypo();
+    const rng = (lbl, key, min, max, step, unit) => {
+      const val = ty[key] !== undefined ? ty[key] : 0;
+      const lid = 'sa-pop-v-' + key;
+      return `<div style="background:var(--pale);border:1px solid var(--bd);border-radius:9px;padding:5px 8px">
+        <div class="row-between" style="font-size:11px;font-weight:700"><span>${lbl}</span><b id="${lid}" style="color:var(--pri)">${val}${unit}</b></div>
+        <input type="range" min="${min}" max="${max}" step="${step}" value="${val}" oninput="SA.Print.livePopupTypo('${key}',+this.value,'${lid}','${unit}')" style="width:100%;margin:2px 0 0;min-height:20px">
+      </div>`;
+    };
+
+    if (_certPopTab === 'font') {
+      return `
+        <div style="margin-bottom:7px">
+          <label class="mu" style="font-size:11.5px;font-weight:800">✨ ১-ক্লিক ইংলিশ ফন্ট পেয়ার</label>
+          <select onchange="SA.Print.applyCertFontPair(this.value,true)" style="min-height:32px;padding:3px 8px;margin:2px 0 6px;font-size:12px">
+            <option value="custom"${ty.pair === 'custom' ? ' selected' : ''}>কাস্টম ফন্ট কম্বিনেশন</option>
+            ${CERT_FONT_PAIRS.map(fp => `<option value="${fp.id}"${ty.pair === fp.id ? ' selected' : ''}>${SA.esc(fp.label)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="grid-4" style="gap:6px;margin-bottom:7px">
+          <div><label class="mu" style="font-size:11px">হেডিং ফন্ট</label><select onchange="SA.Print.livePopupTypo('headFont',this.value,null,null,true)" style="min-height:30px;padding:2px 5px;margin:0;font-size:11.5px">${CERT_FONT_OPTIONS.map(([v, l]) => `<option value="${v}"${ty.headFont === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+          <div><label class="mu" style="font-size:11px">সাবহেডিং ফন্ট</label><select onchange="SA.Print.livePopupTypo('subFont',this.value,null,null,true)" style="min-height:30px;padding:2px 5px;margin:0;font-size:11.5px">${CERT_FONT_OPTIONS.map(([v, l]) => `<option value="${v}"${ty.subFont === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+          <div><label class="mu" style="font-size:11px">নামের ফন্ট</label><select onchange="SA.Print.livePopupTypo('nameFont',this.value,null,null,true)" style="min-height:30px;padding:2px 5px;margin:0;font-size:11.5px">${CERT_FONT_OPTIONS.map(([v, l]) => `<option value="${v}"${ty.nameFont === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+          <div><label class="mu" style="font-size:11px">বডি ফন্ট</label><select onchange="SA.Print.livePopupTypo('bodyFont',this.value,null,null,true)" style="min-height:30px;padding:2px 5px;margin:0;font-size:11.5px">${CERT_FONT_OPTIONS.map(([v, l]) => `<option value="${v}"${ty.bodyFont === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+        </div>
+        <div class="grid-4" style="gap:6px;margin-bottom:7px">
+          ${rng('হেডিং সাইজ', 'headSize', 14, 38, 1, 'px')}
+          ${rng('সাবহেডিং সাইজ', 'subSize', 10, 24, 1, 'px')}
+          ${rng('নামের সাইজ', 'nameSize', 20, 58, 1, 'px')}
+          ${rng('বডি সাইজ', 'bodySize', 10, 24, 1, 'px')}
+        </div>
+        <div class="grid-4" style="gap:6px;align-items:center">
+          ${rng('লাইন স্পেসিং', 'lineHeight', 1.1, 1.9, 0.05, '')}
+          <div style="background:var(--pale);border:1px solid var(--bd);border-radius:9px;padding:5px 8px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:11px;font-weight:700">হেডিং রঙ</span><input type="color" value="${ty.headColor || st.pri}" oninput="SA.Print.livePopupTypo('headColor',this.value)" style="width:30px;height:24px;min-height:24px;padding:0;margin:0"></div>
+          <div style="background:var(--pale);border:1px solid var(--bd);border-radius:9px;padding:5px 8px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:11px;font-weight:700">নামের রঙ</span><input type="color" value="${ty.nameColor || st.ink}" oninput="SA.Print.livePopupTypo('nameColor',this.value)" style="width:30px;height:24px;min-height:24px;padding:0;margin:0"></div>
+          <div style="background:var(--pale);border:1px solid var(--bd);border-radius:9px;padding:5px 8px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:11px;font-weight:700">বডি রঙ</span><input type="color" value="${ty.bodyColor || '#0f172a'}" oninput="SA.Print.livePopupTypo('bodyColor',this.value)" style="width:30px;height:24px;min-height:24px;padding:0;margin:0"></div>
+        </div>`;
+    }
+
+    if (_certPopTab === 'pos') {
+      return `
+        <div class="grid-3" style="gap:6px;margin-bottom:7px">
+          ${rng('↕️ পুরো লেখা (All)', 'offsetAll', -25, 25, 1, 'mm')}
+          ${rng('↕️ হেডিং (উপরে/নিচে)', 'offsetHead', -20, 20, 1, 'mm')}
+          ${rng('↕️ সাবহেডিং / ব্যানার', 'offsetSub', -20, 20, 1, 'mm')}
+          ${rng('↕️ প্রতিযোগীর নাম', 'offsetName', -20, 20, 1, 'mm')}
+          ${rng('↕️ মূল বডি টেক্সট', 'offsetBody', -20, 20, 1, 'mm')}
+          ${rng('↕️ সিগনেচার ও তারিখ', 'offsetSig', -25, 25, 1, 'mm')}
+        </div>
+        <div class="grid-2" style="gap:6px;align-items:center">
+          ${rng('↔️ বাম-ডান মার্জিন (০=অটো)', 'sidePad', 0, 60, 1, 'mm')}
+          <div style="text-align:right">
+            <button type="button" class="b s" onclick="SA.Print.resetCertTypo(true)">↺ সব পজিশন ও ফন্ট রিসেট</button>
+          </div>
+        </div>`;
+    }
+
+    if (_certPopTab === 'logo') {
+      return `
+        <div style="font-size:11.5px;font-weight:800;color:var(--h);margin-bottom:4px">🏛️ লোগো সাইজ ও পজিশন</div>
+        <div class="grid-4" style="gap:6px;margin-bottom:8px">
+          <div style="background:var(--pale);border:1px solid var(--bd);border-radius:9px;padding:5px 8px">
+            <label class="mu" style="font-size:10.5px;font-weight:700">লোগোর দিক</label>
+            <select onchange="SA.Print.livePopupTypo('logoPos',this.value)" style="min-height:26px;padding:1px 4px;margin:2px 0 0;font-size:11px">
+              <option value="left"${ty.logoPos === 'left' ? ' selected' : ''}>বামে (Left)</option>
+              <option value="center"${ty.logoPos === 'center' ? ' selected' : ''}>মাঝে (Center)</option>
+              <option value="right"${ty.logoPos === 'right' ? ' selected' : ''}>ডানে (Right)</option>
+            </select>
+          </div>
+          ${rng('লোগো সাইজ', 'logoSizeMm', 12, 44, 1, 'mm')}
+          ${rng('↔️ লোগো ডানে/বাঁয়ে', 'logoX', -40, 40, 1, 'mm')}
+          ${rng('↕️ লোগো উপরে/নিচে', 'logoY', -20, 40, 1, 'mm')}
+        </div>
+        <div style="font-size:11.5px;font-weight:800;color:var(--h);margin-bottom:4px">📱 QR কোড সাইজ ও পজিশন</div>
+        <div class="grid-4" style="gap:6px;margin-bottom:6px">
+          <div style="background:var(--pale);border:1px solid var(--bd);border-radius:9px;padding:5px 8px">
+            <label class="mu" style="font-size:10.5px;font-weight:700">QR কোণের দিক</label>
+            <select onchange="SA.Print.livePopupTypo('qrPos',this.value)" style="min-height:26px;padding:1px 4px;margin:2px 0 0;font-size:11px">
+              <option value="bottom_right"${ty.qrPos === 'bottom_right' ? ' selected' : ''}>ডান নিচে</option>
+              <option value="bottom_left"${ty.qrPos === 'bottom_left' ? ' selected' : ''}>বাম নিচে</option>
+              <option value="top_right"${ty.qrPos === 'top_right' ? ' selected' : ''}>ডান উপরে</option>
+              <option value="top_left"${ty.qrPos === 'top_left' ? ' selected' : ''}>বাম উপরে</option>
+            </select>
+          </div>
+          ${rng('QR সাইজ', 'qrSizeMm', 14, 34, 1, 'mm')}
+          ${rng('↔️ QR ডানে/বাঁয়ে', 'qrX', -40, 40, 1, 'mm')}
+          ${rng('↕️ QR উপরে/নিচে', 'qrY', -40, 40, 1, 'mm')}
+        </div>
+        <div class="row-gap" style="gap:10px;font-size:11.5px;font-weight:700">
+          <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox"${ty.showSerial !== false ? ' checked' : ''} onchange="SA.Print.livePopupTypo('showSerial',this.checked)" style="width:14px;height:14px;min-height:14px;margin:0"> Sl. No. দেখান</label>
+          <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox"${ty.fullBleed ? ' checked' : ''} onchange="SA.Print.livePopupTypo('fullBleed',this.checked)" style="width:14px;height:14px;min-height:14px;margin:0"> Full-Bleed (0mm)</label>
+        </div>`;
+    }
+
+    // default tab: 'design'
+    return `
+      <div style="display:flex;gap:4px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px">
+        ${CERT_TEMPLATES.map(t => `<button type="button" class="b s${ST.certTpl === t.id ? ' on' : ''}" onclick="SA.Print.setCertPopupOpt('certTpl','${t.id}')" style="flex-shrink:0;min-height:28px;padding:2px 8px;font-size:11px">${t.icon} ${SA.esc(t.label)}</button>`).join('')}
+      </div>
+      <div class="row-between" style="gap:6px;margin-bottom:6px;padding:5px 8px;border-radius:10px;background:var(--pale);border:1px solid var(--bd)">
+        <div class="row-gap" style="gap:4px">
+          <span style="font-size:11px;font-weight:800">🖼️ বর্ডার:</span>
+          <button type="button" class="b s${(ty.borderStyle || 'double_gold') === 'double_gold' ? ' on' : ''}" onclick="SA.Print.livePopupTypo('borderStyle','double_gold',null,null,false,true)" style="min-height:26px;padding:1px 7px;font-size:11px">ডাবল গোল্ড</button>
+          <button type="button" class="b s${ty.borderStyle === 'ornate_corner' ? ' on' : ''}" onclick="SA.Print.livePopupTypo('borderStyle','ornate_corner',null,null,false,true)" style="min-height:26px;padding:1px 7px;font-size:11px">ওর্নেট কর্নার</button>
+          <button type="button" class="b s${ty.borderStyle === 'sleek_thin' ? ' on' : ''}" onclick="SA.Print.livePopupTypo('borderStyle','sleek_thin',null,null,false,true)" style="min-height:26px;padding:1px 7px;font-size:11px">স্লিক থিন</button>
+          <button type="button" class="b s${ty.borderStyle === 'none' ? ' on' : ''}" onclick="SA.Print.livePopupTypo('borderStyle','none',null,null,false,true)" style="min-height:26px;padding:1px 7px;font-size:11px">বন্ধ</button>
+        </div>
+        <div class="row-gap" style="gap:4px">
+          <button type="button" class="b s${ST.certMode === 'pos' ? ' on' : ''}" onclick="SA.Print.setCertPopupOpt('certMode','pos')" style="min-height:26px;padding:1px 7px;font-size:11px">🏆 Achievement</button>
+          <button type="button" class="b s${ST.certMode === 'par' ? ' on' : ''}" onclick="SA.Print.setCertPopupOpt('certMode','par')" style="min-height:26px;padding:1px 7px;font-size:11px">🎖️ Participation</button>
+        </div>
+      </div>
+      <div class="grid-3" style="gap:6px;margin-bottom:6px">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 8px;border-radius:9px;background:var(--pale);border:1px solid var(--bd)">
+          <div><div style="font-size:11px;font-weight:800;color:var(--h)">🎨 মূল / রিবন</div><div id="sa-cert-hex-pri" style="font-size:10px;font-family:monospace;color:var(--mu)">${st.pri.toUpperCase()}</div></div>
+          <input type="color" value="${st.pri}" oninput="SA.Print.liveCertCustomColor('pri',this.value)" onchange="SA.Print.liveCertCustomColor('pri',this.value,true)" style="width:30px;height:26px;min-height:26px;padding:1px;margin:0;border-radius:6px;cursor:pointer">
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 8px;border-radius:9px;background:var(--pale);border:1px solid var(--bd)">
+          <div><div style="font-size:11px;font-weight:800;color:var(--h)">✨ বর্ডার / গোল্ড</div><div id="sa-cert-hex-acc" style="font-size:10px;font-family:monospace;color:var(--mu)">${st.acc.toUpperCase()}</div></div>
+          <input type="color" value="${st.acc}" oninput="SA.Print.liveCertCustomColor('acc',this.value)" onchange="SA.Print.liveCertCustomColor('acc',this.value,true)" style="width:30px;height:26px;min-height:26px;padding:1px;margin:0;border-radius:6px;cursor:pointer">
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 8px;border-radius:9px;background:var(--pale);border:1px solid var(--bd)">
+          <div><div style="font-size:11px;font-weight:800;color:var(--h)">🖼️ ব্যাকগ্রাউন্ড</div><div id="sa-cert-hex-bg" style="font-size:10px;font-family:monospace;color:var(--mu)">${st.bg.toUpperCase()}</div></div>
+          <input type="color" value="${st.bg}" oninput="SA.Print.liveCertCustomColor('bg',this.value)" onchange="SA.Print.liveCertCustomColor('bg',this.value,true)" style="width:30px;height:26px;min-height:26px;padding:1px;margin:0;border-radius:6px;cursor:pointer">
+        </div>
+      </div>
+      <div style="display:flex;gap:5px;overflow-x:auto;padding:3px 2px 5px;border-top:1px dashed var(--bd)">
+        ${CERT_COLOR_PRESETS.map(p => {
+          const isOn = st.presetId === p.id;
+          return `<button type="button" onclick="SA.Print.applyCertPreset('${p.id}',true)" title="${SA.esc(p.name)}" style="flex-shrink:0;padding:3px;border-radius:7px;border:${isOn ? '2px solid var(--acc)' : '1px solid var(--bd)'};background:${isOn ? 'var(--hv)' : 'transparent'};cursor:pointer"><span style="width:24px;height:18px;border-radius:4px;background:${p.bg};border:3px solid ${p.pri};box-shadow:inset 0 0 0 1.5px ${p.acc};display:block"></span></button>`;
+        }).join('')}
+      </div>`;
+  }
+
   function refreshCertPopupUi() {
     const pop = ensureCertPopupEl();
     const st = getActiveCertStyle();
     const idx = CERT_COLOR_PRESETS.findIndex(p => p.id === st.presetId);
     pop.style.display = 'flex';
     pop.innerHTML = `
-      <div id="sa-cert-pop-box" style="width:100%;max-width:740px;max-height:94vh;overflow-y:auto;background:var(--cd-solid);color:var(--tx);border:2px solid var(--acc);border-radius:18px;padding:14px 16px;box-shadow:0 24px 60px rgba(0,0,0,.55)">
-        <div class="row-between" style="gap:8px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--bd)">
-          <div>
-            <div style="font-size:15px;font-weight:800;color:var(--h)">🎓 সার্টিফিকেট লাইভ পপ-আপ প্রিভিউ</div>
-            <div class="row-gap" style="margin-top:3px;font-size:11.5px">
-              <span class="badge ok" id="sa-cert-pop-src">নমুনা সার্টিফিকেট</span>
-              <span class="badge info">${SA.esc(st.name)}${idx >= 0 ? ` (${idx + 1}/${CERT_COLOR_PRESETS.length})` : ''}</span>
+      <div id="sa-cert-pop-box" style="width:100%;max-width:780px;max-height:95vh;display:flex;flex-direction:column;background:var(--cd-solid);color:var(--tx);border:2px solid var(--acc);border-radius:18px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.60)">
+        <div style="padding:10px 14px;border-bottom:1px solid var(--bd);flex-shrink:0">
+          <div class="row-between" style="gap:8px;margin-bottom:7px">
+            <div class="row-gap" style="gap:6px">
+              <b style="font-size:14.5px;color:var(--h)">🎓 লাইভ সার্টিফিকেট স্টুডিও</b>
+              <span class="badge ok" id="sa-cert-pop-src" style="font-size:10.5px">নমুনা সার্টিফিকেট</span>
+              <span class="badge info" style="font-size:10.5px">${SA.esc(st.name)}${idx >= 0 ? ` (${idx + 1}/${CERT_COLOR_PRESETS.length})` : ''}</span>
+            </div>
+            <div class="row-gap" style="gap:5px">
+              <button type="button" class="b s" onclick="SA.Print.closeCertPresetPopup(true)" style="min-height:28px;padding:2px 9px;font-size:11.5px">👁️ A4 প্রিভিউ</button>
+              <button type="button" class="b p s" onclick="SA.Print.closeCertPresetPopup()" style="min-height:28px;padding:2px 10px;font-size:11.5px">✓ সেভ ও বন্ধ</button>
             </div>
           </div>
-          <button type="button" class="b s" onclick="SA.Print.closeCertPresetPopup()">✕ বন্ধ</button>
-        </div>
-
-        <div style="display:flex;align-items:center;justify-content:center;padding:10px 6px;border-radius:13px;background:radial-gradient(circle at 50% 40%,rgba(148,163,184,.26),rgba(51,65,85,.36));border:1px solid var(--bd);margin-bottom:9px;min-height:190px">
-          <div id="sa-cert-pop-stage"></div>
-        </div>
-
-        <div class="row-between" style="gap:6px;margin-bottom:7px">
-          <div class="row-gap" style="gap:4px">
-            ${CERT_TEMPLATES.map(t => `<button type="button" class="b s${ST.certTpl === t.id ? ' on' : ''}" onclick="SA.Print.setCertPopupOpt('certTpl','${t.id}')" style="min-height:29px;padding:2px 8px;font-size:11.5px">${t.icon} ${SA.esc(t.label)}</button>`).join('')}
+          <div style="display:flex;align-items:center;justify-content:center;padding:8px 6px;border-radius:12px;background:radial-gradient(circle at 50% 40%,rgba(148,163,184,.26),rgba(51,65,85,.38));border:1px solid var(--bd);min-height:170px">
+            <div id="sa-cert-pop-stage"></div>
+          </div>
+          <div class="row-gap" style="gap:5px;margin-top:8px">
+            <button type="button" class="b s${_certPopTab === 'design' ? ' on' : ''}" onclick="SA.Print.setCertPopTab('design')" style="min-height:29px;padding:2px 10px;font-size:11.5px">🎨 ডিজাইন ও বর্ডার</button>
+            <button type="button" class="b s${_certPopTab === 'font' ? ' on' : ''}" onclick="SA.Print.setCertPopTab('font')" style="min-height:29px;padding:2px 10px;font-size:11.5px">🔤 ফন্ট ও সাইজ</button>
+            <button type="button" class="b s${_certPopTab === 'pos' ? ' on' : ''}" onclick="SA.Print.setCertPopTab('pos')" style="min-height:29px;padding:2px 10px;font-size:11.5px">↕️ পজিশন (উপরে-নিচে)</button>
+            <button type="button" class="b s${_certPopTab === 'logo' ? ' on' : ''}" onclick="SA.Print.setCertPopTab('logo')" style="min-height:29px;padding:2px 10px;font-size:11.5px">🏛️ লোগো ও QR</button>
           </div>
         </div>
-
-        <div class="row-between" style="gap:6px;margin-bottom:7px;padding:6px 8px;border-radius:10px;background:var(--pale);border:1px solid var(--bd)">
-          <div class="row-gap" style="gap:4px">
-            <button type="button" class="b s${ST.certMode === 'pos' ? ' on' : ''}" onclick="SA.Print.setCertPopupOpt('certMode','pos')" style="min-height:29px;padding:2px 9px;font-size:11.5px">🏆 Achievement</button>
-            <button type="button" class="b s${ST.certMode === 'par' ? ' on' : ''}" onclick="SA.Print.setCertPopupOpt('certMode','par')" style="min-height:29px;padding:2px 9px;font-size:11.5px">🎖️ Participation</button>
-          </div>
-          <div class="row-gap" style="gap:4px">
-            <button type="button" class="b s" onclick="SA.Print.stepCertPreset(-1)" style="min-height:29px;padding:2px 9px;font-size:11.5px">◀ আগের</button>
-            <button type="button" class="b s" onclick="SA.Print.stepCertPreset(1)" style="min-height:29px;padding:2px 9px;font-size:11.5px">পরের ▶</button>
-          </div>
-        </div>
-
-        <div class="grid-3" style="gap:6px;margin-bottom:7px">
-          <div style="display:flex;align-items:center;justify-content:space-between;padding:5px 8px;border-radius:9px;background:var(--pale);border:1px solid var(--bd)">
-            <div><div style="font-size:11px;font-weight:800;color:var(--h)">🎨 মূল / রিবন</div><div id="sa-cert-hex-pri" style="font-size:10px;font-family:monospace;color:var(--mu)">${st.pri.toUpperCase()}</div></div>
-            <input type="color" value="${st.pri}" oninput="SA.Print.liveCertCustomColor('pri',this.value)" onchange="SA.Print.liveCertCustomColor('pri',this.value,true)" style="width:32px;height:28px;min-height:28px;padding:1px;margin:0;border-radius:6px;cursor:pointer">
-          </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;padding:5px 8px;border-radius:9px;background:var(--pale);border:1px solid var(--bd)">
-            <div><div style="font-size:11px;font-weight:800;color:var(--h)">✨ বর্ডার / গোল্ড</div><div id="sa-cert-hex-acc" style="font-size:10px;font-family:monospace;color:var(--mu)">${st.acc.toUpperCase()}</div></div>
-            <input type="color" value="${st.acc}" oninput="SA.Print.liveCertCustomColor('acc',this.value)" onchange="SA.Print.liveCertCustomColor('acc',this.value,true)" style="width:32px;height:28px;min-height:28px;padding:1px;margin:0;border-radius:6px;cursor:pointer">
-          </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;padding:5px 8px;border-radius:9px;background:var(--pale);border:1px solid var(--bd)">
-            <div><div style="font-size:11px;font-weight:800;color:var(--h)">🖼️ ব্যাকগ্রাউন্ড</div><div id="sa-cert-hex-bg" style="font-size:10px;font-family:monospace;color:var(--mu)">${st.bg.toUpperCase()}</div></div>
-            <input type="color" value="${st.bg}" oninput="SA.Print.liveCertCustomColor('bg',this.value)" onchange="SA.Print.liveCertCustomColor('bg',this.value,true)" style="width:32px;height:28px;min-height:28px;padding:1px;margin:0;border-radius:6px;cursor:pointer">
-          </div>
-        </div>
-
-        <div style="display:flex;gap:5px;overflow-x:auto;padding:4px 2px 6px;margin-bottom:8px;border-top:1px dashed var(--bd)">
-          ${CERT_COLOR_PRESETS.map(p => {
-            const isOn = st.presetId === p.id;
-            return `<button type="button" onclick="SA.Print.applyCertPreset('${p.id}',true)" title="${SA.esc(p.name)}" style="flex-shrink:0;padding:3px;border-radius:7px;border:${isOn ? '2px solid var(--acc)' : '1px solid var(--bd)'};background:${isOn ? 'var(--hv)' : 'transparent'};cursor:pointer"><span style="width:24px;height:18px;border-radius:4px;background:${p.bg};border:3px solid ${p.pri};box-shadow:inset 0 0 0 1.5px ${p.acc};display:block"></span></button>`;
-          }).join('')}
-        </div>
-
-        <div class="row-between" style="gap:8px;padding-top:8px;border-top:1px solid var(--bd)">
-          <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer">
-            <input type="checkbox"${ST.certPresetPopupAuto !== false ? ' checked' : ''} onchange="SA.Print.setCertPopupAuto(this.checked)" style="width:16px;height:16px;min-height:16px;margin:0;accent-color:var(--pri)">
-            প্রিসেট বাছলেই পপ-আপ দেখান
-          </label>
-          <div class="row-gap" style="gap:6px">
-            <button type="button" class="b s" onclick="SA.Print.closeCertPresetPopup(true)">👁️ পুরো A4 প্রিভিউ</button>
-            <button type="button" class="b p s" onclick="SA.Print.closeCertPresetPopup()">✓ ঠিক আছে</button>
-          </div>
+        <div id="sa-cert-pop-controls" style="padding:10px 14px 12px;overflow-y:auto;flex:1">
+          ${buildCertPopControlsHtml()}
         </div>
       </div>`;
     if (typeof global.requestAnimationFrame === 'function') {
@@ -4976,7 +5135,28 @@
       renderCertPopupIntoStage();
       if (showMsg) SA.toast(`সার্টিফিকেট কালার ${String(hex).toUpperCase()} সেভ হয়েছে ✔`);
     },
-    applyCertFontPair(pairId) {
+    setCertPopTab(tab) {
+      _certPopTab = tab || 'design';
+      const ctrl = $('sa-cert-pop-controls');
+      if (ctrl) {
+        // Update tab buttons highlight and swap controls without flickering the preview
+        refreshCertPopupUi();
+      }
+    },
+    livePopupTypo(k, v, lblId, unit, markCustomPair, reRenderCtrl) {
+      const ty = getCertTypo();
+      ty[k] = v;
+      if (markCustomPair) ty.pair = 'custom';
+      saveCertTypo();
+      _certPopDirty = true;
+      if (lblId && $(lblId)) $(lblId).textContent = String(v) + (unit || '');
+      if (reRenderCtrl) {
+        const ctrl = $('sa-cert-pop-controls');
+        if (ctrl) ctrl.innerHTML = buildCertPopControlsHtml();
+      }
+      renderCertPopupIntoStage();
+    },
+    applyCertFontPair(pairId, fromPopup) {
       const ty = getCertTypo();
       const fp = CERT_FONT_PAIRS.find(x => x.id === pairId);
       if (!fp) { ty.pair = 'custom'; saveCertTypo(); return; }
@@ -4986,8 +5166,13 @@
       ty.nameFont = fp.name;
       ty.bodyFont = fp.body;
       saveCertTypo();
-      const pvOpen = !!($('sa-pv-host') && $('sa-pv-host').innerHTML.trim());
       SA.toast(`ফন্ট পেয়ার «${fp.label.split('(')[0].trim()}» সেট হয়েছে ✔`);
+      if (fromPopup || ($('sa-cert-pop') && $('sa-cert-pop').style.display === 'flex')) {
+        _certPopDirty = true;
+        refreshCertPopupUi();
+        return;
+      }
+      const pvOpen = !!($('sa-pv-host') && $('sa-pv-host').innerHTML.trim());
       SA.Shell.render();
       this._refreshCertPreviewIfOpen(pvOpen);
     },
@@ -4996,15 +5181,25 @@
       ty[k] = v;
       if (markCustomPair) ty.pair = 'custom';
       saveCertTypo();
+      if ($('sa-cert-pop') && $('sa-cert-pop').style.display === 'flex') {
+        _certPopDirty = true;
+        renderCertPopupIntoStage();
+        return;
+      }
       const pvOpen = !!($('sa-pv-host') && $('sa-pv-host').innerHTML.trim());
       SA.Shell.render();
       this._refreshCertPreviewIfOpen(pvOpen);
     },
-    resetCertTypo() {
+    resetCertTypo(fromPopup) {
       ST.certTypo = defaultCertTypo();
       saveCertTypo();
+      SA.toast('ফন্ট, বর্ডার ও পজিশন ডিফল্টে রিসেট হয়েছে ✔');
+      if (fromPopup || ($('sa-cert-pop') && $('sa-cert-pop').style.display === 'flex')) {
+        _certPopDirty = true;
+        refreshCertPopupUi();
+        return;
+      }
       const pvOpen = !!($('sa-pv-host') && $('sa-pv-host').innerHTML.trim());
-      SA.toast('ফন্ট ও পজিশন ডিফল্টে রিসেট হয়েছে ✔');
       SA.Shell.render();
       this._refreshCertPreviewIfOpen(pvOpen);
     },
