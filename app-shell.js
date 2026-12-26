@@ -842,14 +842,42 @@ if (typeof window !== 'undefined' && window.SA) {
   let _curBlob = null;
   let _curRes = null;
 
-  function loadImg(url) {
+  const _photoUrlCache = new Map();
+
+  function loadImgDirect(url, withCors) {
     return new Promise((resolve, reject) => {
       const img = new Image();
-      if (!/^data:|^blob:/i.test(url)) img.crossOrigin = 'anonymous';
+      if (withCors && !/^data:|^blob:/i.test(url)) img.crossOrigin = 'anonymous';
       img.onload = () => resolve(img);
       img.onerror = reject;
       img.src = url;
     });
+  }
+
+  async function loadImg(url) {
+    if (!url) throw new Error('empty url');
+    // For remote URLs, fetch as Blob -> ObjectURL first to avoid Canvas CORS taint!
+    if (/^https?:\/\//i.test(url)) {
+      try {
+        const res = await fetch(url, { mode: 'cors', cache: 'force-cache' });
+        if (res && res.ok) {
+          const blob = await res.blob();
+          const objUrl = URL.createObjectURL(blob);
+          try {
+            const im = await loadImgDirect(objUrl, false);
+            setTimeout(() => { try { URL.revokeObjectURL(objUrl); } catch (_e) {} }, 15000);
+            return im;
+          } catch (_e2) {
+            try { URL.revokeObjectURL(objUrl); } catch (_e3) {}
+          }
+        }
+      } catch (_fe) {}
+    }
+    try {
+      return await loadImgDirect(url, true);
+    } catch (_e) {
+      return await loadImgDirect(url, false);
+    }
   }
 
   function getBgImg() {
@@ -886,15 +914,49 @@ if (typeof window !== 'undefined' && window.SA) {
     ctx.fillText(str, x, y);
   }
 
-  function resolveWinnerPhoto(w) {
+  async function resolveWinnerPhoto(w) {
     if (!w) return '';
-    if (w.photo_url) return w.photo_url;
+    const direct = w.photo_url || w.photo || w.img || '';
+    if (direct) return direct;
+
+    const key = String(w.pid || '') + '|' + String(w.chest || '');
+    if (_photoUrlCache.has(key)) return _photoUrlCache.get(key);
+
+    // 1. Check in-memory athletes
     const aths = (SA.DB && SA.DB.state && SA.DB.state.athletes) || [];
     const hit = aths.find(a =>
       (w.pid && String(a.id) === String(w.pid)) ||
       (w.chest && String(a.chest) === String(w.chest))
     );
-    return (hit && hit.photo_url) || '';
+    if (hit && (hit.photo_url || hit.photo)) {
+      const u = hit.photo_url || hit.photo;
+      _photoUrlCache.set(key, u);
+      return u;
+    }
+
+    // 2. Public Home fallback: query Supabase sa_athletes for this winner's photo_url
+    try {
+      const supaUrl = SA.CONFIG && SA.CONFIG.SUPABASE_URL;
+      const supaKey = SA.CONFIG && SA.CONFIG.SUPABASE_KEY;
+      const eid = (SA.DB && SA.DB.state && SA.DB.state.eventId) || 1;
+      if (supaUrl && supaKey && (w.pid || w.chest)) {
+        const q = w.pid
+          ? `id=eq.${encodeURIComponent(w.pid)}&select=photo_url`
+          : `event_id=eq.${encodeURIComponent(eid)}&chest=eq.${encodeURIComponent(w.chest)}&select=photo_url&limit=1`;
+        const r = await fetch(`${supaUrl}/rest/v1/sa_athletes?${q}`, {
+          headers: { apikey: supaKey, Authorization: `Bearer ${supaKey}` }
+        });
+        if (r && r.ok) {
+          const rows = await r.json();
+          const u = (rows && rows[0] && rows[0].photo_url) || '';
+          if (u) {
+            _photoUrlCache.set(key, u);
+            return u;
+          }
+        }
+      }
+    } catch (_e) {}
+    return '';
   }
 
   async function renderResultPngCanvas(resObj) {
@@ -984,7 +1046,7 @@ if (typeof window !== 'undefined' && window.SA) {
       drawFittedText(ctx, dispChest, sl.chestTxt.x, sl.chestTxt.y, sl.chestTxt.maxW, 37, sl.chestTxt.col, true);
 
       // Draw winner photo clipped cleanly inside rounded photo frame
-      const phUrl = resolveWinnerPhoto(win);
+      const phUrl = await resolveWinnerPhoto(win);
       if (phUrl) {
         try {
           const pImg = await loadImg(phUrl);

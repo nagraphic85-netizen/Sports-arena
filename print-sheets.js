@@ -3136,7 +3136,7 @@
       ? `<div style="position:absolute;top:${isTwo ? '26mm' : '38mm'};right:${isTwo ? '9mm' : '14mm'};z-index:7">${photoHtml}</div>`
       : '';
 
-    /* ----- ফর্ম-ভিত্তিক ওভারলে সার্টিফিকেট (bkss_2027 ও univ_achieve) ----- */
+    /* ----- ফর্ম-ভিত্তিক ওভারলে সার্টিফিকেট (bkss_2027 ও univ_achieve — পিক্সেল-নিখুঁত বেসলাইন লক) ----- */
     if (tpl === 'bkss_2027' || tpl === 'univ_achieve') {
       const bgSrc = absUrl(tpl === 'bkss_2027' ? 'tpl-bkss-2027.webp' : 'tpl-univ-achieve.webp');
       const isBkss = tpl === 'bkss_2027';
@@ -3153,30 +3153,36 @@
       const dispGrp = isBlank ? '' : (x.secName || x.group || '');
       const dispPos = isBlank ? '' : (x.pos || (ST.certMode === 'pos' ? '1st' : 'Participated'));
       const dispEv = isBlank ? '' : (x.ev || '');
-      const nFs = Math.round((isScriptN ? 30 : 22) * sc);
-      const fFs = Math.round(16 * sc);
+
+      const nSizeBase = Number(ty.nameSize) || 34;
+      const bSizeBase = Number(ty.bodySize) || 15;
+      const nFs = Math.round(Math.min(34, Math.max(18, isScriptN ? nSizeBase * 0.85 : nSizeBase * 0.65)) * sc);
+      const fFs = Math.round(Math.min(20, Math.max(12, bSizeBase)) * sc);
+
+      const dRow1 = ((Number(ty.offsetName) || 0) * sc).toFixed(1);   // Row 1: Name & Chest
+      const dRow2 = ((Number(ty.offsetBody) || 0) * sc).toFixed(1);   // Row 2: Category, Class, Group
+      const dRow3 = ((Number(ty.offsetEvPill) || 0) * sc).toFixed(1); // Row 3: Position & Competition
 
       if (isBkss) {
         return `
           <div class="ct-card" style="background:#ffffff">
             <img class="ct-bg-svg" src="${SA.esc(bgSrc)}" style="object-fit:fill" alt="">
             <div style="position:absolute;inset:0;z-index:6;transform:translateY(${offAll.toFixed(1)}mm)">
-              <!-- Mr. / Ms. Name -->
-              <div style="position:absolute;left:26.2%;top:54.3%;width:37.5%;text-align:center;font-family:${nameFontCss};font-size:${nFs}px;font-weight:${isScriptN ? '400' : '800'};color:${nameCol};line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(dispName)}</div>
-              <!-- Chest Card No. -->
-              <div style="position:absolute;left:76.5%;top:55.1%;width:8.6%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;font-weight:800;color:${bodyCol}">${SA.esc(dispChest)}</div>
-              <!-- Category (Boys / Girls) cover & fill -->
-              ${dispCat ? `<div style="position:absolute;left:29.8%;top:60.6%;width:7.2%;height:3.4%;background:#ffffff;display:flex;align-items:center;justify-content:center;font-family:${bodyFontCss};font-size:${Math.round(14 * sc)}px;font-weight:800;color:${bodyCol}">${SA.esc(dispCat)}</div>` : ''}
-              <!-- Class -->
-              <div style="position:absolute;left:50.2%;top:60.5%;width:9.5%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;font-weight:800;color:${bodyCol}">${SA.esc(dispCls)}</div>
-              <!-- Group (L.K.G / U.K.G / STD-I etc.) -->
-              <div style="position:absolute;left:74.5%;top:60.5%;width:10.5%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;font-weight:800;color:${bodyCol}">${SA.esc(dispGrp)}</div>
-              <!-- Position -->
-              <div style="position:absolute;left:29.2%;top:64.8%;width:13.2%;text-align:center;font-family:${bodyFontCss};font-size:${Math.round(17 * sc)}px;font-weight:900;color:#7F1D1D">${SA.esc(dispPos)}</div>
-              <!-- Competition / Event -->
-              <div style="position:absolute;left:55.6%;top:64.8%;width:19.6%;text-align:center;font-family:${bodyFontCss};font-size:${Math.round(16 * sc)}px;font-weight:800;color:${bodyCol};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(dispEv)}</div>
+              <!-- Row 1: Mr. / Ms. Name & Chest Card No. (exact underline y=58.15% => bottom:41.85%) -->
+              <div style="position:absolute;left:25.8%;bottom:41.9%;width:37.5%;text-align:center;font-family:${nameFontCss};font-size:${nFs}px;font-weight:${isScriptN ? '400' : '800'};color:${nameCol};line-height:1;padding-bottom:0.4mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translateY(${dRow1}mm)">${SA.esc(dispName)}</div>
+              <div style="position:absolute;left:76.6%;bottom:41.9%;width:8.2%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;font-weight:800;color:${bodyCol};line-height:1;padding-bottom:0.5mm;transform:translateY(${dRow1}mm)">${SA.esc(dispChest)}</div>
+
+              <!-- Row 2: Category, Class, Group (exact underline y=63.23% => bottom:36.77%) -->
+              ${dispCat ? `<div style="position:absolute;left:29.8%;bottom:36.6%;width:7.2%;height:3.5%;background:#ffffff;display:flex;align-items:center;justify-content:center;font-family:${bodyFontCss};font-size:${Math.round(14 * sc)}px;font-weight:800;color:${bodyCol};transform:translateY(${dRow2}mm)">${SA.esc(dispCat)}</div>` : ''}
+              <div style="position:absolute;left:50.4%;bottom:36.8%;width:9.4%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;font-weight:800;color:${bodyCol};line-height:1;padding-bottom:0.5mm;transform:translateY(${dRow2}mm)">${SA.esc(dispCls)}</div>
+              <div style="position:absolute;left:74.6%;bottom:36.8%;width:9.8%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;font-weight:800;color:${bodyCol};line-height:1;padding-bottom:0.5mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translateY(${dRow2}mm)">${SA.esc(dispGrp)}</div>
+
+              <!-- Row 3: Position & Competition (exact underline y=67.43% => bottom:32.57%) -->
+              <div style="position:absolute;left:28.8%;bottom:32.6%;width:13.8%;text-align:center;font-family:${bodyFontCss};font-size:${Math.round((fFs + 1))}px;font-weight:900;color:#7F1D1D;line-height:1;padding-bottom:0.5mm;transform:translateY(${dRow3}mm)">${SA.esc(dispPos)}</div>
+              <div style="position:absolute;left:55.3%;bottom:32.6%;width:19.9%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;font-weight:800;color:${bodyCol};line-height:1;padding-bottom:0.5mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translateY(${dRow3}mm)">${SA.esc(dispEv)}</div>
+
               <!-- Real Verify QR Code replacing sample QR -->
-              ${qrSrc ? `<div style="position:absolute;left:45.7%;top:85.8%;width:8.6%;height:12.8%;background:#0F172A;border-radius:2mm;padding:1mm;display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box"><div style="background:#ffffff;padding:0.7mm;border-radius:1.2mm;width:100%;height:82%;display:flex;align-items:center;justify-content:center"><img src="${qrSrc}" style="width:100%;height:100%;object-fit:contain;display:block" alt="QR"></div><div style="color:#ffffff;font-size:${Math.round(6.5 * sc)}px;font-weight:800;margin-top:0.4mm;line-height:1">Verify Certificate</div></div>` : ''}
+              ${qrSrc ? `<div style="position:absolute;left:45.7%;top:85.8%;width:8.6%;height:12.8%;background:#0F172A;border-radius:2mm;padding:1mm;display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;transform:translate(${qX.toFixed(1)}mm,${qY.toFixed(1)}mm)"><div style="background:#ffffff;padding:0.7mm;border-radius:1.2mm;width:100%;height:82%;display:flex;align-items:center;justify-content:center"><img src="${qrSrc}" style="width:100%;height:100%;object-fit:contain;display:block" alt="QR"></div><div style="color:#ffffff;font-size:${Math.round(6.5 * sc)}px;font-weight:800;margin-top:0.4mm;line-height:1">Verify Certificate</div></div>` : ''}
             </div>
           </div>`;
       }
@@ -3190,37 +3196,37 @@
           <img class="ct-bg-svg" src="${SA.esc(bgSrc)}" style="object-fit:fill" alt="">
           <div style="position:absolute;inset:0;z-index:6;transform:translateY(${offAll.toFixed(1)}mm)">
             <!-- Top Center Circular Logo -->
-            ${logoUrl ? `<div style="position:absolute;left:43.4%;top:2.4%;width:13.2%;height:17.8%;border-radius:50%;background:#ffffff;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:1.5mm;box-sizing:border-box"><img src="${SA.esc(logoUrl)}" style="max-width:100%;max-height:100%;object-fit:contain;display:block" alt="Logo"></div>` : ''}
+            ${logoUrl ? `<div style="position:absolute;left:43.4%;top:2.4%;width:13.2%;height:17.8%;border-radius:50%;background:#ffffff;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:1.5mm;box-sizing:border-box;transform:translate(${lX.toFixed(1)}mm,${lY.toFixed(1)}mm)"><img src="${SA.esc(logoUrl)}" style="max-width:100%;max-height:100%;object-fit:contain;display:block" alt="Logo"></div>` : ''}
             <!-- Gold Organizer Ribbon -->
-            <div style="position:absolute;left:37.5%;top:43.2%;width:25.0%;text-align:center;font-family:${headFontCss};font-size:${Math.round(11.5 * sc)}px;font-weight:900;color:#1E1B4B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(orgBannerTxt)}</div>
-            <!-- Mr. / Ms. Name -->
-            <div style="position:absolute;left:24.8%;top:49.6%;width:36.5%;text-align:center;font-family:${nameFontCss};font-size:${nFs}px;font-weight:${isScriptN ? '400' : '800'};color:${nameCol};line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(dispName)}</div>
-            <!-- Chest Card No. -->
-            <div style="position:absolute;left:76.5%;top:50.4%;width:8.0%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;font-weight:800;color:${bodyCol}">${SA.esc(dispChest)}</div>
-            <!-- Category -->
-            <div style="position:absolute;left:30.0%;top:56.0%;width:7.2%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;font-weight:800;color:${bodyCol}">${SA.esc(dispCat)}</div>
-            <!-- Class -->
-            <div style="position:absolute;left:50.2%;top:56.0%;width:9.5%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;font-weight:800;color:${bodyCol}">${SA.esc(dispCls)}</div>
-            <!-- Group -->
-            <div style="position:absolute;left:74.5%;top:56.0%;width:10.0%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;font-weight:800;color:${bodyCol}">${SA.esc(dispGrp)}</div>
-            <!-- Position -->
-            <div style="position:absolute;left:29.2%;top:61.2%;width:13.2%;text-align:center;font-family:${bodyFontCss};font-size:${Math.round(17 * sc)}px;font-weight:900;color:#7F1D1D">${SA.esc(dispPos)}</div>
-            <!-- Competition -->
-            <div style="position:absolute;left:55.6%;top:61.2%;width:19.6%;text-align:center;font-family:${bodyFontCss};font-size:${Math.round(16 * sc)}px;font-weight:800;color:${bodyCol};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(dispEv)}</div>
+            <div style="position:absolute;left:37.5%;top:43.5%;width:25.0%;text-align:center;font-family:${headFontCss};font-size:${Math.round(11.5 * sc)}px;font-weight:900;color:#1E1B4B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translateY(${offHead.toFixed(1)}mm)">${SA.esc(orgBannerTxt)}</div>
+
+            <!-- Row 1: Mr. / Ms. Name & Chest Card No. (exact underline y=53.15% => bottom:46.85%) -->
+            <div style="position:absolute;left:24.7%;bottom:46.9%;width:37.2%;text-align:center;font-family:${nameFontCss};font-size:${nFs}px;font-weight:${isScriptN ? '400' : '800'};color:${nameCol};line-height:1;padding-bottom:0.4mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translateY(${dRow1}mm)">${SA.esc(dispName)}</div>
+            <div style="position:absolute;left:76.1%;bottom:46.9%;width:8.1%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;font-weight:800;color:${bodyCol};line-height:1;padding-bottom:0.5mm;transform:translateY(${dRow1}mm)">${SA.esc(dispChest)}</div>
+
+            <!-- Row 2: Category, Class, Group (exact underline y=59.01% => bottom:40.99%) -->
+            <div style="position:absolute;left:30.0%;bottom:41.0%;width:7.1%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;font-weight:800;color:${bodyCol};line-height:1;padding-bottom:0.5mm;transform:translateY(${dRow2}mm)">${SA.esc(dispCat)}</div>
+            <div style="position:absolute;left:50.5%;bottom:41.0%;width:9.6%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;font-weight:800;color:${bodyCol};line-height:1;padding-bottom:0.5mm;transform:translateY(${dRow2}mm)">${SA.esc(dispCls)}</div>
+            <div style="position:absolute;left:74.5%;bottom:41.0%;width:9.7%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;font-weight:800;color:${bodyCol};line-height:1;padding-bottom:0.5mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translateY(${dRow2}mm)">${SA.esc(dispGrp)}</div>
+
+            <!-- Row 3: Position & Competition (exact underline y=64.38% => bottom:35.62%) -->
+            <div style="position:absolute;left:28.8%;bottom:35.6%;width:13.8%;text-align:center;font-family:${bodyFontCss};font-size:${Math.round((fFs + 1))}px;font-weight:900;color:#7F1D1D;line-height:1;padding-bottom:0.5mm;transform:translateY(${dRow3}mm)">${SA.esc(dispPos)}</div>
+            <div style="position:absolute;left:55.7%;bottom:35.6%;width:19.4%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;font-weight:800;color:${bodyCol};line-height:1;padding-bottom:0.5mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translateY(${dRow3}mm)">${SA.esc(dispEv)}</div>
+
             <!-- Citation Pill -->
             <div style="position:absolute;left:21.0%;top:67.6%;width:58.0%;text-align:center;font-family:${bodyFontCss};font-size:${Math.round(12.5 * sc)}px;font-style:italic;font-weight:700;color:${bodyCol};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(citTxt)}</div>
             <!-- Date Banner -->
             ${dateTxt ? `<div style="position:absolute;left:38.5%;top:73.5%;width:27.0%;text-align:center;font-family:${subFontCss};font-size:${Math.round(12.5 * sc)}px;font-weight:800;color:#FEF08A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(dateTxt)}</div>` : ''}
             <!-- Signatures -->
-            <div style="position:absolute;left:16.5%;top:93.8%;width:24.0%;text-align:center;font-family:${subFontCss};font-size:${Math.round(12 * sc)}px;font-weight:800;color:#0F172A">${SA.esc(cCfg.sig1Title || cCfg.sig1Name || 'Secretary')}</div>
-            <div style="position:absolute;left:59.5%;top:93.8%;width:24.0%;text-align:center;font-family:${subFontCss};font-size:${Math.round(12 * sc)}px;font-weight:800;color:#0F172A">${SA.esc(cCfg.sig2Title || cCfg.sig2Name || 'Head Teacher')}</div>
+            <div style="position:absolute;left:16.5%;top:93.8%;width:24.0%;text-align:center;font-family:${subFontCss};font-size:${Math.round(12 * sc)}px;font-weight:800;color:#0F172A;transform:translateY(${offSig.toFixed(1)}mm)">${SA.esc(cCfg.sig1Title || cCfg.sig1Name || 'Secretary')}</div>
+            <div style="position:absolute;left:59.5%;top:93.8%;width:24.0%;text-align:center;font-family:${subFontCss};font-size:${Math.round(12 * sc)}px;font-weight:800;color:#0F172A;transform:translateY(${offSig.toFixed(1)}mm)">${SA.esc(cCfg.sig2Title || cCfg.sig2Name || 'Head Teacher')}</div>
             <!-- Real Verify QR Code -->
-            ${qrSrc ? `<div style="position:absolute;left:45.6%;top:87.4%;width:8.8%;height:11.2%;background:#ffffff;border-radius:1.8mm;padding:0.9mm;display:flex;align-items:center;justify-content:center;box-sizing:border-box"><img src="${qrSrc}" style="width:100%;height:100%;object-fit:contain;display:block" alt="QR"></div>` : ''}
+            ${qrSrc ? `<div style="position:absolute;left:45.6%;top:87.4%;width:8.8%;height:11.2%;background:#ffffff;border-radius:1.8mm;padding:0.9mm;display:flex;align-items:center;justify-content:center;box-sizing:border-box;transform:translate(${qX.toFixed(1)}mm,${qY.toFixed(1)}mm)"><img src="${qrSrc}" style="width:100%;height:100%;object-fit:contain;display:block" alt="QR"></div>` : ''}
           </div>
         </div>`;
     }
 
-        /* ----- নতুন ৯টি প্রিমিয়াম স্পোর্টস ডিজাইন (sp1..sp9) ও নিজস্ব আপলোড বর্ডার (custom_bg) ----- */
+    /* ----- নতুন ৯টি প্রিমিয়াম স্পোর্টস ডিজাইন (sp1..sp9) ও নিজস্ব আপলোড বর্ডার (custom_bg) ----- */
     if ((tplDef && tplDef.img) || tpl === 'custom_bg') {
       const bgSrc = tpl === 'custom_bg'
         ? (ty.customBgImg || absUrl('tpl-sp1.webp'))
