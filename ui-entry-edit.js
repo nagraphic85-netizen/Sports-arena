@@ -616,14 +616,26 @@
   }
 
   /* ---------- ৯. চেস্ট নম্বর জেনারেটর ---------- */
+  function getNewChestStorageKey() {
+    const eid = (SA.DB && SA.DB.state && SA.DB.state.eventId) || 1;
+    return 'sa_new_chest_ids_' + eid;
+  }
+
+  function saveNewChestIds(ids) {
+    try { localStorage.setItem(getNewChestStorageKey(), JSON.stringify(ids || [])); } catch (_e) {}
+  }
+
   function renderChestGen(me) {
     const scopeIds = SA.Auth.scopeUnitIds(me);
     const units = (SA.DB.state.units || []).filter(u => scopeIds.includes(u.id) && String(u.id) !== String(me.id) && u.role !== 'owner');
     const unlockedCnt = units.filter(u => !u.locked).length;
-    const totalAths = (SA.DB.state.athletes || []).filter(a => scopeIds.includes(a.unit_id)).length;
+    const scopedAths = (SA.DB.state.athletes || []).filter(a => scopeIds.includes(a.unit_id));
+    const totalAths = scopedAths.length;
+    const withChestCnt = scopedAths.filter(a => a.chest && String(a.chest).trim()).length;
+    const missingChestCnt = totalAths - withChestCnt;
     return `
-      <h2>🔢 চেস্ট নম্বর জেনারেটর</h2>
-      <p class="mu">মোট প্রতিযোগী: <b>${totalAths}</b> • সাব-ইউনিট: <b>${units.length}</b> (${units.length - unlockedCnt}টি ফাইনাল সাবমিট সম্পন্ন)</p>
+      <h2>🔢 চেস্ট নম্বর জেনারেটর ও অ্যালটমেন্ট</h2>
+      <p class="mu">মোট প্রতিযোগী: <b>${totalAths}</b> • চেস্ট নম্বর আছে: <b style="color:var(--ok)">${withChestCnt}</b> • নতুন / বাকি: <b style="color:var(--warn)">${missingChestCnt}</b> • সাব-ইউনিট: <b>${units.length}</b> (${units.length - unlockedCnt}টি লকড)</p>
       ${unlockedCnt ? `<div class="alert-box">⚠️ ${unlockedCnt}টি ইউনিট এখনো ফাইনাল সাবমিট (লক) করেনি।</div>` : ''}
       <label class="mu">চেস্ট নম্বরের ধরন</label>
       <select onchange="SA.EntryEdit.setChestOpt(+this.value)">
@@ -631,8 +643,9 @@
         <option value="2"${ST.chestOpt === 2 ? ' selected' : ''}>অপশন ২ (প্রস্তাবিত): বালক ১০১/২০১/৩০১; বালিকা ৪০১/৫০১/৬০১; সাংস্কৃতিক ক ৭০১, খ ৮০১; শিক্ষক T৯০১+</option>
         <option value="1"${ST.chestOpt === 1 ? ' selected' : ''}>অপশন ১: বালক ১-২০০, বালিকা ২০১-৪০০, সাংস্কৃতিক ৪০১-৬০০, শিক্ষক T৮০১+</option>
       </select>
-      <div class="row-gap" style="margin-top:8px">
-        <button type="button" class="b p" onclick="SA.EntryEdit.generateChests()">🔢 চেস্ট নম্বর তৈরি করুন</button>
+      <div class="row-gap" style="margin-top:8px;flex-wrap:wrap">
+        <button type="button" class="b p" onclick="SA.EntryEdit.generateNewChests()">✨ শুধু নতুনদের চেস্ট নম্বর অ্যালট করুন (${missingChestCnt} জন)</button>
+        <button type="button" class="b" onclick="SA.EntryEdit.generateChests()">🔄 সবার চেস্ট নম্বর নতুন করে সাজান</button>
         <button type="button" class="b" onclick="SA.EntryEdit.toggleChestLock()">${me.chest_locked ? '🔓 চেস্ট লক খুলুন' : '🔒 চেস্ট ফাইনালাইজ করুন'}</button>
       </div>
       ${SA.Print ? SA.Print.renderChestPrintControls() : ''}
@@ -1295,8 +1308,56 @@
         a.chest = (catObj.isTeach ? 'T' : '') + num;
         await SA.DB.upsert('sa_athletes', a);
       }
+      saveNewChestIds([]);
       await SA.DB.logAudit(SA.Auth.session, 'chest_generate', 'sa_units', me.id, { count: list.length, option: ST.chestOpt });
-      SA.toast(`${list.length}টি চেস্ট নম্বর তৈরি হয়েছে ✔`);
+      SA.toast(`${list.length}টি চেস্ট নম্বর নতুন করে তৈরি হয়েছে ✔`);
+      SA.Shell.render();
+    },
+
+    async generateNewChests() {
+      const me = SA.Auth.getCurrentUnit();
+      if (!me) return;
+      const scopeIds = SA.Auth.scopeUnitIds(me);
+      const scoped = (SA.DB.state.athletes || []).filter(a => scopeIds.includes(a.unit_id));
+      const missing = scoped
+        .filter(a => !a.chest || !String(a.chest).trim())
+        .sort((x, y) => `${x.unit_id}|${x.name}`.localeCompare(`${y.unit_id}|${y.name}`));
+
+      if (!missing.length) {
+        return SA.toast('নতুন কোনো প্রতিযোগীর চেস্ট নম্বর বাকি নেই ✔');
+      }
+      if (!confirm(`পুরনো চেস্ট নম্বরগুলো অপরিবর্তিত রেখে শুধুমাত্র ${missing.length} জন নতুন প্রতিযোগীকে পরবর্তী চেস্ট নম্বর দেওয়া হবে। এগোবেন?`)) return;
+
+      const used = new Set((SA.DB.state.athletes || []).map(a => String(a.chest || '').trim().toUpperCase()).filter(Boolean));
+      const maxByKey = {};
+      scoped.forEach(a => {
+        if (!a.chest || !String(a.chest).trim()) return;
+        const key = ST.chestOpt === 1 ? a.cat : `${a.cat}|${a.sec || ''}`;
+        const n = parseInt(String(a.chest).replace(/\D/g, ''), 10);
+        if (!isNaN(n)) maxByKey[key] = Math.max(maxByKey[key] || 0, n);
+      });
+
+      const newlyAllottedIds = [];
+      for (const a of missing) {
+        const catObj = SA.Rules.getCategory(a.cat);
+        const key = ST.chestOpt === 1 ? a.cat : `${a.cat}|${a.sec || ''}`;
+        const base = chestBaseFor(a.cat, a.sec, ST.chestOpt);
+        let nextNum = maxByKey[key] ? (maxByKey[key] + 1) : base;
+        let code = (catObj.isTeach ? 'T' : '') + nextNum;
+        while (used.has(code.toUpperCase())) {
+          nextNum++;
+          code = (catObj.isTeach ? 'T' : '') + nextNum;
+        }
+        used.add(code.toUpperCase());
+        maxByKey[key] = nextNum;
+        a.chest = code;
+        newlyAllottedIds.push(String(a.id));
+        await SA.DB.upsert('sa_athletes', a);
+      }
+
+      saveNewChestIds(newlyAllottedIds);
+      await SA.DB.logAudit(SA.Auth.session, 'chest_generate_new', 'sa_units', me.id, { count: newlyAllottedIds.length, option: ST.chestOpt });
+      SA.toast(`${newlyAllottedIds.length} জন নতুন প্রতিযোগীর চেস্ট নম্বর অ্যালট হয়েছে ✔`);
       SA.Shell.render();
     },
 

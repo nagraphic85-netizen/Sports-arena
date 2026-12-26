@@ -346,7 +346,8 @@
     chestPresetPopupAuto: true, // প্রিসেট বাছলেই লাইভ কার্ড পপ-আপ দেখাবে
     chestDivPresets: null,     // বিভাগভিত্তিক সেভ করা কালার প্রিসেট ম্যাপ
     chestOri: 'landscape',
-    chestGroup: 'unit',        // 'unit' | 'ev'
+    chestGroup: 'unit',
+    chestPrintScope: 'all',    // 'all' | 'new'        // 'unit' | 'ev'
     chestBw: false,
     chestQr: true,
     chestPhoto: false,
@@ -1193,8 +1194,25 @@
       </div>`;
   }
 
+  function getNewChestIds() {
+    try {
+      const eid = (SA.DB && SA.DB.state && SA.DB.state.eventId) || 1;
+      const raw = localStorage.getItem('sa_new_chest_ids_' + eid);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr.map(String) : [];
+    } catch (_e) { return []; }
+  }
+
   function buildChestCardsHtml() {
-    const aths = scopedAthletes().filter(a => a.chest).sort(cmpChest);
+    let aths = scopedAthletes().filter(a => a.chest).sort(cmpChest);
+    if (ST.chestPrintScope === 'new') {
+      const newSet = new Set(getNewChestIds());
+      aths = aths.filter(a => newSet.has(String(a.id)));
+      if (!aths.length) {
+        SA.toast('নতুন অ্যালট করা কোনো চেস্ট কার্ড পাওয়া যায়নি।');
+        return null;
+      }
+    }
     if (!aths.length) return null;
     const hd = effHeader();
     const logo = absUrl('logo-na-royal-blue.png');
@@ -3954,7 +3972,8 @@
         📌 সক্রিয় স্তর: <b>${SA.esc(chestLevelLabel(effLvl))}</b> — উপরে বাঁ দিকে চারকোনা (রাউন্ড-স্কোয়ার) লোগো, উপরে ডান দিকে QR কোড, মাঝে বিশাল ও বোল্ড চেস্ট নম্বর এবং নিচে সরু প্লেন লাইনে নাম, প্রযোজ্য বিদ্যালয়/স্তর ও <b>বালক/বালিকা ক-খ-গ • প্রতিযোগিতা</b>।
       </div>
       <div class="row-gap">
-        <button type="button" class="b p" onclick="SA.Print.previewChestCards()">👁️ চেস্ট কার্ড প্রিভিউ ও প্রিন্ট</button>
+        <button type="button" class="b p" onclick="SA.Print.previewChestCards('all')">👁️ সবার চেস্ট কার্ড প্রিন্ট</button>
+        <button type="button" class="b" style="background:var(--pale);border-color:var(--acc)" onclick="SA.Print.previewChestCards('new')">🆕 শুধু নতুনদের চেস্ট কার্ড প্রিন্ট (${getNewChestIds().length} জন)</button>
         <button type="button" class="b" onclick="SA.Print.openChestPresetPopup()">🪟 কার্ড পপ-আপ প্রিভিউ</button>
         <button type="button" class="b" onclick="SA.Print.previewEscortBadges()">🏷️ এসকর্ট ব্যাজ প্রিন্ট</button>
         <button type="button" class="b" onclick="SA.Print.previewOfficialBadges()">🎖️ বিচারক / অতিথি ব্যাজ</button>
@@ -4298,7 +4317,11 @@
       }
     },
 
-    previewChestCards() { showPreview(buildChestCardsHtml(), 'চেস্ট কার্ড (A4)', { noWatermark: true, isChestPreview: true }); },
+    previewChestCards(scope) {
+      if (scope === 'new' || scope === 'all') ST.chestPrintScope = scope;
+      const title = ST.chestPrintScope === 'new' ? 'নতুন চেস্ট কার্ড (A4)' : 'চেস্ট কার্ড (A4)';
+      showPreview(buildChestCardsHtml(), title, { noWatermark: true, isChestPreview: true });
+    },
     previewEscortBadges() {
       BADGE_ST = { tpl: 'escort_minimal', presetIdx: 6, role: 'ESCORT', count: 4, mode: 'escort' };
       showPreview(buildEscortBadgesHtml(null, 4, BADGE_ST), 'এসকর্ট আইডি ব্যাজ (প্রিমিয়াম)', { noWatermark: true });
