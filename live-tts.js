@@ -6229,6 +6229,7 @@ function buildCallScript(callNo, item, opts = {}) {
         <p class="mu">স্কুল, সার্কেল, জিপি, মহকুমা, জেলা ও রাজ্যের ইংরেজি/বাংলা নাম এখানে অটো-ডিফল্ট হিসেবে যুক্ত থাকে। যেকোনো নামের বাংলা উচ্চারণ ভুল মনে হলে এখান থেকেই সংশোধন ও টেস্ট করতে পারবেন (সব জায়গায় সিঙ্ক হবে)।</p>
         <div class="grid-2">
           <input id="ph-src" placeholder="মূল শব্দ (ইংরেজি বা বাংলা, যেমন: Daspur / দাসপুর)">
+        <input id="ph-filter" placeholder="🔍 তালিকা খুঁজুন (নাম বা পদবি)..." oninput="SA.LiveTTS.filterPhoneticRows(this.value)" style="margin-top:6px">
           <input id="ph-dst" placeholder="সঠিক বাংলা উচ্চারণ (যেমন: দাশ্‌পুর্)">
         </div>
         <div class="row-gap" style="gap:6px;flex-wrap:wrap;margin-top:6px">

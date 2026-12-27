@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sports-arena-v2-cache-v183';
+const CACHE_NAME = 'sports-arena-v2-cache-v187';
 const CORE_ASSETS = [
   './',
   './index.html',

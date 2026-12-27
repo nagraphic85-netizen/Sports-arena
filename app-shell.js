@@ -682,7 +682,8 @@ try {
       if (UI.activeTab === 'list') body = SA.EntryEdit.renderEntryList();
       else body = SA.EntryEdit.renderEntryForm();
     }
-    return nav + body;
+    const lockBanner = (SA.EntryUnlock && SA.EntryUnlock.renderBannerIfLocked) ? SA.EntryUnlock.renderBannerIfLocked() : '';
+    return nav + lockBanner + body;
   }
 
   SA.Shell = {
@@ -860,12 +861,14 @@ try {
 
 
 if (typeof window !== 'undefined' && window.SA) {
-  const _origShellRender = SA.App && SA.App.render;
-  if (typeof _origShellRender === 'function') {
-    SA.App.render = function () {
-      const out = _origShellRender.apply(this, arguments);
+  const _targetShell = SA.Shell || SA.App;
+  const _origRender = _targetShell && _targetShell.render;
+  if (typeof _origRender === 'function' && !_targetShell._saIntraHooked) {
+    _targetShell.render = function () {
+      const out = _origRender.apply(this, arguments);
       setTimeout(function () {
         try {
+          if (SA.Rules && typeof SA.Rules.syncEventMaps === 'function') SA.Rules.syncEventMaps();
           if (SA.IntraEntryForm && typeof SA.IntraEntryForm.apply === 'function') {
             SA.IntraEntryForm.apply(window.ST || {});
           }
@@ -873,6 +876,7 @@ if (typeof window !== 'undefined' && window.SA) {
       }, 0);
       return out;
     };
+    _targetShell._saIntraHooked = true;
   }
 }
 
@@ -1783,4 +1787,46 @@ if (typeof window !== 'undefined' && window.SA) {
     hookUploadMedia();
     hookBase64AthletePhoto();
   });
+})(window);
+
+/* === SA.EntryUnlock & Intra Mode Helper (v184) === */
+(function (global) {
+  'use strict';
+  const SA = (global.SA = global.SA || {});
+
+  SA.isIntraMode = function () {
+    try {
+      const ev = (SA.DB && SA.DB.getActiveEvent && SA.DB.getActiveEvent()) || {};
+      const m = String(ev.mode || '').toLowerCase();
+      return m === 'intra' || m.includes('intra') || m.includes('ইন্ট্রা');
+    } catch (_e) { return false; }
+  };
+
+  SA.EntryUnlock = {
+    async unlockCurrentUnit() {
+      const me = (SA.Auth && SA.Auth.getCurrentUnit && SA.Auth.getCurrentUnit()) || null;
+      if (!me) return SA.toast && SA.toast('ইউনিট পাওয়া যায়নি।');
+      me.locked = false;
+      me.submitted = false;
+      if (SA.DB && typeof SA.DB.upsert === 'function') {
+        try { await SA.DB.upsert('sa_units', me); } catch (_e) {}
+      }
+      if (SA.DB && typeof SA.DB.saveLocal === 'function') {
+        try { SA.DB.saveLocal(); } catch (_e) {}
+      }
+      if (SA.Auth && SA.Auth.session) {
+        SA.Auth.session.locked = false;
+      }
+      if (SA.toast) SA.toast(`🔓 "${me.name}" আনলক করা হয়েছে — এখন প্রতিযোগী যোগ করতে পারবেন`);
+      if (SA.Shell && SA.Shell.render) SA.Shell.render();
+    },
+    renderBannerIfLocked() {
+      const me = (SA.Auth && SA.Auth.getCurrentUnit && SA.Auth.getCurrentUnit()) || null;
+      if (!me || !me.locked) return '';
+      return `<div class="alert-box warn" style="margin:6px 0 10px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+        <span>🔒 <b>${SA.esc(me.name)}</b> ফাইনাল সাবমিট (লক) অবস্থায় আছে।</span>
+        <button type="button" class="b s p" onclick="SA.EntryUnlock && SA.EntryUnlock.unlockCurrentUnit()">🔓 এন্ট্রি আনলক করুন</button>
+      </div>`;
+    }
+  };
 })(window);

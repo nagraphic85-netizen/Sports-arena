@@ -592,8 +592,8 @@
       *,*::before,*::after{-webkit-print-color-adjust:exact;print-color-adjust:exact}
       body{margin:0;color:#111827;background:#fff;font:12.5px/1.38 "Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
       ${hideWm ? '' : `body::before{content:"";position:fixed;inset:0;z-index:-1;background:url("${wm}") center/68% no-repeat;opacity:.06}`}
-      table{width:100%;border-collapse:collapse;font-size:11px}
-      th,td{border:1px solid #1e293b;padding:3px 4px;text-align:left;vertical-align:middle}
+      table{width:100%;border-collapse:collapse;font-size:13px}
+      th,td{border:1.2px solid #1e293b;padding:4.5px 6px;text-align:left;vertical-align:middle;font-family:"Hind Siliguri","Noto Sans Bengali","Plus Jakarta Sans",system-ui,sans-serif}
       th{background:#e2e8f0;font-weight:700}
       tbody tr:nth-child(even)>td{background:#f8fafc}
       .pg{page-break-after:always;box-sizing:border-box}
@@ -930,10 +930,10 @@
 
     let html = `<style>
       @page{size:A4 portrait;margin:6mm}
-      .sub-meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:4px;padding:4px 8px;margin-bottom:5px;font-size:10.5px}
-      .sub-tbl th{background:#e2e8f0!important;font-size:10px;text-align:center}
-      .sub-tbl td{font-size:10.2px;padding:3px 4px}
-      .sub-esc{margin-top:5px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:4px;background:#fffbeb;font-size:10.5px}
+      .sub-meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;background:#f8fafc;border:1.2px solid #94a3b8;border-radius:5px;padding:4px 8px;margin-bottom:4px;font-size:11.5px;font-weight:600}
+      .sub-tbl th{background:#e2e8f0!important;font-size:11px;font-weight:800;text-align:center;color:#0f172a;padding:3.5px 4px}
+      .sub-tbl td{font-size:11.2px;line-height:1.22;padding:3px 4.5px;color:#0f172a}
+      .sub-esc{margin-top:4px;padding:4px 8px;border:1.2px solid #d97706;border-radius:5px;background:#fffbeb;font-size:11.2px}
     </style>`;
 
     for (let p = 0; p < totalPages; p++) {
@@ -2083,6 +2083,36 @@
     return { cols: ['লেন', 'হিট', 'সময়', 'স্থান'], note: '' };
   }
 
+
+  function getEffectiveSheetCopies(cat, sec, evName, zone) {
+    const base = Object.assign({ office: 0, calling: 0, starter: 0, judge: 0, final: 0 }, (SA.Rules && SA.Rules.getSheetCopies ? SA.Rules.getSheetCopies(zone) : {}));
+    try {
+      const ev = (SA.DB && SA.DB.getActiveEvent && SA.DB.getActiveEvent()) || {};
+      const map = (ev.config && ev.config.sheetCopiesByEvent) || {};
+      const keyExact = `${cat}|${sec || ''}|${evName}`;
+      const keyNoSec = `${cat}||${evName}`;
+      const ov = map[keyExact] || map[keyNoSec];
+      if (ov && typeof ov === 'object') {
+        ['office', 'calling', 'starter', 'judge', 'final'].forEach(k => {
+          if (ov[k] !== undefined && ov[k] !== null && ov[k] !== '') {
+            const n = parseInt(ov[k], 10);
+            if (!Number.isNaN(n)) base[k] = Math.max(0, n);
+          }
+        });
+      }
+    } catch (_e) {}
+    return base;
+  }
+
+  function isIntraPrintMode() {
+    try {
+      if (SA.isIntraMode && SA.isIntraMode()) return true;
+      const ev = (SA.DB && SA.DB.getActiveEvent && SA.DB.getActiveEvent()) || {};
+      const m = String(ev.mode || '').toLowerCase();
+      return m === 'intra' || m.includes('intra') || m.includes('ইন্ট্রা');
+    } catch (_e) { return false; }
+  }
+
   function buildEventSheetsHtml() {
     const hd = effHeader();
     const aths = scopedAthletes().filter(a => a.chest);
@@ -2098,12 +2128,22 @@
       { key: 'final',   label: 'ফাইনাল জাজমেন্ট কপি (Final Judgment)',    cols: null,                             showRank: true,  sigMode: 'panel' }
     ];
 
-    let pages = `<style>@page{size:A4 portrait;margin:6mm}</style>`;
+    let pages = `<style>
+      @page{size:A4 portrait;margin:5mm}
+      .pg table{font-size:11.6px}
+      .pg th{font-size:11px;font-weight:800;padding:3.5px 4.5px;text-align:center;background:#e2e8f0!important;color:#0f172a}
+      .pg td{font-size:11.3px;line-height:1.22;padding:3px 4.5px;color:#0f172a}
+      .tri-h{font-size:16px!important}
+      .tri-s1{font-size:11.6px!important}
+      .tri-s2{font-size:12.2px!important}
+      .sg{margin-top:7mm!important}
+      .sg div{font-size:11.8px!important;padding-top:2.5px!important}
+    </style>`;
     let renderedCount = 0;
 
     targets.forEach(([c, s, e]) => {
       const zone = SA.Rules.zoneOf(c, e);
-      const cpCounts = SA.Rules.getSheetCopies(zone);
+      const cpCounts = getEffectiveSheetCopies(c, s, e, zone);
       const list = aths.filter(a => a.cat === c && (a.sec || '') === s && (a.events || []).includes(e)).sort(cmpChest);
       const jMeta = judgeColsFor(c, s, e);
       const qrImg = ST.sheetQr ? `<img class="tri-qr" src="${SA.QR.toSvgDataUrl(SA.QR.makeEventPayload(c, s, e), 2)}" alt="QR">` : '<div style="width:13mm"></div>';
@@ -2120,7 +2160,7 @@
             : (cp.key === 'judge' ? jMeta.cols.filter(col => col !== 'স্থান') : jMeta.cols);
           const note = (cp.key === 'final' || cp.key === 'judge') ? jMeta.note : '';
           const copyNumTag = copiesN > 1 ? ` — ${cp.key === 'judge' ? 'বিচারক ' + copyNo + '/' + copiesN : 'কপি ' + copyNo + '/' + copiesN}` : '';
-          const maxPerPage = (ST.useHeats && isTr) ? ST.heatMax : (cp.showRank ? 14 : 18);
+          const maxPerPage = (ST.useHeats && isTr) ? ST.heatMax : (cp.showRank ? 14 : 16);
           const chunks = list.length > maxPerPage
             ? Array.from({ length: Math.ceil(list.length / maxPerPage) }, (_, idx) => list.slice(idx * maxPerPage, (idx + 1) * maxPerPage))
             : [list];
@@ -2133,7 +2173,7 @@
             const isLastChunk = hIdx === chunks.length - 1;
             const rows = chunk.length ? chunk.map((a, i) => {
               const u = SA.Auth.getUnit(a.unit_id);
-              const sch = (a.origin && a.origin.school) || (u && u.name) || '';
+              const sch = isIntraPrintMode() ? '' : ((a.origin && a.origin.school) || (u && u.name) || '');
               const unitTag = (u && u.name !== sch) ? `${SA.esc(u.name)}<br>` : '';
               return `<tr>
                 <td style="text-align:center">${startNo + i + 1}</td>
@@ -4170,6 +4210,20 @@
           <button type="button" class="b s${ST.allEventsMode ? ' on' : ''}" onclick="SA.Print.setSheetOpt('allEventsMode',true)">সব ইভেন্ট</button>
           <button type="button" class="b s${ST.sheetQr ? ' on' : ''}" onclick="SA.Print.setSheetOpt('sheetQr',!${ST.sheetQr})">📷 ইভেন্ট QR: ${ST.sheetQr ? 'চালু' : 'বন্ধ'}</button>
           <button type="button" class="b s${ST.useHeats ? ' on' : ''}" onclick="SA.Print.setSheetOpt('useHeats',!${ST.useHeats})">হিট: ${ST.useHeats ? 'হ্যাঁ (' + ST.heatMax + ')' : 'না'}</button>
+        </div>
+        <div class="unit-card" style="background:var(--pale);padding:8px 10px;margin:6px 0 10px">
+          <div class="row-between" style="gap:6px;flex-wrap:wrap">
+            <b style="font-size:12.5px;color:var(--h)">🎯 নির্বাচিত ইভেন্টের কপি সংখ্যা (০ দিলে বাদ, খালি রাখলে জোন ডিফল্ট):</b>
+            <button type="button" class="b s p" onclick="SA.Print.saveCurrentEventSheetCopies()">💾 এই ইভেন্টের কপি সেভ</button>
+          </div>
+          ${(() => {
+            const cur = allEv[ST.evIdx] || allEv[0];
+            if (!cur) return '';
+            const z = SA.Rules.zoneOf(cur[0], cur[2]);
+            const cp = getEffectiveSheetCopies(cur[0], cur[1], cur[2], z);
+            const f = (k, lbl) => `<label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700">${lbl}<input id="ev-cp-${k}" type="number" min="0" max="20" value="${cp[k] ?? 0}" style="width:48px;min-height:26px;padding:2px 4px;margin:0;text-align:center"></label>`;
+            return `<div class="row-gap" style="margin-top:6px;gap:10px;flex-wrap:wrap">${f('office','অফিস')}${f('calling','কলিং')}${f('starter','স্টার্টার')}${f('judge','জাজ')}${f('final','ফাইনাল')}</div>`;
+          })()}
         </div>
         <button type="button" class="b p" onclick="SA.Print.previewEventSheets()">👁️ ইভেন্ট শিট A4 প্রিভিউ ও প্রিন্ট</button>`;
     }
