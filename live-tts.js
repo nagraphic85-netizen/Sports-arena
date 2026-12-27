@@ -200,6 +200,30 @@
     }
   };
 
+
+  /* ৩-ধাপের ম্যানুয়াল পুরস্কার বিতরণী ভেরিয়েশন (ধাপ ১: ভিক্টরি স্ট্যান্ডে ডাকা, ধাপ ২: অতিথিকে অনুরোধ, ধাপ ৩: করতালি ও অভিনন্দন) */
+  const PRIZE_STEP_VARIATIONS = {
+    step1: [
+      '[ফ্যানফেয়ার] [পুরুষ] এখন পুরস্কার বিতরণী পর্ব। {catSec}, {event} প্রতিযোগিতার বিজয়ীরা— [বিরতি] [মহিলা] {winners} [পুরুষ] তোমরা দ্রুত ভিক্টরি স্ট্যান্ডে উঠে নিজ নিজ স্থানে দাঁড়িয়ে যাও।',
+      '[ড্রাম] [মহিলা] দারুণ লড়াইয়ের স্বীকৃতি দেওয়ার পালা! {catSec}, {event}-এ যাঁরা জয়ী হয়েছে— [বিরতি] [পুরুষ] {winners} [মহিলা] সোনালি মুহূর্তের জন্য দ্রুত ভিক্টরি স্ট্যান্ডে চলে এসো!',
+      '[বেল] [পুরুষ] ভিক্টরি স্ট্যান্ডে আহ্বান জানাচ্ছি {catSec}, {event}-এর কৃতিদের— [বিরতি] [মহিলা] {winners} [পুরুষ] দ্রুত স্ট্যান্ডে অবস্থান নাও।',
+      '[ফ্যানফেয়ার] [মহিলা] আমাদের কৃতি চ্যাম্পিয়নদের সম্মান জানানোর সময়! {catSec}, {event}-এর বিজয়ীরা হলো— [বিরতি] [পুরুষ] {winners} [মহিলা] হাসিমুখে ভিক্টরি স্ট্যান্ডে দাঁড়িয়ে পড়ো।',
+      '[বেল] [পুরুষ] পরবর্তী পুরস্কারের জন্য মঞ্চে ডাকছি {catSec}, {event}-এর স্থানাধিকারীদের— [বিরতি] [মহিলা] {winners} [পুরুষ] অনুগ্রহ করে ভিক্টরি স্ট্যান্ডে চলে এসো।'
+    ],
+    step2: [
+      '[পুরুষ] বিজয়ীদের হাতে পুরস্কার ও শংসাপত্র তুলে দেওয়ার জন্য বিনীত অনুরোধ জানাচ্ছি আমাদের সম্মানীয় {presenter} মহাশয়কে।',
+      '[মহিলা] এই কৃতি প্রতিযোগীদের উৎসাহিত করতে এবং তাঁদের হাতে পুরস্কার তুলে দিতে মঞ্চে আহ্বান জানাচ্ছি {presenter}-কে।',
+      '[পুরুষ] এখন বিজয়ীদের হাতে পুরস্কার তুলে দেবেন {presenter}। অনুগ্রহ করে ভিক্টরি স্ট্যান্ডের সামনে আসুন।',
+      '[মহিলা] আজকের এই আনন্দের মুহূর্তে বিজয়ীদের হাতে মেডেল ও পুরস্কার তুলে দেওয়ার জন্য সাদর আমন্ত্রণ জানাচ্ছি {presenter}-কে।',
+      '[পুরুষ] আমাদের সকল প্রতিযোগীর পক্ষ থেকে পুরস্কার প্রদানের জন্য আন্তরিক অনুরোধ করছি {presenter}-কে।'
+    ],
+    step3: [
+      '[তালি] [মহিলা] অসংখ্য ধন্যবাদ {presenter}-কে এবং সকল বিজয়ীকে জানাই আন্তরিক অভিনন্দন!',
+      '[তালি] [পুরুষ] দারুণ করতালি! বিজয়ীদের উজ্জ্বল ভবিষ্যৎ কামনা করছি।',
+      '[তালি] [মহিলা] অভিনন্দন চ্যাম্পিয়নরা! এবার আমরা পরের পুরস্কারের দিকে এগোচ্ছি।'
+    ]
+  };
+
   const BGM_MOODS = {
     royal:     { label: '🏛️ রাজকীয় ও গম্ভীর (Royal Ceremonial — সেরা)' },
     patriotic: { label: '🇮🇳 দেশাত্মবোধক ও গম্ভীর (Patriotic Deep Swell)' },
@@ -308,6 +332,10 @@
     resPrizeOrder: lsGet('sa_v2_res_porder', 'girls_first'), // 'girls_first' | 'boys_first'
     resCurId: '',
     resDoneMap: (() => { try { return JSON.parse(lsGet('sa_v2_res_done', '{}') || '{}') || {}; } catch (_e) { return {}; } })(),
+    prizeWinOrder: lsGet('sa_v2_prize_worder', '321'), // '321' (৩য়->২য়->১ম) | '123' (১ম->২য়->৩য়)
+    prizeExtraPresenters: (() => { try { const a = JSON.parse(lsGet('sa_v2_prize_presenters', '[]') || '[]'); return Array.isArray(a) ? a : []; } catch (_e) { return []; } })(),
+    prizePresenterKey: lsGet('sa_v2_prize_pres_key', ''),
+    prizeVarIdx: { step1: -1, step2: -1, step3: -1 },
     dest: 'calling',    // 'calling' | 'field'
     withNames: true,
     voiceMode: lsGet('sa_v2_vmode', 'male'),     // 'male' | 'female' | 'dual'
@@ -569,13 +597,16 @@
   ];
   function isIntraEventMode() {
     try {
-      const ev = (SA.DB && SA.DB.state && SA.DB.state.event) || (SA.CONFIG && SA.CONFIG.EVENT) || {};
+      const ev = (SA.DB && typeof SA.DB.getActiveEvent === 'function' && SA.DB.getActiveEvent())
+        || (SA.DB && SA.DB.state && SA.DB.state.event)
+        || (SA.CONFIG && SA.CONFIG.EVENT) || {};
       return String(ev.mode || '').toLowerCase() === 'intra';
     } catch (_e) { return false; }
   }
   function getSectionClassBracket(sec) {
     try {
-      const ev = (SA.DB && SA.DB.state && SA.DB.state.event) || {};
+      const ev = (SA.DB && typeof SA.DB.getActiveEvent === 'function' && SA.DB.getActiveEvent())
+        || (SA.DB && SA.DB.state && SA.DB.state.event) || {};
       const map = ev.sectionClasses || ev.secClasses || {};
       const val = map[sec] || (SA.lsGet && SA.lsGet('sa_v2_sec_classes_' + sec, '')) || '';
       if (Array.isArray(val)) return val.filter(Boolean).join(' ও ');
@@ -4296,6 +4327,68 @@ function buildCallScript(callNo, item, opts = {}) {
         </div>` : ''}`;
   }
 
+
+  function getAllPrizePresenters() {
+    const out = [];
+    const seen = new Set();
+    const pushOne = (id, name, role, source) => {
+      const nm = String(name || '').trim();
+      if (!nm) return;
+      const rl = String(role || '').trim();
+      const k = (nm + '|' + rl).toLowerCase();
+      if (seen.has(k)) return;
+      seen.add(k);
+      out.push({ id, name: nm, role: rl, source });
+    };
+    try {
+      const stageGuests = (SA.StageProgram && SA.StageProgram.getGuests) ? SA.StageProgram.getGuests() : [];
+      stageGuests.forEach((g, idx) => pushOne('sg_' + idx, g.name, g.designation || g.role || 'অতিথি', 'stage'));
+    } catch (_e) {}
+    (ST.prizeExtraPresenters || []).forEach(p => pushOne(p.id, p.name, p.role || '', 'custom'));
+    if (!out.length) {
+      pushOne('def_0', ST.guestName || 'মাননীয় প্রধান অতিথি মহাশয়', '', 'default');
+    }
+    return out;
+  }
+
+  function getActivePrizePresenter() {
+    const list = getAllPrizePresenters();
+    const found = list.find(p => p.id === ST.prizePresenterKey) || list[0];
+    if (found && ST.prizePresenterKey !== found.id) {
+      ST.prizePresenterKey = found.id;
+    }
+    return found || { id: 'def_0', name: ST.guestName || 'মাননীয় প্রধান অতিথি', role: '' };
+  }
+
+  function formatPresenterSpoken(p) {
+    if (!p) return 'মাননীয় প্রধান অতিথি';
+    const rl = String(p.role || '').trim();
+    const nm = toBnSchoolOrName(p.name || '');
+    return rl ? `${rl}, ${nm}` : nm;
+  }
+
+  function formatPrizeWinnersStr(resObj, orderMode) {
+    if (!resObj || !Array.isArray(resObj.winners) || !resObj.winners.length) return '';
+    const posMap = { 1: 'প্রথম স্থান', 2: 'দ্বিতীয় স্থান', 3: 'তৃতীয় স্থান', 4: 'চতুর্থ স্থান' };
+    const sorted = resObj.winners.slice().sort((a, b) =>
+      orderMode === '123' ? (a.pos - b.pos) : (b.pos - a.pos)
+    );
+    const skipSchool = isIntraEventMode();
+    return sorted.map(w => {
+      const nm = w.name_bn || toBnSchoolOrName(w.name);
+      const sch = (!skipSchool && w.school) ? `, ${toBnSchoolOrName(w.school)}` : '';
+      return `${posMap[w.pos] || (w.pos + 'ম স্থান')} অধিকার করেছে, চেস্ট নম্বর ${w.chest || ''}, ${nm}${sch}।`;
+    }).join(' [বিরতি] ');
+  }
+
+  function pickPrizeStepVar(stepKey) {
+    const bank = PRIZE_STEP_VARIATIONS[stepKey] || [];
+    if (!bank.length) return '';
+    const cur = (Number(ST.prizeVarIdx[stepKey]) + 1) % bank.length;
+    ST.prizeVarIdx[stepKey] = cur;
+    return bank[cur];
+  }
+
   /* নতুন ডেডিকেটেড সাব-ট্যাব: ২-মোড ফলাফল ও পুরস্কার ঘোষণা কেন্দ্র (বালিকা-প্রথম ক্রম + লাইভ এন্ট্রি/মাস্টার ক্রম) */
   function renderResultsAnnounceHub() {
     const ordered = getOrderedResultsForAnnounce();
@@ -4360,9 +4453,31 @@ function buildCallScript(callNo, item, opts = {}) {
                 </div>`).join('')}
             </div>
 
-            <div class="row-gap" style="justify-content:center;margin-top:6px">
-              <button type="button" class="b p" onclick="SA.LiveTTS.announceResultById('${SA.esc(cur.id)}',false)">🔊 ফলাফল ঘোষণা</button>
-              <button type="button" class="b" style="background:linear-gradient(155deg,#d97706,#b45309);color:#fff;border-color:#fde68a" onclick="SA.LiveTTS.announcePrizeById('${SA.esc(cur.id)}',false)">🏅 মঞ্চে পুরস্কার</button>
+            <!-- পুরস্কারদাতা নির্বাচন (মঞ্চের অতিথি অটো-সিঙ্ক + নতুন শিক্ষক/ভলেন্টিয়ার যোগ) ও ক্রম টগল -->
+            <div style="margin:8px 0;padding:8px 10px;border-radius:11px;background:var(--pale);border:1px dashed var(--acc)">
+              <div class="row-between" style="gap:6px;flex-wrap:wrap;margin-bottom:6px">
+                <div class="row-gap" style="gap:5px;flex:1;min-width:220px">
+                  <span class="mu" style="font-weight:800;font-size:12px">🎖️ পুরস্কারদাতা:</span>
+                  <select onchange="SA.LiveTTS.setPrizePresenter(this.value)" style="flex:1;min-width:170px;min-height:30px;padding:3px 7px;margin:0;font-size:12.5px;font-weight:700">
+                    ${getAllPrizePresenters().map(p => `<option value="${SA.esc(p.id)}"${p.id === getActivePrizePresenter().id ? ' selected' : ''}>${SA.esc(p.name)}${p.role ? ' (' + SA.esc(p.role) + ')' : ''}${p.source === 'stage' ? ' [মঞ্চ]' : ''}</option>`).join('')}
+                  </select>
+                  <button type="button" class="b s" onclick="SA.LiveTTS.promptAddPrizePresenter()" title="নতুন অতিথি, শিক্ষক বা ভলেন্টিয়ার যোগ করুন">➕ যোগ</button>
+                  ${getActivePrizePresenter().source === 'custom' ? `<button type="button" class="b s d" onclick="SA.LiveTTS.delPrizePresenter('${SA.esc(getActivePrizePresenter().id)}')" title="এই কাস্টম নামটি মুছুন">🗑</button>` : ''}
+                </div>
+                <div class="row-gap" style="gap:4px">
+                  <button type="button" class="b s${ST.prizeWinOrder !== '123' ? ' on' : ''}" onclick="SA.LiveTTS.setPrizeWinOrder('321')" style="min-height:28px;padding:2px 8px;font-size:11.5px">🥉 ৩য়→২য়→১ম</button>
+                  <button type="button" class="b s${ST.prizeWinOrder === '123' ? ' on' : ''}" onclick="SA.LiveTTS.setPrizeWinOrder('123')" style="min-height:28px;padding:2px 8px;font-size:11.5px">🥇 ১ম→২য়→৩য়</button>
+                </div>
+              </div>
+              <div class="row-gap" style="justify-content:center;gap:6px;flex-wrap:wrap">
+                <button type="button" class="b p" onclick="SA.LiveTTS.announcePrizeStep1('${SA.esc(cur.id)}')" title="বিজয়ীদের নাম ঘোষণা করে ভিক্টরি স্ট্যান্ডে ডাকবে (৫ ভেরিয়েশন)">1️⃣ 📢 বিজয়ীদের স্ট্যান্ডে ডাকুন</button>
+                <button type="button" class="b" style="background:linear-gradient(155deg,#d97706,#b45309);color:#fff;border-color:#fde68a" onclick="SA.LiveTTS.announcePrizeStep2('${SA.esc(cur.id)}')" title="নির্বাচিত অতিথি/শিক্ষককে পুরস্কার দিতে অনুরোধ করবে (৫ ভেরিয়েশন)">2️⃣ 🏅 অতিথিকে পুরস্কারে ডাকুন</button>
+                <button type="button" class="b" style="background:linear-gradient(155deg,#16a34a,#15803d);color:#fff;border-color:#86efac" onclick="SA.LiveTTS.announcePrizeStep3()" title="হাততালি ও অভিনন্দন বাজবে (৩ ভেরিয়েশন)">3️⃣ 👏 হাততালি ও অভিনন্দন</button>
+              </div>
+            </div>
+
+            <div class="row-gap" style="justify-content:center;margin-top:4px">
+              <button type="button" class="b s" onclick="SA.LiveTTS.announceResultById('${SA.esc(cur.id)}',false)">🔊 সাধারণ ফলাফল</button>
               <button type="button" class="b s" style="border-color:#16a34a" onclick="SA.LiveTTS.markResDoneAndNext('${SA.esc(cur.id)}')">✓ ঘোষিত ও হাইড ⏭️</button>
               <button type="button" class="b s" onclick="SA.LiveTTS.announceResultById('${SA.esc(cur.id)}',true)">➕ কিউ</button>
             </div>
@@ -5836,6 +5951,90 @@ function buildCallScript(callNo, item, opts = {}) {
     },
     toggleHiddenResults() { ST.showHiddenResults = !ST.showHiddenResults; SA.Shell.render(); },
     clearLastHiddenRes() { ST.lastHiddenRes = null; SA.Shell.render(); },
+    setPrizeWinOrder(ord) {
+      ST.prizeWinOrder = ord === '123' ? '123' : '321';
+      lsSet('sa_v2_prize_worder', ST.prizeWinOrder);
+      SA.toast(ST.prizeWinOrder === '123' ? '🥇 ১ম → ২য় → ৩য় ক্রম সেট হয়েছে' : '🥉 ৩য় → ২য় → ১ম (সাসপেন্স) ক্রম সেট হয়েছে');
+      SA.Shell.render();
+    },
+    setPrizePresenter(id) {
+      ST.prizePresenterKey = String(id || '');
+      lsSet('sa_v2_prize_pres_key', ST.prizePresenterKey);
+      const p = getActivePrizePresenter();
+      if (p && p.name) {
+        ST.guestName = p.role ? `${p.role}, ${p.name}` : p.name;
+        lsSet('sa_v2_guest', ST.guestName);
+      }
+      SA.Shell.render();
+    },
+    promptAddPrizePresenter() {
+      const name = prompt('পুরস্কারদাতার নাম লিখুন (অতিথি / শিক্ষক / ভলেন্টিয়ার):', '');
+      if (!name || !name.trim()) return;
+      const role = prompt('পদবি / ভূমিকা লিখুন (যেমন: প্রধান শিক্ষক / সহকারী শিক্ষক / বিশেষ অতিথি / স্বেচ্ছাসেবক):', 'শিক্ষক মহাশয়');
+      const id = 'cp_' + Date.now().toString(36);
+      ST.prizeExtraPresenters = ST.prizeExtraPresenters || [];
+      ST.prizeExtraPresenters.push({ id, name: name.trim(), role: (role || '').trim() });
+      lsSet('sa_v2_prize_presenters', JSON.stringify(ST.prizeExtraPresenters));
+      ST.prizePresenterKey = id;
+      lsSet('sa_v2_prize_pres_key', id);
+      SA.toast(`✅ ${name.trim()} পুরস্কারদাতা তালিকায় যুক্ত হয়েছে ✔`);
+      SA.Shell.render();
+    },
+    delPrizePresenter(id) {
+      ST.prizeExtraPresenters = (ST.prizeExtraPresenters || []).filter(p => p.id !== id);
+      lsSet('sa_v2_prize_presenters', JSON.stringify(ST.prizeExtraPresenters));
+      ST.prizePresenterKey = '';
+      lsSet('sa_v2_prize_pres_key', '');
+      SA.toast('পুরস্কারদাতা তালিকা থেকে মুছে ফেলা হয়েছে');
+      SA.Shell.render();
+    },
+    announcePrizeStep1(resultId) {
+      const r = (SA.DB.state.results || []).find(x => String(x.id) === String(resultId));
+      if (!r) return SA.toast('ফলাফল পাওয়া যায়নি।');
+      if (ST.resultRoyalBgm && !ST.bgmOn) {
+        if (ST.bgmMood !== 'mp3') ST.bgmMood = 'royal';
+        startBgm();
+      }
+      const vars = buildVars(null, r);
+      vars.winners = formatPrizeWinnersStr(r, ST.prizeWinOrder);
+      const tpl = pickPrizeStepVar('step1');
+      const sc = fillTemplate(tpl, vars);
+      ST.quickDraft = sc;
+      const wStr = (r.winners || []).slice(0, 3).map(w => `${w.pos}ম: ${w.name_bn || w.name}`).join(' • ');
+      broadcastLiveSlide({
+        kind: 'prize',
+        badge: '📢 ভিক্টরি স্ট্যান্ডে আহ্বান',
+        title: `${SA.Rules.catLabel(r.cat)} ${r.sec ? SA.Rules.secLabel(r.cat, r.sec) : ''} — ${r.ev}`,
+        subtitle: wStr,
+        detail: 'বিজয়ীরা ভিক্টরি স্ট্যান্ডে অবস্থান নাও!'
+      });
+      speakText(sc, { title: `ভিক্টরি স্ট্যান্ড — ${r.ev}` });
+    },
+    announcePrizeStep2(resultId) {
+      const r = (SA.DB.state.results || []).find(x => String(x.id) === String(resultId));
+      const p = getActivePrizePresenter();
+      const presSpoken = formatPresenterSpoken(p);
+      const tpl = pickPrizeStepVar('step2');
+      const sc = fillTemplate(tpl, { presenter: presSpoken });
+      ST.quickDraft = sc;
+      if (r) {
+        broadcastLiveSlide({
+          kind: 'prize',
+          badge: '🏅 পুরস্কার প্রদান',
+          title: `${p.name}${p.role ? ' (' + p.role + ')' : ''}`,
+          subtitle: `${SA.Rules.catLabel(r.cat)} ${r.sec ? SA.Rules.secLabel(r.cat, r.sec) : ''} — ${r.ev}`,
+          detail: 'বিজয়ীদের হাতে পুরস্কার তুলে দেওয়া হচ্ছে'
+        });
+      }
+      speakText(sc, { title: `পুরস্কার প্রদান — ${p.name}` });
+    },
+    announcePrizeStep3() {
+      const p = getActivePrizePresenter();
+      const tpl = pickPrizeStepVar('step3');
+      const sc = fillTemplate(tpl, { presenter: formatPresenterSpoken(p) });
+      ST.quickDraft = sc;
+      speakText(sc, { title: 'করতালি ও অভিনন্দন', allowSmartApplause: true });
+    },
     announcePrizeById(resultId, enqueue) {
       const r = (SA.DB.state.results || []).find(x => String(x.id) === String(resultId));
       if (!r) return SA.toast('ফলাফল পাওয়া যায়নি।');
