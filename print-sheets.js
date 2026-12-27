@@ -446,7 +446,6 @@
 
   function getActiveCertStyle() {
     if (!ST.certStyle) ST.certStyle = loadCertStyle();
-  ST.certTypo = loadCertTypo();
     const cur = ST.certStyle;
     const p = CERT_PRESET_MAP[cur.presetId];
     return {
@@ -3148,8 +3147,12 @@
 
       const nSizeBase = Number(ty.nameSize) || 34;
       const bSizeBase = Number(ty.bodySize) || 16;
-      const nFs = Math.round(Math.min(35, Math.max(19, isScriptN ? nSizeBase * 0.88 : nSizeBase * 0.68)) * sc);
-      const fFs = Math.round(Math.min(20, Math.max(13, bSizeBase)) * sc);
+      const nFs = Math.round(Math.min(54, Math.max(14, nSizeBase)) * sc);
+      const fFs = Math.round(Math.min(28, Math.max(10, bSizeBase)) * sc);
+      const posCol = ty.headColor || '#7F1D1D';
+      const bkOffAll = ((Number(ty.offsetAll) || 0) * sc).toFixed(1);
+      const bkOffName = ((Number(ty.offsetName) || 0) * sc).toFixed(1);
+      const bkOffBody = ((Number(ty.offsetBody) || 0) * sc).toFixed(1);
       const nameBoldCss = isScriptN
         ? 'font-weight:700;-webkit-text-stroke:0.35px currentColor;text-shadow:0 0 0.5px currentColor;'
         : 'font-weight:900;letter-spacing:0.2px;';
@@ -3161,17 +3164,17 @@
             <img class="ct-bg-svg" src="${SA.esc(bgSrc)}" style="object-fit:fill" alt="">
             <div style="position:absolute;inset:0;z-index:6">
               <!-- Row 1: Mr. / Ms. Name & Chest Card No. -->
-              <div style="position:absolute;left:26.0%;top:51.4%;width:35.0%;height:3.3%;display:flex;align-items:center;justify-content:center;font-family:${nameFontCss};font-size:${nFs}px;${nameBoldCss}color:${nameCol};line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(dispName)}</div>
-              <div style="position:absolute;left:74.5%;top:51.4%;width:7.5%;height:3.3%;display:flex;align-items:center;justify-content:center;font-family:${bodyFontCss};font-size:${Math.round(fFs + 1)}px;${fieldBoldCss}color:${bodyCol};line-height:1">${SA.esc(dispChest)}</div>
+              <div style="position:absolute;left:26.0%;top:51.4%;width:35.0%;height:3.3%;display:flex;align-items:center;justify-content:center;font-family:${nameFontCss};font-size:${nFs}px;${nameBoldCss}color:${nameCol};line-height:1;white-space:nowrap;overflow:visible;transform:translateY(calc(${bkOffAll}mm + ${bkOffName}mm))">${SA.esc(dispName)}</div>
+              <div style="position:absolute;left:74.5%;top:51.4%;width:7.5%;height:3.3%;display:flex;align-items:center;justify-content:center;font-family:${bodyFontCss};font-size:${Math.round(fFs + 1)}px;${fieldBoldCss}color:${bodyCol};line-height:1;transform:translateY(calc(${bkOffAll}mm + ${bkOffBody}mm))">${SA.esc(dispChest)}</div>
 
               <!-- Row 2: Category (Boys/Girls), Class, Group -->
-              <div style="position:absolute;left:30.2%;top:56.3%;width:7.8%;height:3.4%;display:flex;align-items:center;justify-content:center;font-family:${bodyFontCss};font-size:${fFs}px;${fieldBoldCss}color:${bodyCol};line-height:1">${SA.esc(dispCat)}</div>
-              <div style="position:absolute;left:49.8%;top:56.3%;width:10.0%;height:3.4%;display:flex;align-items:center;justify-content:center;font-family:${bodyFontCss};font-size:${fFs}px;${fieldBoldCss}color:${bodyCol};line-height:1">${SA.esc(dispCls)}</div>
-              <div style="position:absolute;left:72.8%;top:56.3%;width:9.2%;height:3.4%;display:flex;align-items:center;justify-content:center;font-family:${bodyFontCss};font-size:${fFs}px;${fieldBoldCss}color:${bodyCol};line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(dispGrp)}</div>
+              <div style="position:absolute;left:30.2%;top:56.3%;width:7.8%;height:3.4%;display:flex;align-items:center;justify-content:center;font-family:${bodyFontCss};font-size:${fFs}px;${fieldBoldCss}color:${bodyCol};line-height:1;transform:translateY(calc(${bkOffAll}mm + ${bkOffBody}mm))">${SA.esc(dispCat)}</div>
+              <div style="position:absolute;left:49.8%;top:56.3%;width:10.0%;height:3.4%;display:flex;align-items:center;justify-content:center;font-family:${bodyFontCss};font-size:${fFs}px;${fieldBoldCss}color:${bodyCol};line-height:1;transform:translateY(calc(${bkOffAll}mm + ${bkOffBody}mm))">${SA.esc(dispCls)}</div>
+              <div style="position:absolute;left:72.8%;top:56.3%;width:9.2%;height:3.4%;display:flex;align-items:center;justify-content:center;font-family:${bodyFontCss};font-size:${fFs}px;${fieldBoldCss}color:${bodyCol};line-height:1;white-space:nowrap;overflow:visible;transform:translateY(calc(${bkOffAll}mm + ${bkOffBody}mm))">${SA.esc(dispGrp)}</div>
 
               <!-- Row 3: Position & Competition -->
-              <div style="position:absolute;left:30.6%;top:60.6%;width:13.8%;height:3.4%;display:flex;align-items:center;justify-content:center;font-family:${bodyFontCss};font-size:${Math.round(fFs + 1.5)}px;${fieldBoldCss}color:#7F1D1D;line-height:1">${SA.esc(dispPos)}</div>
-              <div style="position:absolute;left:56.8%;top:60.6%;width:15.2%;height:3.4%;display:flex;align-items:center;justify-content:center;font-family:${bodyFontCss};font-size:${fFs}px;${fieldBoldCss}color:${bodyCol};line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(dispEv)}</div>
+              <div style="position:absolute;left:30.6%;top:60.6%;width:13.8%;height:3.4%;display:flex;align-items:center;justify-content:center;font-family:${bodyFontCss};font-size:${Math.round(fFs + 1.5)}px;${fieldBoldCss}color:${posCol};line-height:1;transform:translateY(calc(${bkOffAll}mm + ${bkOffBody}mm))">${SA.esc(dispPos)}</div>
+              <div style="position:absolute;left:56.8%;top:60.6%;width:15.2%;height:3.4%;display:flex;align-items:center;justify-content:center;font-family:${bodyFontCss};font-size:${fFs}px;${fieldBoldCss}color:${bodyCol};line-height:1;white-space:nowrap;overflow:visible;transform:translateY(calc(${bkOffAll}mm + ${bkOffBody}mm))">${SA.esc(dispEv)}</div>
 
               <!-- Uploaded Signatures above Secretary (Left) & Head Teacher (Right) -->
               ${cCfg.sig1Img ? `<div style="position:absolute;left:17.5%;top:81.5%;width:22.0%;height:8.8%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none"><img src="${SA.esc(cCfg.sig1Img)}" style="max-width:100%;max-height:100%;object-fit:contain;mix-blend-mode:multiply;display:block" alt="Secretary Sign"></div>` : ''}
