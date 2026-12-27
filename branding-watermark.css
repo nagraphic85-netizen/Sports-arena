@@ -1,0 +1,31 @@
+/* Sports Arena — NA GRAPHIC App & Print Watermark (v188) */
+body.sa-wm-active {
+  position: relative;
+}
+body.sa-wm-active::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    url("./watermark-na.png") center 50% / 44% no-repeat;
+  opacity: 0.06;
+}
+body.sa-wm-active > * {
+  position: relative;
+  z-index: 1;
+}
+
+@media print {
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: url("./watermark-na.png") center / 58% no-repeat;
+    opacity: 0.05;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

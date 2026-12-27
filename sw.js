@@ -1,10 +1,13 @@
-const CACHE_NAME = 'sports-arena-v2-cache-v187';
+const CACHE_NAME = 'sports-arena-v2-cache-v188';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './favicon.png',
   './logo-na.png',
+  './branding-watermark.css',
+  './watermark-na.png',
+  './logo-na-royal-blue.png',
   './result-card-bg.webp',
   './tpl-bkss-2027.webp',
   './tpl-univ-achieve.webp',
@@ -69,7 +72,7 @@ self.addEventListener('fetch', (event) => {
     url.pathname.endsWith('.webmanifest') ||
     url.pathname.endsWith('.js') ||
     url.pathname.endsWith('.css') ||
-    /\/(favicon|logo-na|apple-touch-icon|icon-192|icon-512|icon-maskable-192|icon-maskable-512|result-card-bg|tpl-bkss-2027|tpl-univ-achieve)\.(png|ico|svg|webp)$/i.test(url.pathname);
+    /\/(favicon|logo-na|logo-na-royal-blue|watermark-na|apple-touch-icon|icon-192|icon-512|icon-maskable-192|icon-maskable-512|result-card-bg|tpl-bkss-2027|tpl-univ-achieve)\.(png|ico|svg|webp)$/i.test(url.pathname);
 
   if (isSameOrigin && isFreshAsset) {
     event.respondWith(

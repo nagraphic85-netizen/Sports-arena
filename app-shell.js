@@ -1830,3 +1830,25 @@ if (typeof window !== 'undefined' && window.SA) {
     }
   };
 })(window);
+
+/* === SA.BrandAssets (v188 — NA GRAPHIC Logo & Watermark Sync) === */
+(function () {
+  const SA = (window.SA = window.SA || {});
+  SA.BrandAssets = {
+    logoMain: './logo-na.png',
+    logoHeader: './logo-na-royal-blue.png',
+    watermark: './watermark-na.png',
+    apply() {
+      if (document.body) document.body.classList.add('sa-wm-active');
+      document.querySelectorAll('img[data-sa-logo]').forEach((img) => {
+        const mode = img.getAttribute('data-sa-logo');
+        img.src = mode === 'header' ? this.logoHeader : this.logoMain;
+      });
+    }
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => SA.BrandAssets.apply());
+  } else {
+    SA.BrandAssets.apply();
+  }
+})();
