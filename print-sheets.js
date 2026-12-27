@@ -293,6 +293,11 @@
       offsetName: 0,
       offsetBody: 0,
       offsetSig: 0,
+      sigScale: 100,
+      sig1X: 0,
+      sig1Y: 0,
+      sig2X: 0,
+      sig2Y: 0,
       offsetPosPill: 0,
       offsetEvPill: 0,
       offsetDate: 0,
@@ -3153,6 +3158,11 @@
       const bkOffAll = ((Number(ty.offsetAll) || 0) * sc).toFixed(1);
       const bkOffName = ((Number(ty.offsetName) || 0) * sc).toFixed(1);
       const bkOffBody = ((Number(ty.offsetBody) || 0) * sc).toFixed(1);
+      const bkSigSc = Math.max(0.4, Math.min(2.2, (Number(ty.sigScale) || 100) / 100)).toFixed(2);
+      const bkSig1X = ((Number(ty.sig1X) || 0) * sc).toFixed(1);
+      const bkSig1Y = (((Number(ty.offsetSig) || 0) + (Number(ty.sig1Y) || 0)) * sc).toFixed(1);
+      const bkSig2X = ((Number(ty.sig2X) || 0) * sc).toFixed(1);
+      const bkSig2Y = (((Number(ty.offsetSig) || 0) + (Number(ty.sig2Y) || 0)) * sc).toFixed(1);
       const nameBoldCss = isScriptN
         ? 'font-weight:700;-webkit-text-stroke:0.35px currentColor;text-shadow:0 0 0.5px currentColor;'
         : 'font-weight:900;letter-spacing:0.2px;';
@@ -3177,8 +3187,8 @@
               <div style="position:absolute;left:56.8%;top:60.6%;width:15.2%;height:3.4%;display:flex;align-items:center;justify-content:center;font-family:${bodyFontCss};font-size:${fFs}px;${fieldBoldCss}color:${bodyCol};line-height:1;white-space:nowrap;overflow:visible;transform:translateY(calc(${bkOffAll}mm + ${bkOffBody}mm))">${SA.esc(dispEv)}</div>
 
               <!-- Uploaded Signatures above Secretary (Left) & Head Teacher (Right) -->
-              ${cCfg.sig1Img ? `<div style="position:absolute;left:17.5%;top:81.5%;width:22.0%;height:8.8%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none"><img src="${SA.esc(cCfg.sig1Img)}" style="max-width:100%;max-height:100%;object-fit:contain;mix-blend-mode:multiply;display:block" alt="Secretary Sign"></div>` : ''}
-              ${cCfg.sig2Img ? `<div style="position:absolute;left:60.5%;top:81.5%;width:22.0%;height:8.8%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none"><img src="${SA.esc(cCfg.sig2Img)}" style="max-width:100%;max-height:100%;object-fit:contain;mix-blend-mode:multiply;display:block" alt="Head Teacher Sign"></div>` : ''}
+              ${cCfg.sig1Img ? `<div style="position:absolute;left:17.5%;top:81.5%;width:22.0%;height:8.8%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none;transform:translate(${bkSig1X}mm,${bkSig1Y}mm) scale(${bkSigSc});transform-origin:center bottom"><img src="${SA.esc(cCfg.sig1Img)}" style="max-width:100%;max-height:100%;object-fit:contain;mix-blend-mode:multiply;display:block" alt="Secretary Sign"></div>` : ''}
+              ${cCfg.sig2Img ? `<div style="position:absolute;left:60.5%;top:81.5%;width:22.0%;height:8.8%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none;transform:translate(${bkSig2X}mm,${bkSig2Y}mm) scale(${bkSigSc});transform-origin:center bottom"><img src="${SA.esc(cCfg.sig2Img)}" style="max-width:100%;max-height:100%;object-fit:contain;mix-blend-mode:multiply;display:block" alt="Head Teacher Sign"></div>` : ''}
 
               <!-- Compact Offline Verify QR Code inside the exact gold QR frame -->
               ${qrSrc ? `<div style="position:absolute;left:44.0%;top:80.5%;width:12.0%;height:15.8%;background:#ffffff;border-radius:1.4mm;padding:0.8mm;display:flex;align-items:center;justify-content:center;box-sizing:border-box"><img src="${qrSrc}" style="width:100%;height:100%;object-fit:contain;display:block" alt="QR"></div>` : ''}
@@ -3218,8 +3228,8 @@
             <!-- Date Banner -->
             ${dateTxt ? `<div style="position:absolute;left:38.5%;top:73.5%;width:27.0%;text-align:center;font-family:${subFontCss};font-size:${Math.round(12.5 * sc)}px;font-weight:800;color:#FEF08A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(dateTxt)}</div>` : ''}
             <!-- Uploaded Signatures above Secretary (Left) & Head Teacher (Right) -->
-            ${cCfg.sig1Img ? `<div style="position:absolute;left:17.5%;top:83.8%;width:22.0%;height:8.5%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none"><img src="${SA.esc(cCfg.sig1Img)}" style="max-width:100%;max-height:100%;object-fit:contain;mix-blend-mode:multiply;display:block" alt="Secretary Sign"></div>` : ''}
-            ${cCfg.sig2Img ? `<div style="position:absolute;left:60.5%;top:83.8%;width:22.0%;height:8.5%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none"><img src="${SA.esc(cCfg.sig2Img)}" style="max-width:100%;max-height:100%;object-fit:contain;mix-blend-mode:multiply;display:block" alt="Head Teacher Sign"></div>` : ''}
+            ${cCfg.sig1Img ? `<div style="position:absolute;left:17.5%;top:83.8%;width:22.0%;height:8.5%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none;transform:translate(${bkSig1X}mm,${bkSig1Y}mm) scale(${bkSigSc});transform-origin:center bottom"><img src="${SA.esc(cCfg.sig1Img)}" style="max-width:100%;max-height:100%;object-fit:contain;mix-blend-mode:multiply;display:block" alt="Secretary Sign"></div>` : ''}
+            ${cCfg.sig2Img ? `<div style="position:absolute;left:60.5%;top:83.8%;width:22.0%;height:8.5%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none;transform:translate(${bkSig2X}mm,${bkSig2Y}mm) scale(${bkSigSc});transform-origin:center bottom"><img src="${SA.esc(cCfg.sig2Img)}" style="max-width:100%;max-height:100%;object-fit:contain;mix-blend-mode:multiply;display:block" alt="Head Teacher Sign"></div>` : ''}
             <!-- Signatures -->
             <div style="position:absolute;left:16.5%;top:93.8%;width:24.0%;text-align:center;font-family:${subFontCss};font-size:${Math.round(12 * sc)}px;font-weight:800;color:#0F172A">${SA.esc(cCfg.sig1Title || cCfg.sig1Name || 'Secretary')}</div>
             <div style="position:absolute;left:59.5%;top:93.8%;width:24.0%;text-align:center;font-family:${subFontCss};font-size:${Math.round(12 * sc)}px;font-weight:800;color:#0F172A">${SA.esc(cCfg.sig2Title || cCfg.sig2Name || 'Head Teacher')}</div>
@@ -3687,13 +3697,19 @@
           ${rng('↕️ সাবহেডিং / ব্যানার', 'offsetSub', -20, 20, 1, 'mm')}
           ${rng('↕️ প্রতিযোগীর নাম', 'offsetName', -20, 20, 1, 'mm')}
           ${rng('↕️ মূল বডি টেক্সট', 'offsetBody', -20, 20, 1, 'mm')}
-          ${rng('↕️ সিগনেচার ও তারিখ', 'offsetSig', -25, 25, 1, 'mm')}
+          ${rng('↕️ দুই সিগনেচার উপরে/নিচে', 'offsetSig', -25, 25, 1, 'mm')}
         </div>
-        <div class="grid-2" style="gap:6px;align-items:center">
+        <div style="font-size:11.5px;font-weight:800;color:var(--h);margin:6px 0 4px">✍️ সিগনেচার ছোট-বড় ও ডানে-বাঁয়ে / উপরে-নিচে</div>
+        <div class="grid-3" style="gap:6px;margin-bottom:7px">
+          ${rng('🔍 সিগনেচার সাইজ', 'sigScale', 50, 200, 5, '%')}
+          ${rng('↔️ বাম সিগনেচার (ডানে/বাঁয়ে)', 'sig1X', -35, 35, 1, 'mm')}
+          ${rng('↕️ বাম সিগনেচার (উপরে/নিচে)', 'sig1Y', -25, 25, 1, 'mm')}
+          ${rng('↔️ ডান সিগনেচার (ডানে/বাঁয়ে)', 'sig2X', -35, 35, 1, 'mm')}
+          ${rng('↕️ ডান সিগনেচার (উপরে/নিচে)', 'sig2Y', -25, 25, 1, 'mm')}
           ${rng('↔️ বাম-ডান মার্জিন (০=অটো)', 'sidePad', 0, 60, 1, 'mm')}
-          <div style="text-align:right">
-            <button type="button" class="b s" onclick="SA.Print.resetCertTypo(true)">↺ সব পজিশন ও ফন্ট রিসেট</button>
-          </div>
+        </div>
+        <div style="text-align:right">
+          <button type="button" class="b s" onclick="SA.Print.resetCertTypo(true)">↺ সব পজিশন, সিগনেচার ও ফন্ট রিসেট</button>
         </div>`;
     }
 
@@ -4364,6 +4380,27 @@
                 <div style="display:flex;gap:4px">
                   <input type="range" min="-15" max="15" value="${ty.offsetBody}" title="বডি উপরে/নিচে" onchange="SA.Print.setCertTypo('offsetBody',+this.value)" style="margin:2px 0">
                   <input type="range" min="-15" max="15" value="${ty.offsetSig}" title="স্বাক্ষর উপরে/নিচে" onchange="SA.Print.setCertTypo('offsetSig',+this.value)" style="margin:2px 0">
+                </div>
+              </div>
+            </div>
+
+            <div class="grid-3" style="gap:6px;margin-bottom:8px;padding:7px 9px;border-radius:10px;background:var(--cd-solid);border:1px dashed var(--acc)">
+              <div>
+                <label class="mu">✍️ সিগনেচার সাইজ: <b>${ty.sigScale || 100}%</b></label>
+                <input type="range" min="50" max="200" step="5" value="${ty.sigScale || 100}" onchange="SA.Print.setCertTypo('sigScale',+this.value)" style="margin:2px 0">
+              </div>
+              <div>
+                <label class="mu">✍️ বাম সিগনেচার (↔️ ${ty.sig1X || 0} / ↕️ ${ty.sig1Y || 0}mm)</label>
+                <div style="display:flex;gap:4px">
+                  <input type="range" min="-35" max="35" value="${ty.sig1X || 0}" title="বাম সিগনেচার ডানে/বাঁয়ে" onchange="SA.Print.setCertTypo('sig1X',+this.value)" style="margin:2px 0">
+                  <input type="range" min="-25" max="25" value="${ty.sig1Y || 0}" title="বাম সিগনেচার উপরে/নিচে" onchange="SA.Print.setCertTypo('sig1Y',+this.value)" style="margin:2px 0">
+                </div>
+              </div>
+              <div>
+                <label class="mu">✍️ ডান সিগনেচার (↔️ ${ty.sig2X || 0} / ↕️ ${ty.sig2Y || 0}mm)</label>
+                <div style="display:flex;gap:4px">
+                  <input type="range" min="-35" max="35" value="${ty.sig2X || 0}" title="ডান সিগনেচার ডানে/বাঁয়ে" onchange="SA.Print.setCertTypo('sig2X',+this.value)" style="margin:2px 0">
+                  <input type="range" min="-25" max="25" value="${ty.sig2Y || 0}" title="ডান সিগনেচার উপরে/নিচে" onchange="SA.Print.setCertTypo('sig2Y',+this.value)" style="margin:2px 0">
                 </div>
               </div>
             </div>
