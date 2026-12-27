@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sports-arena-v2-cache-v164';
+const CACHE_NAME = 'sports-arena-v2-cache-v166';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -65,7 +65,7 @@ self.addEventListener('fetch', (event) => {
     url.pathname.endsWith('.webmanifest') ||
     url.pathname.endsWith('.js') ||
     url.pathname.endsWith('.css') ||
-    /\/(favicon|logo-na|apple-touch-icon|icon-192|icon-512)\.(png|ico|svg|webp)$/i.test(url.pathname);
+    /\/(favicon|logo-na|apple-touch-icon|icon-192|icon-512|result-card-bg|tpl-bkss-2027|tpl-univ-achieve)\.(png|ico|svg|webp)$/i.test(url.pathname);
 
   if (isSameOrigin && isFreshAsset) {
     event.respondWith(

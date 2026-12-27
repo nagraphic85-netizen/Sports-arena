@@ -122,7 +122,7 @@ try {
             ${events.length > 1 ? `<select onchange="SA.Shell.switchPublicEvent(+this.value)" style="width:auto;max-width:210px;min-height:28px;padding:2px 6px;margin:0;font-size:11.5px;font-weight:700;border-radius:8px;border:1px solid var(--acc);background:var(--cd-solid);color:var(--h)">${events.map(e => `<option value="${e.id}"${String(e.id) === String(curEv.id) ? ' selected' : ''}>🏟️ ${SA.esc(e.name)}</option>`).join('')}</select>` : ''}
             ${allRes.length ? `<button type="button" class="hm-micro-link" onclick="SA.Shell.setHome('overview')">📊 ${allRes.length}টি ফলাফল</button>` : ''}
             ${allNotices.length ? `<button type="button" class="hm-micro-link" onclick="SA.Shell.setHome('gal')">📎 ${allNotices.length} নোটিশ</button>` : ''}
-            ${(SA.LiveTTS && SA.LiveTTS.isPublicLiveEnabled && SA.LiveTTS.isPublicLiveEnabled()) ? `<button type="button" class="hm-micro-link" style="background:var(--a1);color:#fff;border-color:var(--acc);font-weight:700" onclick="SA.LiveTTS.openScoreboard()">📺 লাইভ ফুল স্ক্রিন</button>` : ''}
+            ${(SA.LiveTTS && SA.LiveTTS.openScoreboard && (!SA.LiveTTS.isPublicLiveEnabled || SA.LiveTTS.isPublicLiveEnabled())) ? `<button type="button" class="hm-micro-link" style="background:var(--a1);color:#fff;border-color:var(--acc);font-weight:700" onclick="SA.LiveTTS.openScoreboard()">📺 লাইভ ফুল স্ক্রিন</button>` : ''}
           </div>
           <div class="row-gap">
             <a class="hm-micro-link" target="_blank" href="https://wa.me/${SA.CONFIG.CONTACT_WA}">💬 সহায়তা</a>
@@ -157,7 +157,7 @@ try {
               <h2>📊 লাইভ ড্যাশবোর্ড ও সারসংক্ষেপ</h2>
               <div class="mu">${SA.esc(modeInfo.label)}${venueTxt ? ' • ' + SA.esc(venueTxt) : ''}${dateTxt ? ' • ' + SA.esc(dateTxt) : ''}</div>
             </div>
-            <button type="button" class="b s" onclick="SA.Shell.goHome()">✕ বন্ধ</button>
+            <div class="row-gap" style="gap:6px"><button type="button" class="b s p" onclick="SA.LiveTTS && SA.LiveTTS.openScoreboard()">📺 লাইভ ফুল স্ক্রিন</button><button type="button" class="b s" onclick="SA.Shell.goHome()">✕ বন্ধ</button></div>
           </div>
 
           <!-- ৪টি প্লেন স্ট্যাটাস কার্ড -->
@@ -826,23 +826,21 @@ if (typeof window !== 'undefined' && window.SA) {
 
 
 /* ============================================================================
-   SA.ResultCardPopup — ক্রীড়া প্রতিযোগিতা PNG ফলাফল কার্ড পপ-আপ, ডাউনলোড ও WhatsApp শেয়ার
-   - আপলোড করা result-card-bg.webp (1536x1024) টেমপ্লেটে সূক্ষ্ম পজিশনিং
-   - হোম ট্যাবে যেকোনো ফলাফলে টাচ করলেই পপ-আপে PNG কার্ড দেখাবে
-   - সরাসরি WhatsApp শেয়ার (Web Share API ফাইল শেয়ার + ডেস্কটপ ফলব্যাক) ও PNG ডাউনলোড
+   SA.ResultCardPopup — পোর্ট্রেট ক্রীড়া প্রতিযোগিতা PNG ফলাফল কার্ড (1086x1448)
+   - নতুন পোর্ট্রেট ডিজাইন result-card-bg.webp (76990.png — 'চেস্ট কার্ড নম্বর :')
+   - সমস্ত লেখা (প্রতিযোগিতার নাম, গ্রুপ, বিজয়ীর নাম ও চেস্ট নম্বর) ১০০% ইংরেজিতে
+   - বুলেটপ্রুফ ফটো সিঙ্ক: sa_athletes + IDB + Supabase (সব কলাম ও CORS-সেফ Blob)
    ============================================================================ */
 ;(function (global) {
   'use strict';
   const SA = (global.SA = global.SA || {});
   const $ = id => document.getElementById(id);
 
-  const W = 1536, H = 1024;
+  const W = 1086, H = 1448;
   let _bgImgPromise = null;
   let _curDataUrl = '';
   let _curBlob = null;
   let _curRes = null;
-
-  const _photoUrlCache = new Map();
 
   function loadImgDirect(url, withCors) {
     return new Promise((resolve, reject) => {
@@ -854,18 +852,27 @@ if (typeof window !== 'undefined' && window.SA) {
     });
   }
 
-  async function loadImg(url) {
+  async function loadImgSafe(url, bustCache) {
     if (!url) throw new Error('empty url');
-    // For remote URLs, fetch as Blob -> ObjectURL first to avoid Canvas CORS taint!
-    if (/^https?:\/\//i.test(url)) {
+    const raw = String(url).trim();
+    if (/^data:|^blob:/i.test(raw)) {
+      return await loadImgDirect(raw, false);
+    }
+    let fetchUrl = raw;
+    if (bustCache && /^https?:\/\//i.test(fetchUrl)) {
+      const sep = fetchUrl.includes('?') ? '&' : '?';
+      fetchUrl = `${fetchUrl}${sep}_cb=${Date.now()}`;
+    }
+    // 1. Fetch as Blob -> ObjectURL (completely CORS-safe, never taints canvas!)
+    if (/^https?:\/\//i.test(fetchUrl)) {
       try {
-        const res = await fetch(url, { mode: 'cors', cache: 'force-cache' });
+        const res = await fetch(fetchUrl, { mode: 'cors', cache: 'no-store' });
         if (res && res.ok) {
           const blob = await res.blob();
           const objUrl = URL.createObjectURL(blob);
           try {
             const im = await loadImgDirect(objUrl, false);
-            setTimeout(() => { try { URL.revokeObjectURL(objUrl); } catch (_e) {} }, 15000);
+            setTimeout(() => { try { URL.revokeObjectURL(objUrl); } catch (_e) {} }, 20000);
             return im;
           } catch (_e2) {
             try { URL.revokeObjectURL(objUrl); } catch (_e3) {}
@@ -873,17 +880,14 @@ if (typeof window !== 'undefined' && window.SA) {
         }
       } catch (_fe) {}
     }
-    try {
-      return await loadImgDirect(url, true);
-    } catch (_e) {
-      return await loadImgDirect(url, false);
-    }
+    // 2. Fallback: load with crossOrigin='anonymous' (never load without CORS on exportable canvas)
+    return await loadImgDirect(fetchUrl, true);
   }
 
   function getBgImg() {
     if (!_bgImgPromise) {
       const url = (typeof global.SA_ASSET === 'function' && global.SA_ASSET('result-card-bg.webp')) || 'result-card-bg.webp';
-      _bgImgPromise = loadImg(url).catch(() => null);
+      _bgImgPromise = loadImgSafe(url, false).catch(() => null);
     }
     return _bgImgPromise;
   }
@@ -899,64 +903,119 @@ if (typeof window !== 'undefined' && window.SA) {
     ctx.closePath();
   }
 
-  function drawFittedText(ctx, text, x, y, maxW, baseSize, color, bold) {
+  function drawCenteredFittedText(ctx, text, cx, cy, maxW, baseSize, color, bold) {
     const str = String(text || '').trim();
     if (!str) return;
     let sz = baseSize;
     ctx.fillStyle = color;
     ctx.textBaseline = 'middle';
-    ctx.textAlign = 'left';
+    ctx.textAlign = 'center';
     while (sz > 15) {
-      ctx.font = `${bold ? '800' : '700'} ${sz}px "Hind Siliguri","Noto Sans Bengali",sans-serif`;
+      ctx.font = `${bold ? '800' : '700'} ${sz}px "Plus Jakarta Sans","Montserrat","Hind Siliguri",sans-serif`;
       if (ctx.measureText(str).width <= maxW) break;
       sz -= 1;
     }
-    ctx.fillText(str, x, y);
+    ctx.fillText(str, cx, cy);
+  }
+
+  function normName(s) {
+    return String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  }
+
+  function normChest(c) {
+    return String(c || '').replace(/^#+/, '').trim().toUpperCase();
+  }
+
+  function pickPhotoField(obj) {
+    if (!obj || typeof obj !== 'object') return '';
+    return obj.photo_url || obj.photo || obj.photo_data || obj.img || obj.avatar || '';
+  }
+
+  function toEnCategory(cat) {
+    const c = String(cat || '').toLowerCase();
+    if (c === 'boys') return 'Boys';
+    if (c === 'girls') return 'Girls';
+    if (c === 'cult') return 'Cultural';
+    if (c === 'teach') return 'Teachers';
+    return String(cat || '').toUpperCase();
+  }
+
+  function toEnSection(cat, sec) {
+    if (!sec) return '';
+    const rawSec = String(sec).trim();
+    const lbl = (SA.Rules && SA.Rules.secLabel) ? String(SA.Rules.secLabel(cat, sec, false) || '').trim() : '';
+    // If settings label is already English (e.g., L.K.G, U.K.G, STD-I, Group A), use it directly!
+    if (lbl && !/[\u0980-\u09FF]/.test(lbl)) return lbl;
+    // Map Bengali ক/খ/গ or raw A/B/C to clean English
+    if (rawSec === 'A' || /ক/.test(lbl)) return 'Group A';
+    if (rawSec === 'B' || /খ/.test(lbl)) return 'Group B';
+    if (rawSec === 'C' || /গ/.test(lbl)) return 'Group C';
+    return rawSec;
+  }
+
+  function toEnDigits(str) {
+    const bn = '০১২৩৪৫৬৭৮৯';
+    return String(str || '').replace(/[০-৯]/g, d => String(bn.indexOf(d)));
   }
 
   async function resolveWinnerPhoto(w) {
     if (!w) return '';
-    const direct = w.photo_url || w.photo || w.img || '';
-    if (direct) return direct;
+    const wPid = w.pid ? String(w.pid) : '';
+    const wChest = normChest(w.chest);
+    const wName = normName(w.name || w.name_bn || '');
 
-    const key = String(w.pid || '') + '|' + String(w.chest || '');
-    if (_photoUrlCache.has(key)) return _photoUrlCache.get(key);
+    const matchAth = a =>
+      (wPid && String(a.id) === wPid) ||
+      (wChest && normChest(a.chest) === wChest) ||
+      (wName && (normName(a.name) === wName || normName(a.name_bn) === wName));
 
-    // 1. Check in-memory athletes
+    // 1. Check latest in-memory athletes FIRST
     const aths = (SA.DB && SA.DB.state && SA.DB.state.athletes) || [];
-    const hit = aths.find(a =>
-      (w.pid && String(a.id) === String(w.pid)) ||
-      (w.chest && String(a.chest) === String(w.chest))
-    );
-    if (hit && (hit.photo_url || hit.photo)) {
-      const u = hit.photo_url || hit.photo;
-      _photoUrlCache.set(key, u);
-      return u;
+    if (aths.length) {
+      const hit = aths.find(matchAth);
+      const u = pickPhotoField(hit);
+      if (u) return u;
     }
 
-    // 2. Public Home fallback: query Supabase sa_athletes for this winner's photo_url
+    // 2. Check local IndexedDB snapshot (works offline & after refresh)
     try {
-      const supaUrl = SA.CONFIG && SA.CONFIG.SUPABASE_URL;
-      const supaKey = SA.CONFIG && SA.CONFIG.SUPABASE_KEY;
+      if (SA.IDB && SA.IDB.getAll) {
+        const localAths = await SA.IDB.getAll('sa_athletes');
+        if (Array.isArray(localAths) && localAths.length) {
+          const lHit = localAths.find(matchAth);
+          const u = pickPhotoField(lHit);
+          if (u) return u;
+        }
+      }
+    } catch (_e) {}
+
+    // 3. Query Supabase sa_athletes fresh (checks all possible config key names!)
+    try {
+      const cfg = SA.CONFIG || {};
+      const supaUrl = cfg.SUPABASE_URL || cfg.SB_URL || cfg.supaUrl || (SA.DB && SA.DB.url) || '';
+      const supaKey = cfg.SUPABASE_KEY || cfg.SB_KEY || cfg.SB_ANON_KEY || cfg.supaKey || (SA.DB && SA.DB.key) || '';
       const eid = (SA.DB && SA.DB.state && SA.DB.state.eventId) || 1;
-      if (supaUrl && supaKey && (w.pid || w.chest)) {
-        const q = w.pid
-          ? `id=eq.${encodeURIComponent(w.pid)}&select=photo_url`
-          : `event_id=eq.${encodeURIComponent(eid)}&chest=eq.${encodeURIComponent(w.chest)}&select=photo_url&limit=1`;
-        const r = await fetch(`${supaUrl}/rest/v1/sa_athletes?${q}`, {
-          headers: { apikey: supaKey, Authorization: `Bearer ${supaKey}` }
-        });
-        if (r && r.ok) {
-          const rows = await r.json();
-          const u = (rows && rows[0] && rows[0].photo_url) || '';
-          if (u) {
-            _photoUrlCache.set(key, u);
-            return u;
+      if (supaUrl && supaKey) {
+        const queries = [];
+        if (wPid) queries.push(`id=eq.${encodeURIComponent(wPid)}&select=id,photo_url&limit=1`);
+        if (wChest) queries.push(`event_id=eq.${encodeURIComponent(eid)}&chest=eq.${encodeURIComponent(wChest)}&select=id,photo_url&limit=1`);
+        if (w.name) queries.push(`event_id=eq.${encodeURIComponent(eid)}&name=eq.${encodeURIComponent(w.name)}&select=id,photo_url&limit=1`);
+        for (const q of queries) {
+          const r = await fetch(`${supaUrl}/rest/v1/sa_athletes?${q}`, {
+            cache: 'no-store',
+            headers: { apikey: supaKey, Authorization: `Bearer ${supaKey}` }
+          });
+          if (r && r.ok) {
+            const rows = await r.json();
+            const u = pickPhotoField(rows && rows[0]);
+            if (u) return u;
           }
         }
       }
     } catch (_e) {}
-    return '';
+
+    // 4. Fallback to photo stored directly on the winner record
+    return pickPhotoField(w);
   }
 
   async function renderResultPngCanvas(resObj) {
@@ -976,21 +1035,17 @@ if (typeof window !== 'undefined' && window.SA) {
     const curEv = (SA.DB && SA.DB.getActiveEvent && SA.DB.getActiveEvent()) || {};
     const isIntra = curEv.mode === 'intra';
 
-    // 1. প্রতিযোগিতার নাম (Dark Green Banner: dotted line x=734..1122, y=206..250)
-    ctx.fillStyle = '#013A11';
-    ctx.fillRect(733, 206, 392, 44);
-    const evTitle = resObj.ev || '';
-    drawFittedText(ctx, evTitle, 740, 229, 380, 38, '#FEF08A', true);
+    // 1. Competition Name in ENGLISH (White box: x=66..1021, y=305..366)
+    const evTitleEn = (SA.EVENTS && SA.EVENTS.EN_MAP && SA.EVENTS.EN_MAP[resObj.ev]) || resObj.ev || '';
+    drawCenteredFittedText(ctx, evTitleEn, 543, 336, 900, 38, '#0F172A', true);
 
-    // 2. গ্রুপ (Cream Pill: dotted line x=693..944, y=268..304)
-    ctx.fillStyle = '#FEF8E7';
-    ctx.fillRect(692, 269, 254, 34);
-    const catLbl = (SA.Rules && SA.Rules.catLabel) ? SA.Rules.catLabel(resObj.cat) : (resObj.cat || '');
-    const secLbl = resObj.sec && SA.Rules && SA.Rules.secLabel ? SA.Rules.secLabel(resObj.cat, resObj.sec) : (resObj.sec || '');
-    const grpText = `${catLbl}${secLbl ? ' • ' + secLbl : ''}`.trim();
-    drawFittedText(ctx, grpText, 698, 287, 244, 29, '#1E1B4B', true);
+    // 2. Group in ENGLISH (White box: x=127..956, y=450..495)
+    const catEn = toEnCategory(resObj.cat);
+    const secEn = toEnSection(resObj.cat, resObj.sec);
+    const grpTextEn = `${catEn}${secEn ? ' • ' + secEn : ''}`.trim();
+    drawCenteredFittedText(ctx, grpTextEn, 542, 473, 780, 32, '#4C1D95', true);
 
-    // 3. Winners (1st = center, 2nd = left, 3rd = right)
+    // 3. Winners (2nd = left, 1st = center, 3rd = right)
     const winners = Array.isArray(resObj.winners) ? resObj.winners : [];
     const w1 = winners.find(x => Number(x.pos) === 1) || winners[0] || null;
     const w2 = winners.find(x => Number(x.pos) === 2) || winners[1] || null;
@@ -999,57 +1054,46 @@ if (typeof window !== 'undefined' && window.SA) {
     const slots = [
       {
         w: w2,
-        photo: { x: 222, y: 482, w: 174, h: 222, r: 22 },
-        nameCover: { x: 206, y: 721, w: 280, h: 37, bg: '#FEFCF3' },
-        nameTxt: { x: 214, y: 740, maxW: 268, col: '#0F2A6B' },
-        chestCover: { x: 299, y: 783, w: 187, h: 35, bg: '#FEFEF9' },
-        chestTxt: { x: 308, y: 801, maxW: 174, col: '#0F2A6B' },
-        ribbonCol: 'rgba(15, 42, 107, 0.86)'
+        photo: { x: 68, y: 726, w: 261, h: 297, r: 24 },
+        name:  { cx: 185, cy: 1117, maxW: 274, sz: 29, col: '#0F2A6B' },
+        chest: { cx: 186, cy: 1246, maxW: 272, sz: 36, col: '#0F2A6B' },
+        ribbonCol: 'rgba(15, 42, 107, 0.88)'
       },
       {
         w: w1,
-        photo: { x: 682, y: 535, w: 172, h: 193, r: 22 },
-        nameCover: { x: 688, y: 739, w: 274, h: 35, bg: '#FEFBEF' },
-        nameTxt: { x: 696, y: 757, maxW: 262, col: '#7F1D1D' },
-        chestCover: { x: 782, y: 799, w: 188, h: 35, bg: '#FDFDF5' },
-        chestTxt: { x: 790, y: 817, maxW: 176, col: '#7F1D1D' },
+        photo: { x: 385, y: 726, w: 314, h: 295, r: 24 },
+        name:  { cx: 542, cy: 1117, maxW: 302, sz: 31, col: '#7F1D1D' },
+        chest: { cx: 542, cy: 1246, maxW: 305, sz: 38, col: '#7F1D1D' },
         ribbonCol: 'rgba(127, 29, 29, 0.88)'
       },
       {
         w: w3,
-        photo: { x: 1182, y: 482, w: 176, h: 222, r: 22 },
-        nameCover: { x: 1172, y: 721, w: 282, h: 37, bg: '#FEFDF3' },
-        nameTxt: { x: 1180, y: 740, maxW: 270, col: '#14532D' },
-        chestCover: { x: 1264, y: 783, w: 190, h: 35, bg: '#FCFDF6' },
-        chestTxt: { x: 1272, y: 801, maxW: 178, col: '#14532D' },
-        ribbonCol: 'rgba(20, 83, 45, 0.86)'
+        photo: { x: 755, y: 726, w: 262, h: 297, r: 24 },
+        name:  { cx: 900, cy: 1117, maxW: 275, sz: 29, col: '#14532D' },
+        chest: { cx: 900, cy: 1248, maxW: 275, sz: 36, col: '#14532D' },
+        ribbonCol: 'rgba(20, 83, 45, 0.88)'
       }
     ];
 
     for (const sl of slots) {
       const win = sl.w;
-      // Cover dotted lines cleanly
-      ctx.fillStyle = sl.nameCover.bg;
-      ctx.fillRect(sl.nameCover.x, sl.nameCover.y, sl.nameCover.w, sl.nameCover.h);
-      ctx.fillStyle = sl.chestCover.bg;
-      ctx.fillRect(sl.chestCover.x, sl.chestCover.y, sl.chestCover.w, sl.chestCover.h);
-
       if (!win) {
-        drawFittedText(ctx, '—', sl.nameTxt.x, sl.nameTxt.y, sl.nameTxt.maxW, 24, sl.nameTxt.col, true);
-        drawFittedText(ctx, '—', sl.chestTxt.x, sl.chestTxt.y, sl.chestTxt.maxW, 24, sl.chestTxt.col, true);
+        drawCenteredFittedText(ctx, '—', sl.name.cx, sl.name.cy, sl.name.maxW, 26, sl.name.col, true);
+        drawCenteredFittedText(ctx, '—', sl.chest.cx, sl.chest.cy, sl.chest.maxW, 26, sl.chest.col, true);
         continue;
       }
 
-      const dispName = win.name_bn || win.name || '—';
-      const dispChest = win.chest ? String(win.chest) : '—';
-      drawFittedText(ctx, dispName, sl.nameTxt.x, sl.nameTxt.y, sl.nameTxt.maxW, 35, sl.nameTxt.col, true);
-      drawFittedText(ctx, dispChest, sl.chestTxt.x, sl.chestTxt.y, sl.chestTxt.maxW, 37, sl.chestTxt.col, true);
+      // English Name & English Chest No.
+      const dispName = (win.name || win.name_bn || '—').trim();
+      const dispChest = win.chest ? toEnDigits(win.chest) : '—';
+      drawCenteredFittedText(ctx, dispName, sl.name.cx, sl.name.cy, sl.name.maxW, sl.name.sz, sl.name.col, true);
+      drawCenteredFittedText(ctx, dispChest, sl.chest.cx, sl.chest.cy, sl.chest.maxW, sl.chest.sz, sl.chest.col, true);
 
-      // Draw winner photo clipped cleanly inside rounded photo frame
+      // Draw fresh synced winner photo clipped cleanly inside rounded photo frame
       const phUrl = await resolveWinnerPhoto(win);
       if (phUrl) {
         try {
-          const pImg = await loadImg(phUrl);
+          const pImg = await loadImgSafe(phUrl, true);
           ctx.save();
           roundRectPath(ctx, sl.photo.x, sl.photo.y, sl.photo.w, sl.photo.h, sl.photo.r);
           ctx.clip();
@@ -1057,7 +1101,7 @@ if (typeof window !== 'undefined' && window.SA) {
           const dw = pImg.width * scale;
           const dh = pImg.height * scale;
           const dx = sl.photo.x + (sl.photo.w - dw) / 2;
-          const dy = sl.photo.y + (sl.photo.h - dh) / 2.6;
+          const dy = sl.photo.y + (sl.photo.h - dh) / 2.8;
           ctx.drawImage(pImg, dx, dy, dw, dh);
           ctx.restore();
         } catch (_e) {}
@@ -1069,20 +1113,11 @@ if (typeof window !== 'undefined' && window.SA) {
         ctx.save();
         roundRectPath(ctx, sl.photo.x, sl.photo.y, sl.photo.w, sl.photo.h, sl.photo.r);
         ctx.clip();
-        const rh = 30;
+        const rh = 34;
         const ry = sl.photo.y + sl.photo.h - rh;
         ctx.fillStyle = sl.ribbonCol;
         ctx.fillRect(sl.photo.x, ry, sl.photo.w, rh);
-        let ssz = 16;
-        ctx.fillStyle = '#FFFFFF';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        while (ssz > 11) {
-          ctx.font = `700 ${ssz}px "Hind Siliguri","Noto Sans Bengali",sans-serif`;
-          if (ctx.measureText(sch).width <= sl.photo.w - 12) break;
-          ssz -= 1;
-        }
-        ctx.fillText(sch, sl.photo.x + sl.photo.w / 2, ry + rh / 2);
+        drawCenteredFittedText(ctx, sch, sl.photo.x + sl.photo.w / 2, ry + rh / 2, sl.photo.w - 14, 18, '#FFFFFF', true);
         ctx.restore();
       }
     }
@@ -1103,18 +1138,18 @@ if (typeof window !== 'undefined' && window.SA) {
   }
 
   function buildShareCaption(r) {
-    if (!r) return 'Sports Arena ফলাফল';
+    if (!r) return 'Sports Arena Result';
     const ev = (SA.DB && SA.DB.getActiveEvent && SA.DB.getActiveEvent()) || {};
-    const catLbl = (SA.Rules && SA.Rules.catLabel) ? SA.Rules.catLabel(r.cat) : (r.cat || '');
-    const secLbl = r.sec && SA.Rules && SA.Rules.secLabel ? SA.Rules.secLabel(r.cat, r.sec) : (r.sec || '');
+    const evTitleEn = (SA.EVENTS && SA.EVENTS.EN_MAP && SA.EVENTS.EN_MAP[r.ev]) || r.ev || '';
+    const grpEn = `${toEnCategory(r.cat)}${r.sec ? ' • ' + toEnSection(r.cat, r.sec) : ''}`;
     const lines = [
-      `🏆 *${ev.name || 'ক্রীড়া প্রতিযোগিতা'}*`,
-      `📌 ইভেন্ট: *${r.ev || ''}* (${catLbl}${secLbl ? ' ' + secLbl : ''})`,
+      `🏆 *${ev.name || 'Annual Sports Meet'}*`,
+      `📌 Event: *${evTitleEn}* (${grpEn})`,
       ''
     ];
     (r.winners || []).slice(0, 3).forEach(w => {
-      const m = w.pos === 1 ? '🥇 ১ম' : w.pos === 2 ? '🥈 ২য়' : '🥉 ৩য়';
-      lines.push(`${m}: ${w.name_bn || w.name || ''} ${w.chest ? '(চেস্ট #' + w.chest + ')' : ''}${w.school && ev.mode !== 'intra' ? ' — ' + w.school : ''}`);
+      const m = w.pos === 1 ? '🥇 1st' : w.pos === 2 ? '🥈 2nd' : '🥉 3rd';
+      lines.push(`${m}: ${w.name || w.name_bn || ''} ${w.chest ? '(Chest #' + toEnDigits(w.chest) + ')' : ''}${w.school && ev.mode !== 'intra' ? ' — ' + w.school : ''}`);
     });
     return lines.join('\n');
   }
@@ -1133,18 +1168,18 @@ if (typeof window !== 'undefined' && window.SA) {
           </div>
           <div class="grid-2" style="gap:10px">
             ${list.map(r => {
-              const catLbl = (SA.Rules && SA.Rules.catLabel) ? SA.Rules.catLabel(r.cat) : (r.cat || '');
-              const secLbl = r.sec && SA.Rules && SA.Rules.secLabel ? SA.Rules.secLabel(r.cat, r.sec, false) : (r.sec || '');
+              const evEn = (SA.EVENTS && SA.EVENTS.EN_MAP && SA.EVENTS.EN_MAP[r.ev]) || r.ev || '';
+              const grpEn = `${toEnCategory(r.cat)}${r.sec ? ' • ' + toEnSection(r.cat, r.sec) : ''}`;
               return `
                 <div class="hm-pod-card" style="cursor:pointer;border:1.5px solid var(--acc);transition:transform .15s" onclick="SA.ResultCardPopup.openById('${SA.esc(r.id)}')">
                   <div class="hm-pod-ev">
-                    <span><b>${SA.esc(r.ev)}</b> (${SA.esc(catLbl)}${secLbl ? ' ' + SA.esc(secLbl) : ''})</span>
+                    <span><b>${SA.esc(evEn)}</b> (${SA.esc(grpEn)})</span>
                     <span class="badge ok" style="font-size:10.5px">🖼️ PNG দেখুন</span>
                   </div>
                   ${(r.winners || []).slice(0, 3).map(w => `
                     <div class="hm-pod-row">
-                      <span class="hm-pod-pos">${w.pos === 1 ? '🥇 ১ম' : w.pos === 2 ? '🥈 ২য়' : '🥉 ৩য়'}</span>
-                      <span class="hm-pod-name">${w.chest ? '#' + SA.esc(w.chest) + ' ' : ''}${SA.esc(w.name_bn || w.name || '')}</span>
+                      <span class="hm-pod-pos">${w.pos === 1 ? '🥇 1st' : w.pos === 2 ? '🥈 2nd' : '🥉 3rd'}</span>
+                      <span class="hm-pod-name">${w.chest ? '#' + SA.esc(toEnDigits(w.chest)) + ' ' : ''}${SA.esc(w.name || w.name_bn || '')}</span>
                       ${isIntra ? '' : `<span class="hm-pod-sch">${SA.esc(w.school || w.unit_name || '')}</span>`}
                     </div>`).join('')}
                 </div>`;
@@ -1166,25 +1201,25 @@ if (typeof window !== 'undefined' && window.SA) {
       _curDataUrl = '';
       _curBlob = null;
       const ov = ensurePopupEl();
-      const catLbl = (SA.Rules && SA.Rules.catLabel) ? SA.Rules.catLabel(resObj.cat) : (resObj.cat || '');
-      const secLbl = resObj.sec && SA.Rules && SA.Rules.secLabel ? SA.Rules.secLabel(resObj.cat, resObj.sec) : (resObj.sec || '');
+      const evEn = (SA.EVENTS && SA.EVENTS.EN_MAP && SA.EVENTS.EN_MAP[resObj.ev]) || resObj.ev || 'Result Card';
+      const grpEn = `${toEnCategory(resObj.cat)}${resObj.sec ? ' • ' + toEnSection(resObj.cat, resObj.sec) : ''}`;
 
       ov.style.display = 'flex';
       ov.innerHTML = `
-        <div style="width:100%;max-width:760px;max-height:94vh;overflow-y:auto;background:var(--cd-solid);color:var(--tx);border:2px solid var(--acc);border-radius:18px;padding:14px 16px;box-shadow:0 24px 60px rgba(0,0,0,.60)">
-          <div class="row-between" style="gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--bd)">
+        <div style="width:100%;max-width:560px;max-height:95vh;overflow-y:auto;background:var(--cd-solid);color:var(--tx);border:2px solid var(--acc);border-radius:18px;padding:12px 14px;box-shadow:0 24px 60px rgba(0,0,0,.60)">
+          <div class="row-between" style="gap:8px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--bd)">
             <div>
-              <div style="font-size:15.5px;font-weight:800;color:var(--h)">🏆 ${SA.esc(resObj.ev || 'ফলাফল কার্ড')}</div>
-              <div class="mu" style="font-size:12px">${SA.esc(catLbl)}${secLbl ? ' • ' + SA.esc(secLbl) : ''} — হাই-কোয়ালিটি PNG কার্ড</div>
+              <div style="font-size:15px;font-weight:800;color:var(--h)">🏆 ${SA.esc(evEn)}</div>
+              <div class="mu" style="font-size:11.5px">${SA.esc(grpEn)} — High-Quality PNG Card</div>
             </div>
             <button type="button" class="b s" onclick="SA.ResultCardPopup.close()">✕ বন্ধ</button>
           </div>
-          <div id="sa-rcp-stage" style="text-align:center;min-height:220px;display:flex;align-items:center;justify-content:center;background:#0f172a;border-radius:12px;padding:8px;margin-bottom:12px">
-            <span style="color:#e2e8f0;font-weight:700">⏳ PNG ফলাফল কার্ড তৈরি হচ্ছে...</span>
+          <div id="sa-rcp-stage" style="text-align:center;min-height:240px;display:flex;align-items:center;justify-content:center;background:#0f172a;border-radius:12px;padding:8px;margin-bottom:10px">
+            <span style="color:#e2e8f0;font-weight:700">⏳ ছবি সিঙ্ক ও PNG কার্ড তৈরি হচ্ছে...</span>
           </div>
-          <div class="row-gap" style="justify-content:center;gap:10px;flex-wrap:wrap">
-            <button type="button" class="b p" style="background:linear-gradient(135deg,#16a34a,#15803d);border-color:#15803d" onclick="SA.ResultCardPopup.shareWhatsApp()">💬 WhatsApp-এ সরাসরি শেয়ার</button>
-            <button type="button" class="b p" onclick="SA.ResultCardPopup.downloadPng()">⬇️ PNG ডাউনলোড করুন</button>
+          <div class="row-gap" style="justify-content:center;gap:8px;flex-wrap:wrap">
+            <button type="button" class="b p" style="background:linear-gradient(135deg,#16a34a,#15803d);border-color:#15803d" onclick="SA.ResultCardPopup.shareWhatsApp()">💬 WhatsApp-এ শেয়ার</button>
+            <button type="button" class="b p" onclick="SA.ResultCardPopup.downloadPng()">⬇️ PNG ডাউনলোড</button>
             <button type="button" class="b s" onclick="SA.ResultCardPopup.close()">✕ বন্ধ</button>
           </div>
         </div>`;
@@ -1195,7 +1230,7 @@ if (typeof window !== 'undefined' && window.SA) {
         _curBlob = await new Promise(res => cvs.toBlob(b => res(b), 'image/png'));
         const stg = $('sa-rcp-stage');
         if (stg) {
-          stg.innerHTML = `<img src="${_curDataUrl}" alt="Result Card PNG" style="max-width:100%;max-height:66vh;border-radius:10px;display:block;margin:0 auto;box-shadow:0 8px 24px rgba(0,0,0,.45)">`;
+          stg.innerHTML = `<img src="${_curDataUrl}" alt="Result Card PNG" style="max-width:100%;max-height:70vh;border-radius:10px;display:block;margin:0 auto;box-shadow:0 8px 24px rgba(0,0,0,.45)">`;
         }
       } catch (err) {
         const stg = $('sa-rcp-stage');
@@ -1219,7 +1254,6 @@ if (typeof window !== 'undefined' && window.SA) {
       if (!_curRes) return;
       const caption = buildShareCaption(_curRes);
       const slug = (SA.slug && _curRes.ev) ? SA.slug(_curRes.ev) : 'result-card';
-      // 1. Mobile Web Share API (direct PNG image share to WhatsApp!)
       if (_curBlob && navigator.share && navigator.canShare) {
         try {
           const file = new File([_curBlob], `Result-${slug}.png`, { type: 'image/png' });
@@ -1235,7 +1269,6 @@ if (typeof window !== 'undefined' && window.SA) {
           if (err && err.name === 'AbortError') return;
         }
       }
-      // 2. Desktop / fallback: download PNG + open WhatsApp with caption
       this.downloadPng();
       const waUrl = `https://wa.me/?text=${encodeURIComponent(caption)}`;
       global.open(waUrl, '_blank');
@@ -1248,7 +1281,6 @@ if (typeof window !== 'undefined' && window.SA) {
     }
   };
 
-  // Hook SA.Cards if present so Results tab PNG card button also uses this gorgeous template
   if (SA.Cards) {
     SA.Cards.openResultCardModal = function (r) { SA.ResultCardPopup.open(r); };
     SA.Cards.showResultCard = function (r) { SA.ResultCardPopup.open(r); };

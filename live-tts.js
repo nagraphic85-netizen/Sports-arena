@@ -4802,8 +4802,9 @@ function buildCallScript(callNo, item, opts = {}) {
         if (ev.config && typeof ev.config.publicLiveFullscreen === 'boolean') {
           return ev.config.publicLiveFullscreen;
         }
-        return localStorage.getItem('sa_v2_public_live_fs') === '1';
-      } catch (_e) { return false; }
+        const v = localStorage.getItem('sa_v2_public_live_fs');
+        return v !== '0';
+      } catch (_e) { return true; }
     },
     saveCustomSecLabels() {
       const box = document.getElementById('sa-sec-label-editor');
