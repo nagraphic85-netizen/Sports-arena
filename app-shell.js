@@ -171,6 +171,7 @@ try {
             ${(SA.LiveTTS && SA.LiveTTS.openScoreboard && (!SA.LiveTTS.isPublicLiveEnabled || SA.LiveTTS.isPublicLiveEnabled())) ? `<button type="button" class="hm-micro-link" style="background:var(--a1);color:#fff;border-color:var(--acc);font-weight:700" onclick="SA.LiveTTS.openScoreboard()">📺 লাইভ ফুল স্ক্রিন</button>` : ''}
           </div>
           <div class="row-gap">
+            <button type="button" class="hm-micro-link" onclick="SA.CrowdShield && SA.CrowdShield.manualRefresh()" title="সর্বশেষ ফলাফল আপডেট করুন">🔄 আপডেট</button>
             <a class="hm-micro-link" target="_blank" href="https://wa.me/${SA.CONFIG.CONTACT_WA}">💬 সহায়তা</a>
             <a class="hm-micro-link" href="tel:+${SA.CONFIG.CONTACT_WA}">📞 কল</a>
           </div>
@@ -1524,4 +1525,262 @@ if (typeof window !== 'undefined' && window.SA) {
   hookBnAuto();
   initDicts();
   document.addEventListener('DOMContentLoaded', () => { hookBnAuto(); initDicts(); });
+})(window);
+
+/* === SA.CrowdShield — ২-মিনিট পাবলিক অটো-ক্যাশ (১০০০–২০০০+ দর্শকের চাপ ও Supabase ডেটা সাশ্রয়) === */
+(function (global) {
+  'use strict';
+  const SA = (global.SA = global.SA || {});
+  const PUBLIC_TTL_MS = 2 * 60 * 1000; // ২ মিনিট (১২০ সেকেন্ড)
+  const MANUAL_COOLDOWN_MS = 30 * 1000; // ম্যানুয়াল রিফ্রেশ কুলডাউন ৩০ সেকেন্ড
+
+  function isLoggedIn() {
+    return !!(SA.Auth && SA.Auth.session);
+  }
+
+  function cacheKey(prefix, eid) {
+    return `sa_cs_${prefix}_ev_${eid || 1}`;
+  }
+
+  function getTs(key) {
+    try { return Number(localStorage.getItem(key) || '0') || 0; } catch (_e) { return 0; }
+  }
+
+  function setTs(key, val) {
+    try { localStorage.setItem(key, String(val || Date.now())); } catch (_e) {}
+  }
+
+  function hookPublicScopeCache() {
+    if (!SA.DB || typeof SA.DB.loadPublicScope !== 'function' || SA.DB._saCrowdShieldHooked) return;
+    const origLoadPublic = SA.DB.loadPublicScope.bind(SA.DB);
+
+    SA.DB.loadPublicScope = async function (evId, opts) {
+      const force = !!(opts && opts.force);
+      const eid = Number(evId || (SA.DB.state && SA.DB.state.eventId) || 1);
+      const tsKey = cacheKey('pub_ts', eid);
+
+      // লগইন করা অ্যাডমিন/এন্ট্রি ইউজার হলে সরাসরি লাইভ ডেটা আনবে
+      if (isLoggedIn() || force) {
+        const res = await origLoadPublic(evId);
+        setTs(tsKey, Date.now());
+        return res;
+      }
+
+      const lastTs = getTs(tsKey);
+      const age = Date.now() - lastTs;
+      const hasLocalData = !!(SA.DB.state && ((SA.DB.state.events && SA.DB.state.events.length) || (SA.DB.state.results && SA.DB.state.results.length)));
+
+      // ২ মিনিটের মধ্যে রিফ্রেশ করলে Supabase-এ নতুন কল না করে লোকাল ক্যাশ থেকেই দেখাবে
+      if (lastTs > 0 && age < PUBLIC_TTL_MS && hasLocalData) {
+        return SA.DB.state;
+      }
+
+      const res = await origLoadPublic(evId);
+      setTs(tsKey, Date.now());
+      return res;
+    };
+
+    SA.DB._saCrowdShieldHooked = true;
+  }
+
+  function hookPublicAthletesCache() {
+    if (typeof SA.ensurePublicAthletesLoaded !== 'function' || SA._saAthShieldHooked) return;
+    const origEnsure = SA.ensurePublicAthletesLoaded;
+
+    SA.ensurePublicAthletesLoaded = async function (forceEventId, opts) {
+      const force = !!(opts && opts.force);
+      const eid = Number(forceEventId || (SA.DB && SA.DB.state && SA.DB.state.eventId) || 1);
+      const tsKey = cacheKey('ath_ts', eid);
+
+      if (!isLoggedIn() && !force) {
+        const lastTs = getTs(tsKey);
+        if (lastTs > 0 && (Date.now() - lastTs) < PUBLIC_TTL_MS) {
+          const curAths = (SA.DB && SA.DB.state && SA.DB.state.athletes) || [];
+          if (curAths.some(a => !a.event_id || String(a.event_id) === String(eid))) {
+            return curAths;
+          }
+          if (SA.IDB && SA.IDB.getAll) {
+            try {
+              const localRows = await SA.IDB.getAll('sa_athletes');
+              const filtered = (localRows || []).filter(a => !a.event_id || String(a.event_id) === String(eid));
+              if (filtered.length) {
+                SA.DB.state.athletes = filtered;
+                return filtered;
+              }
+            } catch (_e) {}
+          }
+        }
+      }
+
+      const rows = await origEnsure(forceEventId);
+      if (Array.isArray(rows) && rows.length) setTs(tsKey, Date.now());
+      return rows;
+    };
+
+    SA._saAthShieldHooked = true;
+  }
+
+  SA.CrowdShield = {
+    TTL_MS: PUBLIC_TTL_MS,
+    async manualRefresh() {
+      const eid = Number((SA.DB && SA.DB.state && SA.DB.state.eventId) || 1);
+      const cdKey = cacheKey('manual_cd', eid);
+      const remain = MANUAL_COOLDOWN_MS - (Date.now() - getTs(cdKey));
+      if (!isLoggedIn() && remain > 0) {
+        const sec = Math.ceil(remain / 1000);
+        if (SA.toast) SA.toast(`⏳ ${sec} সেকেন্ড পর আবার রিফ্রেশ করুন (সার্ভার সেফ মোড)`);
+        return;
+      }
+      setTs(cdKey, Date.now());
+      if (SA.toast) SA.toast('🔄 সর্বশেষ ফলাফল আপডেট হচ্ছে...');
+      try {
+        if (SA.DB && SA.DB.loadPublicScope) await SA.DB.loadPublicScope(eid, { force: true });
+        if (SA.ensurePublicAthletesLoaded) await SA.ensurePublicAthletesLoaded(eid, { force: true });
+        if (SA.Shell && SA.Shell.render) SA.Shell.render();
+        if (SA.toast) SA.toast('✅ সর্বশেষ ফলাফল আপডেট হয়েছে');
+      } catch (_e) {
+        if (SA.toast) SA.toast('অফলাইন ক্যাশ থেকে দেখানো হচ্ছে');
+      }
+    }
+  };
+
+  hookPublicScopeCache();
+  hookPublicAthletesCache();
+  document.addEventListener('DOMContentLoaded', () => {
+    hookPublicScopeCache();
+    hookPublicAthletesCache();
+  });
+})(window);
+
+/* === SA.PhotoCompressor — অটো-কম্প্রেশন ইঞ্জিন (মোবাইল ক্যামেরা/গ্যালারি ছবি সর্বোচ্চ ৫০ KB) === */
+(function (global) {
+  'use strict';
+  const SA = (global.SA = global.SA || {});
+  const MAX_BYTES = 50 * 1024; // সর্বোচ্চ ৫০ KB
+  const TARGET_BYTES = 38 * 1024; // আদর্শ ৩০–৪৫ KB
+
+  function loadImageFromFile(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = err => { URL.revokeObjectURL(url); reject(err); };
+      img.src = url;
+    });
+  }
+
+  function canvasToBlob(cvs, mime, quality) {
+    return new Promise(resolve => {
+      try { cvs.toBlob(b => resolve(b), mime, quality); }
+      catch (_e) { resolve(null); }
+    });
+  }
+
+  async function compressImageFile(file, opts) {
+    if (!file || !(file instanceof Blob)) return file;
+    const type = String(file.type || '').toLowerCase();
+    const name = String(file.name || 'photo.jpg');
+    const isImg = type.startsWith('image/') || /\.(jpe?g|png|webp|heic|bmp)$/i.test(name);
+    if (!isImg) return file;
+
+    // আগে থেকেই ৫০ KB-এর নিচে হলে আর কমপ্রেস করার দরকার নেই
+    if (file.size <= MAX_BYTES) return file;
+
+    // লোগো/সিগনেচার PNG স্বচ্ছতা নষ্ট না করতে চাইলে skip করা যায়, তবে পাসপোর্ট/প্রতিযোগীর ছবি সবসময় কমপ্রেস হবে
+    const kind = String((opts && opts.kind) || '').toLowerCase();
+    if (kind === 'sig' || kind === 'logo') return file;
+
+    try {
+      const img = await loadImageFromFile(file);
+      let maxSide = (kind === 'gallery' || kind === 'notice') ? 900 : 480;
+      const maxTarget = (kind === 'gallery' || kind === 'notice') ? 120 * 1024 : MAX_BYTES;
+
+      // WebP সাপোর্ট চেক (WebP সবচেয়ে কম সাইজে ঝকঝকে ছবি দেয়)
+      const testCvs = document.createElement('canvas');
+      testCvs.width = 2; testCvs.height = 2;
+      const supportsWebp = testCvs.toDataURL('image/webp').startsWith('data:image/webp');
+      const outMime = supportsWebp ? 'image/webp' : 'image/jpeg';
+      const outExt = supportsWebp ? '.webp' : '.jpg';
+
+      let bestBlob = null;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+        const w = Math.max(80, Math.round((img.width || 400) * scale));
+        const h = Math.max(80, Math.round((img.height || 400) * scale));
+        const cvs = document.createElement('canvas');
+        cvs.width = w;
+        cvs.height = h;
+        const ctx = cvs.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+
+        for (let q = 0.78; q >= 0.34; q -= 0.11) {
+          const blob = await canvasToBlob(cvs, outMime, q);
+          if (!blob) continue;
+          bestBlob = blob;
+          if (blob.size <= maxTarget) {
+            const newName = name.replace(/\.[^.]+$/, '') + outExt;
+            try { return new File([blob], newName, { type: outMime, lastModified: Date.now() }); }
+            catch (_e) { return blob; }
+          }
+        }
+        maxSide = Math.round(maxSide * 0.78);
+      }
+      if (bestBlob && bestBlob.size < file.size) {
+        const newName = name.replace(/\.[^.]+$/, '') + outExt;
+        try { return new File([bestBlob], newName, { type: outMime, lastModified: Date.now() }); }
+        catch (_e) { return bestBlob; }
+      }
+    } catch (_e) {}
+    return file;
+  }
+
+  function hookUploadMedia() {
+    if (!SA.DB || typeof SA.DB.uploadMedia !== 'function' || SA.DB._saPhotoCompHooked) return;
+    const origUpload = SA.DB.uploadMedia.bind(SA.DB);
+    SA.DB.uploadMedia = async function (file, opts) {
+      let finalFile = file;
+      try {
+        finalFile = await compressImageFile(file, opts || {});
+        if (finalFile !== file && opts && finalFile.type === 'image/webp') {
+          opts = Object.assign({}, opts, { ext: 'webp' });
+        }
+      } catch (_e) {}
+      return origUpload(finalFile, opts);
+    };
+    SA.DB._saPhotoCompHooked = true;
+  }
+
+  // যদি সরাসরি dataURL (Base64) হিসেবে sa_athletes-এ ছবি সেভ হয়, সেটাও <= ৫০ KB করে দেবে
+  function hookBase64AthletePhoto() {
+    if (!SA.DB || typeof SA.DB.upsert !== 'function' || SA.DB._saB64CompHooked) return;
+    const origUpsert = SA.DB.upsert.bind(SA.DB);
+    SA.DB.upsert = async function (table, row) {
+      try {
+        if (table === 'sa_athletes' && row && typeof row.photo_url === 'string' && row.photo_url.startsWith('data:image/') && row.photo_url.length > 68000) {
+          const res = await fetch(row.photo_url);
+          const blob = await res.blob();
+          const comp = await compressImageFile(blob, { kind: 'athlete' });
+          if (comp && comp.size < blob.size) {
+            row.photo_url = await new Promise(r => {
+              const fr = new FileReader();
+              fr.onload = () => r(fr.result);
+              fr.readAsDataURL(comp);
+            });
+          }
+        }
+      } catch (_e) {}
+      return origUpsert(table, row);
+    };
+    SA.DB._saB64CompHooked = true;
+  }
+
+  SA.PhotoCompressor = { compressImageFile, MAX_BYTES, TARGET_BYTES };
+  hookUploadMedia();
+  hookBase64AthletePhoto();
+  document.addEventListener('DOMContentLoaded', () => {
+    hookUploadMedia();
+    hookBase64AthletePhoto();
+  });
 })(window);
