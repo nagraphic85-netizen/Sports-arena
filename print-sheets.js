@@ -3922,7 +3922,8 @@
         </div>
         ${SA.CallingFlow ? SA.CallingFlow.renderCallingFlowUI() : ''}`;
     } else if (ST.fieldSub === 'livejudge') {
-      body = SA.JudgeLive ? SA.JudgeLive.renderJudgeConsole() : '';
+      const jQrBar = `<div class="row-between" style="padding:7px 10px;margin-bottom:8px;border-radius:10px;background:var(--pale);border:1px solid var(--acc);flex-wrap:wrap;gap:6px"><b style="color:var(--h);font-size:13.5px">⚖️ বিচারক QR স্ক্যানার</b><div class="row-gap" style="gap:6px"><button type="button" class="b s p" onclick="SA.QR && SA.QR.openScanner('event')">📷 ইভেন্ট QR স্ক্যান</button><button type="button" class="b s" onclick="SA.QR && SA.QR.openScanner('auto')">📷 চেস্ট QR স্ক্যান</button></div></div>`;
+      body = jQrBar + (SA.JudgeLive ? SA.JudgeLive.renderJudgeConsole() : '');
     } else if (ST.fieldSub === 'eknojor') {
       const tl = SA.Rules.getScheduleTimeline(false).filter(x => x.kind === 'event');
       const aths = scopedAthletes();

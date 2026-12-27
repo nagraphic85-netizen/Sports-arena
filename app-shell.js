@@ -662,7 +662,10 @@ try {
     } else if (UI.activeTab === 'dash') body = SA.AdminUI.renderDashTab();
       else if (UI.activeTab === 'ath') body = SA.EntryEdit.renderAdminAthletesTab();
       else if (UI.activeTab === 'field') body = SA.Print.renderFieldTab();
-      else if (UI.activeTab === 'res') body = SA.ResultsPromo.renderResultsTab();
+      else if (UI.activeTab === 'res') {
+        const qrBar = `<div class="cd" style="padding:8px 12px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px"><b style="color:var(--h);font-size:13.5px">📷 দ্রুত QR স্ক্যান (রেজাল্ট এন্ট্রি)</b><div class="row-gap" style="gap:6px"><button type="button" class="b s p" onclick="SA.QR && SA.QR.openScanner('event')">📷 ইভেন্ট QR স্ক্যান</button><button type="button" class="b s" onclick="SA.QR && SA.QR.openScanner('auto')">📷 চেস্ট QR স্ক্যান</button></div></div>`;
+        body = qrBar + SA.ResultsPromo.renderResultsTab();
+      }
       else if (UI.activeTab === 'live') body = SA.LiveTTS.renderLiveTab();
       else if (UI.activeTab === 'cert') body = SA.Print.renderCertTab();
       else {
@@ -1405,3 +1408,120 @@ if (typeof window !== 'undefined' && window.SA) {
   attachResultPhotoHook();
   document.addEventListener('DOMContentLoaded', attachResultPhotoHook);
 })();
+
+/* === SA.Dict — Zero-Lag Lazy-Loaded O(1) Map Dictionary (dict-names.json & dict-tts.json) === */
+(function (global) {
+  'use strict';
+  const SA = (global.SA = global.SA || {});
+  const nameMap = new Map();
+  const ttsMap = new Map();
+  let _loaded = false;
+
+  function loadObjIntoMap(obj, map, upperKey) {
+    if (!obj || typeof obj !== 'object') return;
+    Object.keys(obj).forEach(k => {
+      const key = upperKey ? String(k).trim().toUpperCase() : String(k).trim();
+      if (key) map.set(key, String(obj[k]));
+    });
+  }
+
+  async function initDicts() {
+    if (_loaded) return;
+    _loaded = true;
+    const loadOne = async (url, idbKey, map, upperKey) => {
+      try {
+        if (SA.IDB && SA.IDB.get) {
+          const cached = await SA.IDB.get('kv', idbKey);
+          if (cached && cached.data) loadObjIntoMap(cached.data, map, upperKey);
+        }
+      } catch (_e) {}
+      try {
+        const res = await fetch(url, { cache: 'no-store' });
+        if (res && res.ok) {
+          const data = await res.json();
+          loadObjIntoMap(data, map, upperKey);
+          if (SA.IDB && SA.IDB.put) {
+            SA.IDB.put('kv', { data, ts: Date.now() }, idbKey).catch(() => {});
+          }
+        }
+      } catch (_e) {}
+    };
+    await Promise.all([
+      loadOne('./dict-names.json', 'sa_dict_names_v1', nameMap, true),
+      loadOne('./dict-tts.json', 'sa_dict_tts_v1', ttsMap, false)
+    ]);
+  }
+
+  function lookupNameWord(w) {
+    if (!w) return '';
+    const raw = String(w).trim();
+    const up = raw.toUpperCase();
+    if (nameMap.has(up)) return nameMap.get(up);
+    const clean = up.replace(/[^A-Z0-9.]/g, '');
+    if (clean && nameMap.has(clean)) return nameMap.get(clean);
+    const noDot = clean.replace(/\./g, '');
+    if (noDot && nameMap.has(noDot)) return nameMap.get(noDot);
+    return '';
+  }
+
+  function lookupTtsWord(w) {
+    if (!w) return '';
+    const raw = String(w).trim();
+    if (ttsMap.has(raw)) return ttsMap.get(raw);
+    const up = raw.toUpperCase();
+    if (ttsMap.has(up)) return ttsMap.get(up);
+    const clean = up.replace(/[^A-Z0-9.]/g, '');
+    if (clean && ttsMap.has(clean)) return ttsMap.get(clean);
+    return '';
+  }
+
+  SA.Dict = {
+    init: initDicts,
+    nameMap,
+    ttsMap,
+    lookupNameWord,
+    lookupTtsWord,
+    translateName(str, fallbackFn) {
+      let s = String(str || '').trim();
+      if (!s) return '';
+      if (/[\u0980-\u09FF]/.test(s)) return s;
+      const stdMap = { I:'ওয়ান', II:'টু', III:'থ্রি', IV:'ফোর', V:'ফাইভ', VI:'সিক্স', VII:'সেভেন', VIII:'এইট', IX:'নাইন', X:'টেন', XI:'ইলেভেন', XII:'টুয়েলভ', '1':'ওয়ান', '2':'টু', '3':'থ্রি', '4':'ফোর', '5':'ফাইভ', '6':'সিক্স', '7':'সেভেন', '8':'এইট', '9':'নাইন', '10':'টেন', '11':'ইলেভেন', '12':'টুয়েলভ' };
+      s = s.replace(/\b(?:S\s*\.?\s*T\s*\.?\s*D|S\s*\.?\s*N\s*\.?\s*D|STND|STANDARD)\.?\s*[-–—]?\s*(XII|XI|IX|VIII|VII|VI|IV|III|II|I|X|V|12|11|10|[1-9])\b/gi, (_, r) => 'স্ট্যান্ডার্ড ' + (stdMap[String(r).toUpperCase()] || r));
+      s = s.replace(/\bL\s*\.\s*K\s*\.\s*G\s*\.?/gi, 'এল কে জি').replace(/\bU\s*\.\s*K\s*\.\s*G\s*\.?/gi, 'ইউ কে জি');
+      // Handle spaced abbreviations like "S K" or "M D"
+      const norm = s.replace(/S\.?\s+K\.?/gi, 'SK').replace(/M\.?\s+D\.?/gi, 'MD');
+      return norm.split(/\s+/).map(tok => {
+        const hit = lookupNameWord(tok);
+        if (hit) return hit;
+        return typeof fallbackFn === 'function' ? fallbackFn(tok) : tok;
+      }).join(' ');
+    },
+    applyTtsMap(text) {
+      if (!text || (!ttsMap.size && !nameMap.size)) return text;
+      return String(text).split(/(\s+)/).map(tok => {
+        if (!tok || /^\s+$/.test(tok)) return tok;
+        const m = /^([(\["']*)([^)\]"',।!?:;]+)([)\]"',।!?:;]*)$/.exec(tok);
+        if (!m) return tok;
+        const pre = m[1], core = m[2], post = m[3];
+        const hit = lookupTtsWord(core) || (/^[A-Za-z.]{2,}$/.test(core) ? lookupNameWord(core) : '');
+        return hit ? (pre + hit + post) : tok;
+      }).join('');
+    }
+  };
+
+  // Hook SA.Bn.auto so English->Bengali name conversion everywhere uses O(1) Map first
+  function hookBnAuto() {
+    if (SA.Bn && typeof SA.Bn.auto === 'function' && !SA.Bn._saDictHooked) {
+      const origAuto = SA.Bn.auto.bind(SA.Bn);
+      SA.Bn.auto = function (str) {
+        if (!str || /[ঀ-৿]/.test(String(str))) return origAuto(str);
+        return SA.Dict.translateName(str, origAuto);
+      };
+      SA.Bn._saDictHooked = true;
+    }
+  }
+
+  hookBnAuto();
+  initDicts();
+  document.addEventListener('DOMContentLoaded', () => { hookBnAuto(); initDicts(); });
+})(window);

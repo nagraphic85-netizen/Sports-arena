@@ -581,6 +581,15 @@
     if (!raw) return '';
     // যদি ইতিমধ্যেই বাংলা থাকে তবে যেমন আছে তেমনই রাখবে
     if (/[\u0980-\u09FF]/.test(raw)) return raw;
+    if (SA.Dict && typeof SA.Dict.translateName === 'function') {
+      const mapped = SA.Dict.translateName(raw, w => {
+        const up = w.replace(/[^A-Za-z0-9-]/g, '').toUpperCase();
+        if (EN_WORD_BN[up]) return EN_WORD_BN[up];
+        if (/^[A-Za-z]+$/.test(up) && SA.Bn && SA.Bn.auto) return SA.Bn.auto(up);
+        return w;
+      });
+      if (mapped) return mapped;
+    }
     return raw.split(/\s+/).map(w => {
       const up = w.replace(/[^A-Za-z0-9-]/g, '').toUpperCase();
       if (EN_WORD_BN[up]) return EN_WORD_BN[up];
@@ -646,6 +655,10 @@
       .replace(/মি\./g, 'মিটার')
       .replace(/প্রাঃ\s*বিঃ/g, 'প্রাথমিক বিদ্যালয়')
       .replace(/#/g, ' নম্বর ')
+      .replace(/\bL\s*\.\s*K\s*\.\s*G\s*\.?/gi, 'এল কে জি')
+      .replace(/\bU\s*\.\s*K\s*\.\s*G\s*\.?/gi, 'ইউ কে জি')
+      .replace(/\bLKG\b/gi, 'এল কে জি')
+      .replace(/\bUKG\b/gi, 'ইউ কে জি')
       .replace(/\bGP\b/gi, 'জি পি')
       .replace(/\bPS\b/gi, 'প্রাথমিক বিদ্যালয়')
       .replace(/[—–‐‑‒―|\/]+/g, ' ');
@@ -709,6 +722,9 @@
       .replace(/মহাশয়\s+মহাশয়/g, 'মহাশয়')
       .replace(/মহাশয়া\s+মহাশয়া/g, 'মহাশয়া');
 
+    if (SA.Dict && typeof SA.Dict.applyTtsMap === 'function') {
+      out = SA.Dict.applyTtsMap(out);
+    }
     return out.replace(/\s+/g, ' ').trim();
   }
 
@@ -4286,7 +4302,11 @@ function buildCallScript(callNo, item, opts = {}) {
       </div>
       <div class="row-between" style="margin:6px 0 8px;gap:8px;flex-wrap:wrap">
         <span class="mu" style="font-size:12px">📢 কলিং করা ইভেন্ট: <b>${Object.keys(ST.calls || {}).length}টি</b></span>
-        <button type="button" class="b s d" onclick="SA.LiveTTS.resetAllCalling()" title="সব ইভেন্টের কলিং স্ট্যাটাস একসঙ্গে রিসেট করুন">🔄 সব কলিং একসঙ্গে রিসেট করুন</button>
+        <div class="row-gap" style="gap:6px">
+          <button type="button" class="b s p" onclick="SA.LiveTTS.scanEventQrForCalling()" title="ইভেন্ট QR স্ক্যান করে সরাসরি সেই ইভেন্টে যান">📷 ইভেন্ট QR স্ক্যান</button>
+          <button type="button" class="b s" onclick="SA.LiveTTS.scanAttendanceQr()" title="চেস্ট কার্ড QR স্ক্যান করে উপস্থিতি নিন">📷 চেস্ট QR</button>
+          <button type="button" class="b s d" onclick="SA.LiveTTS.resetAllCalling()" title="সব ইভেন্টের কলিং স্ট্যাটাস একসঙ্গে রিসেট করুন">🔄 সব রিসেট</button>
+        </div>
       </div>
 
       ${banner ? `
@@ -4416,6 +4436,7 @@ function buildCallScript(callNo, item, opts = {}) {
             <span class="badge ok">✓ ঘোষিত: ${doneCnt}/${ordered.length}</span>
           </div>
           <div class="row-gap">
+            <button type="button" class="b s p" onclick="SA.LiveTTS.scanEventQrForResults()" title="ইভেন্ট QR স্ক্যান করে সরাসরি ফলাফল ও পুরস্কারে যান">📷 ইভেন্ট QR স্ক্যান</button>
             <button type="button" class="b s" onclick="SA.LiveTTS.announceLivePoints(false)">📊 পয়েন্ট ঘোষণা</button>
             <button type="button" class="b s" onclick="SA.LiveTTS.setSportsViewMode('setup')">⚙️ ক্রম ও পুরস্কারদাতা সেটিং</button>
           </div>
@@ -4888,7 +4909,8 @@ function buildCallScript(callNo, item, opts = {}) {
         <div class="row-between" style="margin-bottom:10px">
           <h2 style="margin:0">${ST.panelAuth === 'calling' ? '📢 কলিং রুম ও ডাইনামিক মাইকিং' : '📱 কাগজবিহীন বিচারক প্যানেল'}</h2>
           <div class="row-gap">
-            <button type="button" class="b s" onclick="SA.QR.openScanner('auto')">📷 চেস্ট QR ফটো যাচাই</button>
+            <button type="button" class="b s p" onclick="SA.LiveTTS.scanEventQrForCalling()">📷 ইভেন্ট QR স্ক্যান</button>
+            <button type="button" class="b s" onclick="SA.QR.openScanner('auto')">📷 চেস্ট QR</button>
             <button type="button" class="b s d" onclick="SA.LiveTTS.lockHomePanel()">🔒 প্যানেল বন্ধ</button>
           </div>
         </div>

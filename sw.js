@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sports-arena-v2-cache-v178';
+const CACHE_NAME = 'sports-arena-v2-cache-v181';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -15,6 +15,8 @@ const CORE_ASSETS = [
   './icon-maskable-512.png',
   './style.css',
   './config.js',
+  './dict-names.json',
+  './dict-tts.json',
   './intra-events.js',
   './db-sync.js',
   './auth-chain.js',
