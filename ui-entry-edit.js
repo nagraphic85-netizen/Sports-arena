@@ -911,8 +911,12 @@
       el.value = el.value.toUpperCase();
       const ws = el.value.trim().split(/\s+/).filter(Boolean);
       ST.bnWords = ws.map((w, i) => {
+        const dictHit = (SA.Dict && typeof SA.Dict.lookupNameWord === 'function') ? SA.Dict.lookupNameWord(w) : '';
         const old = ST.bnWords[i];
-        return old && old.w === w ? old : { w, vs: SA.Bn.isEn(w) ? SA.Bn.variants(w) : [w], sel: 0 };
+        if (old && old.w === w && (!dictHit || old.vs[0] === dictHit)) return old;
+        const baseVs = SA.Bn.isEn(w) ? SA.Bn.variants(w) : [w];
+        const vs = dictHit ? [dictHit].concat(baseVs.filter(v => v !== dictHit)) : baseVs;
+        return { w, vs, sel: 0 };
       });
       if (!ST.bnManual && $('en-bn')) {
         $('en-bn').value = ST.bnWords.map(x => x.vs[x.sel]).join(' ');
@@ -2007,8 +2011,13 @@ if (typeof window !== 'undefined' && window.SA) {
     }
 
     function transliterateEnToBn(val) {
-      const s = String(val || '').toLowerCase();
-      if (!s.trim()) return '';
+      const raw = String(val || '').trim();
+      if (!raw) return '';
+      if (SA.Dict && typeof SA.Dict.translateName === 'function') {
+        return SA.Dict.translateName(raw, w => (SA.Bn && typeof SA.Bn.auto === 'function') ? SA.Bn.auto(w) : w);
+      }
+      if (SA.Bn && typeof SA.Bn.auto === 'function') return SA.Bn.auto(raw);
+      const s = raw.toLowerCase();
       const pairs = [
         ['sh', 'শ'], ['ch', 'চ'], ['th', 'থ'], ['dh', 'ধ'], ['bh', 'ভ'], ['gh', 'ঘ'], ['kh', 'খ'], ['ph', 'ফ'],
         ['a', 'া'], ['b', 'ব'], ['c', 'ক'], ['d', 'দ'], ['e', 'ে'], ['f', 'ফ'], ['g', 'গ'], ['h', 'হ'],
