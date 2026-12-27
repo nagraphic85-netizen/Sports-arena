@@ -3497,6 +3497,12 @@ function buildCallScript(callNo, item, opts = {}) {
         <div id="sa-board-body">${buildLiveBoardBodyHtml(true)}</div>
       </div>`;
     document.body.appendChild(ov);
+    if (SA.ensurePublicAthletesLoaded) {
+      SA.ensurePublicAthletesLoaded().then(() => {
+        refreshScoreboardBody();
+        if (SA.LiveTTS && SA.LiveTTS.renderBoardEventPanel) SA.LiveTTS.renderBoardEventPanel();
+      }).catch(() => {});
+    }
     _boardTimer = setInterval(refreshScoreboardBody, 5000);
     try {
       if (typeof BroadcastChannel !== 'undefined') {

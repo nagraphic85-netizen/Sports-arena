@@ -244,23 +244,9 @@
   const CERT_PRESET_STORAGE_KEY = 'sa_cert_preset_v1';
 
   const CERT_TEMPLATES = [
-    { id: 'bkss_2027',      icon: '🏫', label: 'ভরতপুর কিশলয় শিক্ষা সদন ২০২৭',        defPreset: 'c_navy_gold',     img: 'tpl-bkss-2027.webp',   overlayMode: 'bkss' },
-    { id: 'univ_achieve',   icon: '🌟', label: 'ইউনিভার্সাল স্পোর্টস (লোগো+QR ফ্রেম)', defPreset: 'c_navy_gold',     img: 'tpl-univ-achieve.webp', overlayMode: 'univ' },
-    { id: 'sp1',            icon: '🏆', label: 'স্পোর্টস ১: রয়্যাল নেভি ট্রফি ও মেডেল',   defPreset: 'c_navy_gold',     img: 'tpl-sp1.webp', padTop: 42, padBot: 30, padSide: 28 },
-    { id: 'sp2',            icon: '🥇', label: 'স্পোর্টস ২: ক্লিন নেভি রিবন ও ফিনিশ',    defPreset: 'c_navy_gold',     img: 'tpl-sp2.webp', padTop: 28, padBot: 26, padSide: 32 },
-    { id: 'sp3',            icon: '🏟️', label: 'স্পোর্টস ৩: স্টেডিয়াম ওয়েভ ও মেডেল',     defPreset: 'c_sapphire_silv', img: 'tpl-sp3.webp', padTop: 36, padBot: 32, padSide: 28 },
-    { id: 'sp4',            icon: '🏃', label: 'স্পোর্টস ৪: ভাইব্রেন্ট কিডস ট্র্যাক',    defPreset: 'c_cobalt_gold',   img: 'tpl-sp4.webp', padTop: 22, padBot: 42, padSide: 38 },
-    { id: 'sp5',            icon: '⚡', label: 'স্পোর্টস ৫: ব্রাইট স্কাই অ্যাথলেটিক্স',   defPreset: 'c_azure_silver',  img: 'tpl-sp5.webp', padTop: 20, padBot: 40, padSide: 42 },
-    { id: 'sp6',            icon: '🎖️', label: 'স্পোর্টস ৬: পার্পল-গোল্ড ৩-মেডেল',       defPreset: 'c_amethyst_gold', img: 'tpl-sp6.webp', padTop: 34, padBot: 38, padSide: 42 },
-    { id: 'sp7',            icon: '🌈', label: 'স্পোর্টস ৭: কালারফুল ওয়েভ রানার্স',       defPreset: 'c_cobalt_gold',   img: 'tpl-sp7.webp', padTop: 22, padBot: 40, padSide: 30 },
-    { id: 'sp8',            icon: '🔥', label: 'স্পোর্টস ৮: রেড-ব্লু ফিনিশ উইনার',        defPreset: 'c_crimson_herit', img: 'tpl-sp8.webp', padTop: 22, padBot: 44, padSide: 32 },
-    { id: 'sp9',            icon: '🌟', label: 'স্পোর্টস ৯: স্টেডিয়াম ফ্লাডলাইট রিলে',    defPreset: 'c_amethyst_gold', img: 'tpl-sp9.webp', padTop: 20, padBot: 38, padSide: 42 },
-    { id: 'royal_ornate',   icon: '👑', label: 'রয়্যাল হেরিটেজ ওর্নেট',                   defPreset: 'c_maroon_gold' },
-    { id: 'emerald_shield', icon: '🛡️', label: 'চ্যাম্পিয়ন শিল্ড ও লরেল',                  defPreset: 'c_emerald_gold' },
-    { id: 'royal_silver',   icon: '💎', label: 'মেটালিক মাল্টি-স্পোর্ট',                   defPreset: 'c_sapphire_silv' },
-    { id: 'minimal_wave',   icon: '✨', label: 'ক্লাসিক ওয়েভ ও স্টেডিয়াম',                 defPreset: 'c_navy_gold' },
-    { id: 'classic_simple', icon: '📜', label: 'সিম্পল ডাবল-বর্ডার',                      defPreset: 'c_amethyst_gold' },
-    { id: 'custom_bg',      icon: '🖼️', label: 'নিজস্ব আপলোড বর্ডার',                     defPreset: 'c_navy_gold',     padTop: 24, padBot: 24, padSide: 28 }
+    { id: 'bkss_2027',    icon: '🏫', label: 'ভরতপুর কিশলয় শিক্ষা সদন ২০২৭',        defPreset: 'c_navy_gold', img: 'tpl-bkss-2027.webp',   overlayMode: 'bkss' },
+    { id: 'univ_achieve', icon: '🌟', label: 'ইউনিভার্সাল স্পোর্টস (লোগো+QR ফ্রেম)', defPreset: 'c_navy_gold', img: 'tpl-univ-achieve.webp', overlayMode: 'univ' },
+    { id: 'custom_bg',    icon: '🖼️', label: 'নিজস্ব আপলোড বর্ডার',                 defPreset: 'c_navy_gold', padTop: 24, padBot: 24, padSide: 28 }
   ];
 
   const CERT_FONT_PAIRS = [
@@ -539,7 +525,7 @@
     // Certificate state
     certMode: 'pos',            // 'pos' | 'par'
     certLayout: 'a4l',          // 'a4l' | 'a42'
-    certTpl: 'sp1',    // 'royal_ornate' | 'emerald_shield' | 'royal_silver' | 'minimal_wave' | 'classic_simple'
+    certTpl: 'bkss_2027',    // 'royal_ornate' | 'emerald_shield' | 'royal_silver' | 'minimal_wave' | 'classic_simple'
     certTheme: 'gold',          // legacy fallback
     certPresetOpen: true,       // ৪০ কালার প্রিসেট স্টুডিও খোলা/বন্ধ (সরাসরি দেখাবে)
     certPresetCat: 'all',       // 'all' | 'blue' | 'red' | 'green' | 'purple' | 'warm' | 'dark'
@@ -3063,8 +3049,14 @@
   function renderSingleCertCardHtml(x, cCfg, st, ctx) {
     const { tpl, isTwo, hd, baseHref } = ctx;
     const logoUrl = resolveCertLogoUrl(cCfg, st);
-    const vHash = encodeURIComponent(`${x.pid}~${x.ev}~${x.pos}`);
-    const qrSrc = ST.certQr !== false ? SA.QR.toSvgDataUrl(`${baseHref}#verify=${vHash}`, 2) : '';
+    const qrGrp = [x.catName, x.secName || x.group].filter((v, i, a) => v && a.indexOf(v) === i).join(' - ');
+    const qrTextLines = [
+      x.name ? `Name: ${x.name}` : '',
+      x.ev ? `Event: ${x.ev}` : '',
+      qrGrp ? `Group: ${qrGrp}` : '',
+      (x.pos || x.chest) ? [x.pos ? `Pos: ${x.pos}` : '', x.chest ? `Chest: ${x.chest}` : ''].filter(Boolean).join(' | ') : ''
+    ].filter(Boolean).join('\n') || 'Sports Certificate';
+    const qrSrc = ST.certQr !== false ? SA.QR.toSvgDataUrl(qrTextLines, 2) : '';
     const orgName = cCfg.orgName || hd.h || 'ANNUAL SPORTS COMPETITION';
     const orgSub = cCfg.orgSub || [hd.unitName !== orgName ? hd.unitName : '', cCfg.venue].filter(Boolean).join(', ');
     const heading = x.pos ? (cCfg.titlePos || 'CERTIFICATE OF ACHIEVEMENT') : (cCfg.titlePar || 'CERTIFICATE OF PARTICIPATION');
@@ -3136,16 +3128,16 @@
       ? `<div style="position:absolute;top:${isTwo ? '26mm' : '38mm'};right:${isTwo ? '9mm' : '14mm'};z-index:7">${photoHtml}</div>`
       : '';
 
-    /* ----- ফর্ম-ভিত্তিক ওভারলে সার্টিফিকেট (bkss_2027 [76988] ও univ_achieve — পিক্সেল-নিখুঁত লক) ----- */
+    /* ----- ফর্ম-ভিত্তিক ওভারলে সার্টিফিকেট (bkss_2027 [77003] ও univ_achieve — বোল্ড ও নিখুঁত গোল লোগো) ----- */
     if (tpl === 'bkss_2027' || tpl === 'univ_achieve') {
       const bgSrc = absUrl(tpl === 'bkss_2027' ? 'tpl-bkss-2027.webp' : 'tpl-univ-achieve.webp');
       const isBkss = tpl === 'bkss_2027';
       const isBlank = !!x.isBlank;
-      const nameFontCss = `"${ty.nameFont || 'Great Vibes'}","Playfair Display","Hind Siliguri",serif`;
-      const bodyFontCss = `"${ty.bodyFont || 'Lora'}","Hind Siliguri",serif`;
+      const nameFontCss = `"${ty.nameFont || 'Playfair Display'}","Cinzel","Hind Siliguri",serif`;
+      const bodyFontCss = `"${ty.bodyFont || 'Lora'}","Plus Jakarta Sans","Hind Siliguri",serif`;
       const isScriptN = /Vibes|Brush|Pinyon|Sacramento/i.test(ty.nameFont || '');
-      const nameCol = ty.nameColor || '#0B2545';
-      const bodyCol = ty.bodyColor || '#0B2545';
+      const nameCol = ty.nameColor || '#071A38';
+      const bodyCol = ty.bodyColor || '#071A38';
       const dispName = isBlank ? '' : (x.name || '');
       const dispChest = isBlank ? '' : (x.chest || '');
       const dispCat = isBlank ? '' : (x.catName || (String(x.group || '').toLowerCase().includes('girl') ? 'Girls' : 'Boys'));
@@ -3155,64 +3147,76 @@
       const dispEv = isBlank ? '' : (x.ev || '');
 
       const nSizeBase = Number(ty.nameSize) || 34;
-      const bSizeBase = Number(ty.bodySize) || 15;
-      const nFs = Math.round(Math.min(34, Math.max(18, isScriptN ? nSizeBase * 0.85 : nSizeBase * 0.65)) * sc);
-      const fFs = Math.round(Math.min(19, Math.max(12, bSizeBase)) * sc);
+      const bSizeBase = Number(ty.bodySize) || 16;
+      const nFs = Math.round(Math.min(35, Math.max(19, isScriptN ? nSizeBase * 0.88 : nSizeBase * 0.68)) * sc);
+      const fFs = Math.round(Math.min(20, Math.max(13, bSizeBase)) * sc);
+      const nameBoldCss = isScriptN
+        ? 'font-weight:700;-webkit-text-stroke:0.35px currentColor;text-shadow:0 0 0.5px currentColor;'
+        : 'font-weight:900;letter-spacing:0.2px;';
+      const fieldBoldCss = 'font-weight:900;letter-spacing:0.15px;';
 
       if (isBkss) {
         return `
           <div class="ct-card" style="background:#ffffff">
             <img class="ct-bg-svg" src="${SA.esc(bgSrc)}" style="object-fit:fill" alt="">
             <div style="position:absolute;inset:0;z-index:6">
-              <!-- Row 1: Mr. / Ms. Name & Chest Card No. (exact underline y=52.94% => bottom:47.06%) -->
-              <div style="position:absolute;left:25.6%;bottom:47.2%;width:37.2%;text-align:center;font-family:${nameFontCss};font-size:${nFs}px;font-weight:${isScriptN ? '400' : '800'};color:${nameCol};line-height:1;padding-bottom:0.35mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(dispName)}</div>
-              <div style="position:absolute;left:75.8%;bottom:47.2%;width:7.7%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;font-weight:800;color:${bodyCol};line-height:1;padding-bottom:0.45mm">${SA.esc(dispChest)}</div>
+              <!-- Row 1: Mr. / Ms. Name & Chest Card No. -->
+              <div style="position:absolute;left:25.6%;bottom:47.2%;width:37.2%;text-align:center;font-family:${nameFontCss};font-size:${nFs}px;${nameBoldCss}color:${nameCol};line-height:1;padding-bottom:0.35mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(dispName)}</div>
+              <div style="position:absolute;left:75.8%;bottom:47.2%;width:7.7%;text-align:center;font-family:${bodyFontCss};font-size:${Math.round(fFs + 1)}px;${fieldBoldCss}color:${bodyCol};line-height:1;padding-bottom:0.45mm">${SA.esc(dispChest)}</div>
 
-              <!-- Row 2: Category, Class, Group (exact underline y=57.93% => bottom:42.07%) -->
-              ${dispCat ? `<div style="position:absolute;left:29.4%;bottom:41.7%;width:7.8%;height:3.3%;background:#ffffff;display:flex;align-items:center;justify-content:center;font-family:${bodyFontCss};font-size:${Math.round(14 * sc)}px;font-weight:800;color:${bodyCol}">${SA.esc(dispCat)}</div>` : ''}
-              <div style="position:absolute;left:50.4%;bottom:42.2%;width:8.8%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;font-weight:800;color:${bodyCol};line-height:1;padding-bottom:0.45mm">${SA.esc(dispCls)}</div>
-              <div style="position:absolute;left:73.8%;bottom:42.2%;width:9.7%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;font-weight:800;color:${bodyCol};line-height:1;padding-bottom:0.45mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(dispGrp)}</div>
+              <!-- Row 2: Category, Class, Group -->
+              ${dispCat ? `<div style="position:absolute;left:29.4%;bottom:41.7%;width:7.8%;height:3.3%;background:#ffffff;display:flex;align-items:center;justify-content:center;font-family:${bodyFontCss};font-size:${Math.round(14.5 * sc)}px;${fieldBoldCss}color:${bodyCol}">${SA.esc(dispCat)}</div>` : ''}
+              <div style="position:absolute;left:50.4%;bottom:42.2%;width:8.8%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;${fieldBoldCss}color:${bodyCol};line-height:1;padding-bottom:0.45mm">${SA.esc(dispCls)}</div>
+              <div style="position:absolute;left:73.8%;bottom:42.2%;width:9.7%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;${fieldBoldCss}color:${bodyCol};line-height:1;padding-bottom:0.45mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(dispGrp)}</div>
 
-              <!-- Row 3: Position & Competition (exact underline y=62.08% => bottom:37.92%) -->
-              <div style="position:absolute;left:29.0%;bottom:38.0%;width:14.2%;text-align:center;font-family:${bodyFontCss};font-size:${Math.round(fFs + 1)}px;font-weight:900;color:#7F1D1D;line-height:1;padding-bottom:0.45mm">${SA.esc(dispPos)}</div>
-              <div style="position:absolute;left:55.3%;bottom:38.0%;width:19.5%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;font-weight:800;color:${bodyCol};line-height:1;padding-bottom:0.45mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(dispEv)}</div>
+              <!-- Row 3: Position & Competition -->
+              <div style="position:absolute;left:29.0%;bottom:38.0%;width:14.2%;text-align:center;font-family:${bodyFontCss};font-size:${Math.round(fFs + 1.5)}px;${fieldBoldCss}color:#7F1D1D;line-height:1;padding-bottom:0.45mm">${SA.esc(dispPos)}</div>
+              <div style="position:absolute;left:55.3%;bottom:38.0%;width:19.5%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;${fieldBoldCss}color:${bodyCol};line-height:1;padding-bottom:0.45mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(dispEv)}</div>
 
-              <!-- Real Large Verify QR Code inside the exact gold/blue QR frame (keeps original gold frame & Verify Certificate label) -->
+              <!-- Uploaded Signatures above Secretary (Left) & Head Teacher (Right) -->
+              ${cCfg.sig1Img ? `<div style="position:absolute;left:17.5%;top:81.5%;width:22.0%;height:8.8%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none"><img src="${SA.esc(cCfg.sig1Img)}" style="max-width:100%;max-height:100%;object-fit:contain;mix-blend-mode:multiply;display:block" alt="Secretary Sign"></div>` : ''}
+              ${cCfg.sig2Img ? `<div style="position:absolute;left:60.5%;top:81.5%;width:22.0%;height:8.8%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none"><img src="${SA.esc(cCfg.sig2Img)}" style="max-width:100%;max-height:100%;object-fit:contain;mix-blend-mode:multiply;display:block" alt="Head Teacher Sign"></div>` : ''}
+
+              <!-- Compact Offline Verify QR Code inside the exact gold/blue QR frame -->
               ${qrSrc ? `<div style="position:absolute;left:44.1%;top:80.2%;width:11.8%;height:14.4%;background:#ffffff;border-radius:1.4mm;padding:0.7mm;display:flex;align-items:center;justify-content:center;box-sizing:border-box"><img src="${qrSrc}" style="width:100%;height:100%;object-fit:contain;display:block" alt="QR"></div>` : ''}
             </div>
           </div>`;
       }
 
-      // Universal Sports Achievement Certificate (tpl-univ-achieve.webp)
+      // Universal Sports Achievement Certificate (tpl-univ-achieve.webp — 100% Perfect Circular Logo + Bold Text)
       const orgBannerTxt = cCfg.orgName || hd.h || 'ORGANIZED BY SPORTS COMMITTEE';
       const citTxt = cCfg.extraPos || 'In recognition of his / her outstanding performance and sporting achievement.';
       const dateTxt = cCfg.date ? `Held on : ${cCfg.date}` : '';
+      const logoDiaMm = (34.5 * sc).toFixed(1);
       return `
         <div class="ct-card" style="background:#ffffff">
           <img class="ct-bg-svg" src="${SA.esc(bgSrc)}" style="object-fit:fill" alt="">
           <div style="position:absolute;inset:0;z-index:6">
-            <!-- Top Center Circular Logo (exact blue inner ring: x=43.55%..56.18%, y=1.27%..21.39%) -->
-            ${logoUrl ? `<div style="position:absolute;left:44.1%;top:2.0%;width:11.7%;height:18.6%;border-radius:50%;background:#ffffff;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:1.2mm;box-sizing:border-box"><img src="${SA.esc(logoUrl)}" style="max-width:100%;max-height:100%;object-fit:contain;display:block" alt="Logo"></div>` : ''}
+            <!-- Top Center 100% Perfect Circular Logo (equal width & height in mm) -->
+            ${logoUrl ? `<div style="position:absolute;left:50%;top:2.1%;transform:translateX(-50%);width:${logoDiaMm}mm;height:${logoDiaMm}mm;aspect-ratio:1/1;border-radius:50%;background:#ffffff;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:1.2mm;box-sizing:border-box"><img src="${SA.esc(logoUrl)}" style="max-width:100%;max-height:100%;object-fit:contain;display:block" alt="Logo"></div>` : ''}
             <!-- Gold Organizer Ribbon -->
-            <div style="position:absolute;left:37.5%;top:43.4%;width:25.0%;text-align:center;font-family:${headFontCss};font-size:${Math.round(11.5 * sc)}px;font-weight:900;color:#1E1B4B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(orgBannerTxt)}</div>
+            <div style="position:absolute;left:37.5%;top:43.4%;width:25.0%;text-align:center;font-family:${headFontCss};font-size:${Math.round(12 * sc)}px;font-weight:900;color:#1E1B4B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(orgBannerTxt)}</div>
 
-            <!-- Row 1: Mr. / Ms. Name & Chest Card No. (exact underline y=53.15% => bottom:46.85%) -->
-            <div style="position:absolute;left:24.7%;bottom:47.0%;width:37.2%;text-align:center;font-family:${nameFontCss};font-size:${nFs}px;font-weight:${isScriptN ? '400' : '800'};color:${nameCol};line-height:1;padding-bottom:0.35mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(dispName)}</div>
-            <div style="position:absolute;left:76.1%;bottom:47.0%;width:8.1%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;font-weight:800;color:${bodyCol};line-height:1;padding-bottom:0.45mm">${SA.esc(dispChest)}</div>
+            <!-- Row 1: Mr. / Ms. Name & Chest Card No. -->
+            <div style="position:absolute;left:24.7%;bottom:47.0%;width:37.2%;text-align:center;font-family:${nameFontCss};font-size:${nFs}px;${nameBoldCss}color:${nameCol};line-height:1;padding-bottom:0.35mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(dispName)}</div>
+            <div style="position:absolute;left:76.1%;bottom:47.0%;width:8.1%;text-align:center;font-family:${bodyFontCss};font-size:${Math.round(fFs + 1)}px;${fieldBoldCss}color:${bodyCol};line-height:1;padding-bottom:0.45mm">${SA.esc(dispChest)}</div>
 
-            <!-- Row 2: Category, Class, Group (exact underline y=59.01% => bottom:40.99%) -->
-            <div style="position:absolute;left:30.0%;bottom:41.1%;width:7.1%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;font-weight:800;color:${bodyCol};line-height:1;padding-bottom:0.45mm">${SA.esc(dispCat)}</div>
-            <div style="position:absolute;left:50.5%;bottom:41.1%;width:9.6%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;font-weight:800;color:${bodyCol};line-height:1;padding-bottom:0.45mm">${SA.esc(dispCls)}</div>
-            <div style="position:absolute;left:74.5%;bottom:41.1%;width:9.7%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;font-weight:800;color:${bodyCol};line-height:1;padding-bottom:0.45mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(dispGrp)}</div>
+            <!-- Row 2: Category, Class, Group -->
+            <div style="position:absolute;left:30.0%;bottom:41.1%;width:7.1%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;${fieldBoldCss}color:${bodyCol};line-height:1;padding-bottom:0.45mm">${SA.esc(dispCat)}</div>
+            <div style="position:absolute;left:50.5%;bottom:41.1%;width:9.6%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;${fieldBoldCss}color:${bodyCol};line-height:1;padding-bottom:0.45mm">${SA.esc(dispCls)}</div>
+            <div style="position:absolute;left:74.5%;bottom:41.1%;width:9.7%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;${fieldBoldCss}color:${bodyCol};line-height:1;padding-bottom:0.45mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(dispGrp)}</div>
 
-            <!-- Row 3: Position & Competition (exact underline y=64.38% => bottom:35.62%) -->
-            <div style="position:absolute;left:28.8%;bottom:35.8%;width:13.8%;text-align:center;font-family:${bodyFontCss};font-size:${Math.round(fFs + 1)}px;font-weight:900;color:#7F1D1D;line-height:1;padding-bottom:0.45mm">${SA.esc(dispPos)}</div>
-            <div style="position:absolute;left:55.7%;bottom:35.8%;width:19.4%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;font-weight:800;color:${bodyCol};line-height:1;padding-bottom:0.45mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(dispEv)}</div>
+            <!-- Row 3: Position & Competition -->
+            <div style="position:absolute;left:28.8%;bottom:35.8%;width:13.8%;text-align:center;font-family:${bodyFontCss};font-size:${Math.round(fFs + 1.5)}px;${fieldBoldCss}color:#7F1D1D;line-height:1;padding-bottom:0.45mm">${SA.esc(dispPos)}</div>
+            <div style="position:absolute;left:55.7%;bottom:35.8%;width:19.4%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;${fieldBoldCss}color:${bodyCol};line-height:1;padding-bottom:0.45mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(dispEv)}</div>
 
             <!-- Citation Pill -->
             <div style="position:absolute;left:21.0%;top:67.6%;width:58.0%;text-align:center;font-family:${bodyFontCss};font-size:${Math.round(12.5 * sc)}px;font-style:italic;font-weight:700;color:${bodyCol};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(citTxt)}</div>
             <!-- Date Banner -->
             ${dateTxt ? `<div style="position:absolute;left:38.5%;top:73.5%;width:27.0%;text-align:center;font-family:${subFontCss};font-size:${Math.round(12.5 * sc)}px;font-weight:800;color:#FEF08A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(dateTxt)}</div>` : ''}
+            <!-- Uploaded Signatures above Secretary (Left) & Head Teacher (Right) -->
+            ${cCfg.sig1Img ? `<div style="position:absolute;left:17.5%;top:83.8%;width:22.0%;height:8.5%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none"><img src="${SA.esc(cCfg.sig1Img)}" style="max-width:100%;max-height:100%;object-fit:contain;mix-blend-mode:multiply;display:block" alt="Secretary Sign"></div>` : ''}
+            ${cCfg.sig2Img ? `<div style="position:absolute;left:60.5%;top:83.8%;width:22.0%;height:8.5%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none"><img src="${SA.esc(cCfg.sig2Img)}" style="max-width:100%;max-height:100%;object-fit:contain;mix-blend-mode:multiply;display:block" alt="Head Teacher Sign"></div>` : ''}
             <!-- Signatures -->
             <div style="position:absolute;left:16.5%;top:93.8%;width:24.0%;text-align:center;font-family:${subFontCss};font-size:${Math.round(12 * sc)}px;font-weight:800;color:#0F172A">${SA.esc(cCfg.sig1Title || cCfg.sig1Name || 'Secretary')}</div>
             <div style="position:absolute;left:59.5%;top:93.8%;width:24.0%;text-align:center;font-family:${subFontCss};font-size:${Math.round(12 * sc)}px;font-weight:800;color:#0F172A">${SA.esc(cCfg.sig2Title || cCfg.sig2Name || 'Head Teacher')}</div>
@@ -3225,7 +3229,7 @@
     /* ----- নতুন ৯টি প্রিমিয়াম স্পোর্টস ডিজাইন (sp1..sp9) ও নিজস্ব আপলোড বর্ডার (custom_bg) ----- */
     if ((tplDef && tplDef.img) || tpl === 'custom_bg') {
       const bgSrc = tpl === 'custom_bg'
-        ? (ty.customBgImg || absUrl('tpl-sp1.webp'))
+        ? (ty.customBgImg || absUrl('tpl-bkss-2027.webp'))
         : absUrl(tplDef.img);
       const useFilter = (!ty.keepOriginalBg && tpl !== 'custom_bg') ? certBgFilterCss('minimal_wave', st) : 'none';
       const padT = Math.max(8, ((tplDef && tplDef.padTop) || 26) * sc);
@@ -3483,7 +3487,7 @@
 
     const st = getActiveCertStyle();
     const ty = getCertTypo();
-    const tpl = ST.certTpl || 'sp1';
+    const tpl = ST.certTpl || 'bkss_2027';
     const isTwo = ST.certLayout === 'a42';
     const pageMargin = ty.fullBleed ? '0mm' : '5mm';
     const baseHref = (global.location.href || '').split('#')[0];
@@ -3576,7 +3580,7 @@
     const { item, isSample } = sampleCertItem();
     const cCfg = getCertCfg();
     const st = getActiveCertStyle();
-    const tpl = ST.certTpl || 'sp1';
+    const tpl = ST.certTpl || 'bkss_2027';
     const cardWmm = 287;
     const cardHmm = 193;
     const pxPerMm = 3.779527559;

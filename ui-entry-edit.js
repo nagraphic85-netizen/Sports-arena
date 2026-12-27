@@ -639,6 +639,7 @@
       ${unlockedCnt ? `<div class="alert-box">⚠️ ${unlockedCnt}টি ইউনিট এখনো ফাইনাল সাবমিট (লক) করেনি।</div>` : ''}
       <label class="mu">চেস্ট নম্বরের ধরন</label>
       <select onchange="SA.EntryEdit.setChestOpt(+this.value)">
+        <option value="4"${ST.chestOpt === 4 ? ' selected' : ''}>অপশন ৪ (ইন্ট্রা-স্কুল ব্লক): বালক ১০১-৩০০, বালিকা ৩০১-৫০০, ম্যারাথন বালক ৫০১-৫৫০, ম্যারাথন বালিকা ৫৫১-৬০০, কমন গার্লস ৬০১-৭০০, শিক্ষক ৭০১-৭৫০, শিক্ষিকা ৭৫১-৮০০</option>
         <option value="3"${ST.chestOpt === 3 ? ' selected' : ''}>অপশন ৩: প্রতিটি বিভাগ ১ থেকে শুরু (বালক ক/খ/গ ১+, বালিকা ক/খ/গ ১+, সাংস্কৃতিক ও শিক্ষক আলাদা)</option>
         <option value="2"${ST.chestOpt === 2 ? ' selected' : ''}>অপশন ২ (প্রস্তাবিত): বালক ১০১/২০১/৩০১; বালিকা ৪০১/৫০১/৬০১; সাংস্কৃতিক ক ৭০১, খ ৮০১; শিক্ষক T৯০১+</option>
         <option value="1"${ST.chestOpt === 1 ? ' selected' : ''}>অপশন ১: বালক ১-২০০, বালিকা ২০১-৪০০, সাংস্কৃতিক ৪০১-৬০০, শিক্ষক T৮০১+</option>
@@ -650,6 +651,26 @@
       </div>
       ${SA.Print ? SA.Print.renderChestPrintControls() : ''}
     `;
+  }
+
+  function intraChestBucket(a) {
+    const cat = String((a && a.cat) || '').toLowerCase();
+    const sec = String((a && a.sec) || '').toLowerCase();
+    const evs = Array.isArray(a && a.events) ? a.events.join(' ').toLowerCase() : '';
+    const hay = `${cat} ${sec} ${evs}`;
+    if (cat === 'teach' || /teach|শিক্ষক|শিক্ষিকা/.test(cat)) {
+      if (/female|girl|woman|শিক্ষিকা|মহিলা/.test(hay)) return { key: 'teach_f', base: 751, prefix: '' };
+      return { key: 'teach_m', base: 701, prefix: '' };
+    }
+    if (/common\s*girl|কমন\s*গার্ল/.test(hay)) {
+      return { key: 'common_girls', base: 601, prefix: '' };
+    }
+    if (/marathon|ম্যারাথন/.test(hay)) {
+      if (cat === 'girls' || /girl|বালিকা/.test(`${cat} ${sec}`)) return { key: 'marathon_girls', base: 551, prefix: '' };
+      return { key: 'marathon_boys', base: 501, prefix: '' };
+    }
+    if (cat === 'girls') return { key: 'girls', base: 301, prefix: '' };
+    return { key: 'boys', base: 101, prefix: '' };
   }
 
   function chestBaseFor(cat, sec, opt) {
@@ -1301,11 +1322,18 @@
       const cnt = {};
       for (const a of list) {
         const catObj = SA.Rules.getCategory(a.cat);
-        const key = ST.chestOpt === 1 ? a.cat : `${a.cat}|${a.sec || ''}`;
-        const start = chestBaseFor(a.cat, a.sec, ST.chestOpt);
+        let key, start, prefix;
+        if (ST.chestOpt === 4) {
+          const bk = intraChestBucket(a);
+          key = bk.key; start = bk.base; prefix = bk.prefix;
+        } else {
+          key = ST.chestOpt === 1 ? a.cat : `${a.cat}|${a.sec || ''}`;
+          start = chestBaseFor(a.cat, a.sec, ST.chestOpt);
+          prefix = catObj.isTeach ? 'T' : '';
+        }
         cnt[key] = cnt[key] || 0;
         const num = start + cnt[key]++;
-        a.chest = (catObj.isTeach ? 'T' : '') + num;
+        a.chest = prefix + num;
         await SA.DB.upsert('sa_athletes', a);
       }
       saveNewChestIds([]);
@@ -1332,7 +1360,7 @@
       const maxByKey = {};
       scoped.forEach(a => {
         if (!a.chest || !String(a.chest).trim()) return;
-        const key = ST.chestOpt === 1 ? a.cat : `${a.cat}|${a.sec || ''}`;
+        const key = ST.chestOpt === 4 ? intraChestBucket(a).key : (ST.chestOpt === 1 ? a.cat : `${a.cat}|${a.sec || ''}`);
         const n = parseInt(String(a.chest).replace(/\D/g, ''), 10);
         if (!isNaN(n)) maxByKey[key] = Math.max(maxByKey[key] || 0, n);
       });
@@ -1340,13 +1368,20 @@
       const newlyAllottedIds = [];
       for (const a of missing) {
         const catObj = SA.Rules.getCategory(a.cat);
-        const key = ST.chestOpt === 1 ? a.cat : `${a.cat}|${a.sec || ''}`;
-        const base = chestBaseFor(a.cat, a.sec, ST.chestOpt);
+        let key, base, prefix;
+        if (ST.chestOpt === 4) {
+          const bk = intraChestBucket(a);
+          key = bk.key; base = bk.base; prefix = bk.prefix;
+        } else {
+          key = ST.chestOpt === 1 ? a.cat : `${a.cat}|${a.sec || ''}`;
+          base = chestBaseFor(a.cat, a.sec, ST.chestOpt);
+          prefix = catObj.isTeach ? 'T' : '';
+        }
         let nextNum = maxByKey[key] ? (maxByKey[key] + 1) : base;
-        let code = (catObj.isTeach ? 'T' : '') + nextNum;
+        let code = prefix + nextNum;
         while (used.has(code.toUpperCase())) {
           nextNum++;
-          code = (catObj.isTeach ? 'T' : '') + nextNum;
+          code = prefix + nextNum;
         }
         used.add(code.toUpperCase());
         maxByKey[key] = nextNum;

@@ -1,4 +1,50 @@
 
+/* === Public Safe Athletes Loader (for Home Full-Screen List & Home PNG Photo Sync) === */
+window.SA = window.SA || {};
+SA.ensurePublicAthletesLoaded = async function (forceEventId) {
+  try {
+    const eid = Number(forceEventId || (SA.DB && SA.DB.state && SA.DB.state.eventId) || 1);
+    const curAths = (SA.DB && SA.DB.state && SA.DB.state.athletes) || [];
+    const hasForEv = curAths.some(a => !a.event_id || String(a.event_id) === String(eid));
+    if (hasForEv && curAths.length > 0) return curAths;
+
+    // 1. Try Supabase REST (safe public columns only: no phone/DOB/personal data)
+    const cfg = SA.CONFIG || {};
+    const supaUrl = cfg.SUPABASE_URL || cfg.SB_URL || cfg.supaUrl || (SA.DB && SA.DB.url) || '';
+    const supaKey = cfg.SUPABASE_KEY || cfg.SB_KEY || cfg.SB_ANON_KEY || cfg.supaKey || (SA.DB && SA.DB.key) || '';
+    if (supaUrl && supaKey) {
+      try {
+        const url = `${supaUrl}/rest/v1/sa_athletes?event_id=eq.${encodeURIComponent(eid)}&select=id,event_id,unit_id,name,name_bn,chest,cat,sec,cls,events,photo_url,origin&limit=1500`;
+        const r = await fetch(url, {
+          cache: 'no-store',
+          headers: { apikey: supaKey, Authorization: `Bearer ${supaKey}` }
+        });
+        if (r && r.ok) {
+          const rows = await r.json();
+          if (Array.isArray(rows) && rows.length) {
+            SA.DB.state.athletes = rows;
+            return rows;
+          }
+        }
+      } catch (_fe) {}
+    }
+
+    // 2. Fallback: IndexedDB local snapshot
+    if (SA.IDB && SA.IDB.getAll) {
+      const localRows = await SA.IDB.getAll('sa_athletes');
+      if (Array.isArray(localRows) && localRows.length) {
+        const filtered = localRows.filter(a => !a.event_id || String(a.event_id) === String(eid));
+        if (filtered.length) {
+          SA.DB.state.athletes = filtered;
+          return filtered;
+        }
+      }
+    }
+  } catch (_e) {}
+  return (SA.DB && SA.DB.state && SA.DB.state.athletes) || [];
+};
+
+
 /* === Global safety guard for isOwnSchool (fixes ReferenceError in Results tab) === */
 try {
   if (typeof Object.getOwnPropertyDescriptor(window, 'isOwnSchool') === 'undefined') {
@@ -703,6 +749,7 @@ try {
       SA.DB.state.eventId = evId;
       try { localStorage.setItem('sa_v2_public_ev_id', String(evId)); } catch (_e) {}
       try { await SA.DB.loadPublicScope(evId); } catch (_e) {}
+      try { await SA.ensurePublicAthletesLoaded(evId); } catch (_e) {}
       this.render();
     },
     async doLogin() {
@@ -787,6 +834,7 @@ try {
               const targetEv = urlEv || savedEv || undefined;
               if (targetEv) SA.DB.state.eventId = targetEv;
               await SA.DB.loadPublicScope(targetEv);
+              await SA.ensurePublicAthletesLoaded(targetEv);
             } catch (_e) {}
           } else if (restored) {
             UI.activeTab = restored.sessionMode === 'admin' ? 'dash' : 'entry';
@@ -1225,6 +1273,7 @@ if (typeof window !== 'undefined' && window.SA) {
         </div>`;
 
       try {
+        try { if (SA.ensurePublicAthletesLoaded) await SA.ensurePublicAthletesLoaded(); } catch (_e) {}
         const cvs = await renderResultPngCanvas(resObj);
         _curDataUrl = cvs.toDataURL('image/png');
         _curBlob = await new Promise(res => cvs.toBlob(b => res(b), 'image/png'));
