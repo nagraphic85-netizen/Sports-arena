@@ -6193,7 +6193,14 @@ if (typeof window !== 'undefined') {
       const aths = (SA.DB.state.athletes || [])
         .filter(a => {
           if (activeEid && a.event_id && String(a.event_id) !== activeEid) return false;
-          return a.cat === cat && String(a.sec || '') === sec && (a.events || []).includes(ev);
+          const aCat = String(a.cat || '').trim().toLowerCase();
+          const tCat = String(cat || '').trim().toLowerCase();
+          const aSec = String(a.sec || '').trim().toLowerCase();
+          const tSec = String(sec || '').trim().toLowerCase();
+          const secLbl = (SA.Rules && SA.Rules.secLabel && sec) ? String(SA.Rules.secLabel(cat, sec, false) || '').trim().toLowerCase() : '';
+          const secOk = !tSec || aSec === tSec || (secLbl && aSec === secLbl);
+          const evs = Array.isArray(a.events) ? a.events.map(x => String(x || '').trim()) : [];
+          return aCat === tCat && secOk && evs.includes(String(ev || '').trim());
         })
         .sort((x, y) => (parseInt(String(x.chest || '').replace(/\D/g, ''), 10) || 99999) - (parseInt(String(y.chest || '').replace(/\D/g, ''), 10) || 99999));
       if (!aths.length) {

@@ -1335,3 +1335,35 @@ if (typeof window !== 'undefined' && window.SA) {
     SA.Cards.showResultCard = function (r) { SA.ResultCardPopup.open(r); };
   }
 })(window);
+
+
+/* === Auto-Embed Winner photo_url into sa_results on Save (Guarantees Home PNG Photos) === */
+(function () {
+  function attachResultPhotoHook() {
+    if (!window.SA || !SA.DB || typeof SA.DB.upsert !== 'function' || SA.DB._saPhotoHooked) return;
+    const origUpsert = SA.DB.upsert.bind(SA.DB);
+    SA.DB.upsert = function (table, row) {
+      try {
+        if (table === 'sa_results' && row && Array.isArray(row.winners)) {
+          const aths = (SA.DB.state && SA.DB.state.athletes) || [];
+          const normC = c => String(c || '').replace(/^#+/, '').trim().toUpperCase();
+          const normN = n => String(n || '').trim().toLowerCase().replace(/\s+/g, ' ');
+          row.winners = row.winners.map(w => {
+            if (!w || w.photo_url) return w;
+            const hit = aths.find(a =>
+              (w.pid && String(a.id) === String(w.pid)) ||
+              (w.chest && normC(a.chest) === normC(w.chest)) ||
+              (w.name && (normN(a.name) === normN(w.name) || normN(a.name_bn) === normN(w.name)))
+            );
+            const ph = hit && (hit.photo_url || hit.photo || hit.photo_data || '');
+            return ph ? Object.assign({}, w, { photo_url: ph }) : w;
+          });
+        }
+      } catch (_e) {}
+      return origUpsert(table, row);
+    };
+    SA.DB._saPhotoHooked = true;
+  }
+  attachResultPhotoHook();
+  document.addEventListener('DOMContentLoaded', attachResultPhotoHook);
+})();
