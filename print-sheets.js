@@ -2794,8 +2794,8 @@
     const nameFs = Math.round((Number(ty.nameSize) || 38) * sc);
     const bodyFs = Math.round((Number(ty.bodySize) || 15) * sc);
     const lh = Number(ty.lineHeight) || 1.48;
-    const nameFontCss = `"${ty.nameFont || 'Great Vibes'}","Playfair Display","Hind Siliguri",serif`;
-    const bodyFontCss = `"${ty.bodyFont || 'Lora'}","Hind Siliguri",serif`;
+    const nameFontCss = `'${ty.nameFont || 'Great Vibes'}','Playfair Display','Hind Siliguri',serif`;
+    const bodyFontCss = `'${ty.bodyFont || 'Lora'}','Hind Siliguri',serif`;
     const nameCol = ty.nameColor || st.ink;
     const bodyCol = ty.bodyColor || '#0f172a';
     const isScriptName = /Vibes|Brush|Pinyon|Sacramento/i.test(ty.nameFont || '');
@@ -2911,10 +2911,10 @@
     const h = isTwo ? '137mm' : '193mm';
     const sc = isTwo ? 0.72 : 1;
     const ty = getCertTypo();
-    const headFontCss = `"${ty.headFont || 'Cinzel'}","Playfair Display","Hind Siliguri",serif`;
-    const subFontCss = `"${ty.subFont || 'Lora'}","Plus Jakarta Sans","Hind Siliguri",sans-serif`;
-    const nameFontCss = `"${ty.nameFont || 'Great Vibes'}","Playfair Display","Hind Siliguri",serif`;
-    const bodyFontCss = `"${ty.bodyFont || 'Lora'}","Hind Siliguri",serif`;
+    const headFontCss = `'${ty.headFont || 'Cinzel'}','Playfair Display','Hind Siliguri',serif`;
+    const subFontCss = `'${ty.subFont || 'Lora'}','Plus Jakarta Sans','Hind Siliguri',sans-serif`;
+    const nameFontCss = `'${ty.nameFont || 'Great Vibes'}','Playfair Display','Hind Siliguri',serif`;
+    const bodyFontCss = `'${ty.bodyFont || 'Lora'}','Hind Siliguri',serif`;
     const headFs = Math.round((Number(ty.headSize) || 23) * sc);
     const subFs = Math.round((Number(ty.subSize) || 14) * sc);
     const nameFs = Math.round((Number(ty.nameSize) || 38) * sc);
@@ -3082,8 +3082,8 @@
 
     const ty = getCertTypo();
     const sc = isTwo ? 0.72 : 1;
-    const headFontCss = `"${ty.headFont || 'Cinzel'}","Playfair Display","Hind Siliguri",serif`;
-    const subFontCss = `"${ty.subFont || 'Lora'}","Plus Jakarta Sans","Hind Siliguri",sans-serif`;
+    const headFontCss = `'${ty.headFont || 'Cinzel'}','Playfair Display','Hind Siliguri',serif`;
+    const subFontCss = `'${ty.subFont || 'Lora'}','Plus Jakarta Sans','Hind Siliguri',sans-serif`;
     const headFs = Math.round((Number(ty.headSize) || 23) * sc);
     const subFs = Math.round((Number(ty.subSize) || 14) * sc);
     const headCol = ty.headColor || st.pri;
@@ -3132,8 +3132,8 @@
       const bgSrc = absUrl(tpl === 'bkss_2027' ? 'tpl-bkss-2027.webp' : 'tpl-univ-achieve.webp');
       const isBkss = tpl === 'bkss_2027';
       const isBlank = !!x.isBlank;
-      const nameFontCss = `"${ty.nameFont || 'Playfair Display'}","Cinzel","Hind Siliguri",serif`;
-      const bodyFontCss = `"${ty.bodyFont || 'Lora'}","Plus Jakarta Sans","Hind Siliguri",serif`;
+      const nameFontCss = `'${ty.nameFont || 'Playfair Display'}','Cinzel','Hind Siliguri',serif`;
+      const bodyFontCss = `'${ty.bodyFont || 'Lora'}','Plus Jakarta Sans','Hind Siliguri',serif`;
       const isScriptN = /Vibes|Brush|Pinyon|Sacramento/i.test(ty.nameFont || '');
       const nameCol = ty.nameColor || '#071A38';
       const bodyCol = ty.bodyColor || '#071A38';
