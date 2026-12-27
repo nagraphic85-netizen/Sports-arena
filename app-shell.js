@@ -1337,27 +1337,65 @@ if (typeof window !== 'undefined' && window.SA) {
 })(window);
 
 
-/* === Auto-Embed Winner photo_url into sa_results on Save (Guarantees Home PNG Photos) === */
+/* === Auto-Embed Winner photo_url & Strict Event-Mismatch Guard on sa_results Save === */
 (function () {
   function attachResultPhotoHook() {
     if (!window.SA || !SA.DB || typeof SA.DB.upsert !== 'function' || SA.DB._saPhotoHooked) return;
     const origUpsert = SA.DB.upsert.bind(SA.DB);
     SA.DB.upsert = function (table, row) {
       try {
-        if (table === 'sa_results' && row && Array.isArray(row.winners)) {
+        if (table === 'sa_results' && row && Array.isArray(row.winners) && row.winners.length) {
           const aths = (SA.DB.state && SA.DB.state.athletes) || [];
           const normC = c => String(c || '').replace(/^#+/, '').trim().toUpperCase();
           const normN = n => String(n || '').trim().toLowerCase().replace(/\s+/g, ' ');
+          const normEv = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+          const enMap = (SA.EVENTS && SA.EVENTS.EN_MAP) || {};
+          const targetEv = normEv(row.ev);
+          const targetEvEn = normEv(enMap[row.ev] || '');
+          const targetCat = String(row.cat || '').trim().toLowerCase();
+
+          const mismatches = [];
           row.winners = row.winners.map(w => {
-            if (!w || w.photo_url) return w;
+            if (!w) return w;
             const hit = aths.find(a =>
               (w.pid && String(a.id) === String(w.pid)) ||
               (w.chest && normC(a.chest) === normC(w.chest)) ||
               (w.name && (normN(a.name) === normN(w.name) || normN(a.name_bn) === normN(w.name)))
             );
+            if (hit && targetEv && !row._skipEventGuard) {
+              const hitEvs = Array.isArray(hit.events) ? hit.events : [];
+              if (hitEvs.length) {
+                const evMatch = hitEvs.some(e => {
+                  const ne = normEv(e);
+                  const neEn = normEv(enMap[e] || '');
+                  return ne === targetEv || (targetEvEn && ne === targetEvEn) || (neEn && neEn === targetEv) || (targetEvEn && neEn && neEn === targetEvEn);
+                });
+                const hitCat = String(hit.cat || '').trim().toLowerCase();
+                const catMismatch = targetCat && hitCat && hitCat !== targetCat;
+                if (!evMatch || catMismatch) {
+                  mismatches.push({
+                    chest: hit.chest || w.chest || '—',
+                    name: hit.name_bn || hit.name || w.name || '',
+                    events: hitEvs.join(', ')
+                  });
+                }
+              }
+            }
+            if (w.photo_url) return w;
             const ph = hit && (hit.photo_url || hit.photo || hit.photo_data || '');
             return ph ? Object.assign({}, w, { photo_url: ph }) : w;
           });
+
+          if (mismatches.length) {
+            const listHtml = mismatches.map(m =>
+              `<li style="margin:4px 0"><b>#${SA.esc(m.chest)} ${SA.esc(m.name)}</b> — এই ইভেন্টে (<b>${SA.esc(row.ev)}</b>) নেই!<br><span style="color:#0f766e">নির্ধারিত ইভেন্ট: <b>${SA.esc(m.events)}</b></span></li>`
+            ).join('');
+            if (SA.modal) {
+              SA.modal('⚠️ ভুল ইভেন্টে ফলাফল সেভ আটকানো হয়েছে!', `<p>নিচের প্রতিযোগী(রা) <b>${SA.esc(row.ev)}</b> ইভেন্টে নিবন্ধিত নন। অনুগ্রহ করে ওপর থেকে সঠিক ইভেন্টটি বাছাই করে তারপর ফলাফল সেভ করুন:</p><ul style="padding-left:18px;margin:8px 0">${listHtml}</ul>`);
+            }
+            if (SA.toast) SA.toast(`⚠️ ভুল ইভেন্ট! ${mismatches[0].name} (${row.ev}) ইভেন্টে নেই।`);
+            return Promise.resolve(null);
+          }
         }
       } catch (_e) {}
       return origUpsert(table, row);
