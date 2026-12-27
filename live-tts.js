@@ -2913,7 +2913,30 @@
     const k = `${cat}|${sec || ''}|${evName}`;
     const flowSt = SA.Rules.getEventStatus(cat, sec || '', evName);
     const rec = ST.calls[k] || {};
-    if (flowSt === 'done' || rec.stage === 'done') return 'done';
+    const curEv = (SA.DB && SA.DB.getActiveEvent && SA.DB.getActiveEvent()) || {};
+    const activeEid = String(curEv.id || (SA.DB && SA.DB.state && SA.DB.state.eventId) || '');
+    const tCat = String(cat || '').trim().toLowerCase();
+    const tSec = String(sec || '').trim().toLowerCase();
+    const secLbl = (SA.Rules && SA.Rules.secLabel && sec) ? String(SA.Rules.secLabel(cat, sec, false) || '').trim().toLowerCase() : '';
+    const normEv = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const tEv = normEv(evName);
+    const tEvEn = normEv((SA.EVENTS && SA.EVENTS.EN_MAP && SA.EVENTS.EN_MAP[evName]) || '');
+
+    const hasPublishedResult = ((SA.DB && SA.DB.state && SA.DB.state.results) || []).some(r => {
+      if (!r || !Array.isArray(r.winners) || !r.winners.length) return false;
+      if (activeEid && r.event_id && String(r.event_id) !== activeEid) return false;
+      const rCat = String(r.cat || '').trim().toLowerCase();
+      if (rCat !== tCat) return false;
+      const rSec = String(r.sec || '').trim().toLowerCase();
+      const rSecLbl = (SA.Rules && SA.Rules.secLabel && r.sec) ? String(SA.Rules.secLabel(r.cat, r.sec, false) || '').trim().toLowerCase() : '';
+      const secMatch = !tSec || !rSec || rSec === tSec || (secLbl && rSec === secLbl) || (rSecLbl && rSecLbl === tSec) || (secLbl && rSecLbl && rSecLbl === secLbl);
+      if (!secMatch) return false;
+      const rEv = normEv(r.ev);
+      const rEvEn = normEv((SA.EVENTS && SA.EVENTS.EN_MAP && SA.EVENTS.EN_MAP[r.ev]) || '');
+      return rEv === tEv || (tEvEn && rEv === tEvEn) || (rEvEn && rEvEn === tEv) || (tEvEn && rEvEn && rEvEn === tEvEn);
+    });
+
+    if (hasPublishedResult || flowSt === 'done' || rec.stage === 'done') return 'done';
     if (flowSt === 'running' || rec.stage === 'running') return 'running';
     if (rec.stage === 'call3') return 'call3';
     if (rec.stage === 'call2') return 'call2';
@@ -3308,7 +3331,11 @@ function buildCallScript(callNo, item, opts = {}) {
   function buildLiveBoardBodyHtml(isFull) {
     const allEv = SA.Rules.allEvents() || [];
     const curObj = resolveCurrentEvent(allEv);
-    const curItem = curObj && curObj.item ? curObj.item : null;
+    let curItem = curObj && curObj.item ? curObj.item : null;
+    if (curItem && getEventPipeStage(curItem[0], curItem[1], curItem[2]) === 'done') {
+      const nextPending = allEv.find(x => getEventPipeStage(x[0], x[1], x[2]) !== 'done');
+      if (nextPending) curItem = nextPending;
+    }
     const curAths = curItem ? athletesForEvent(curItem) : [];
     const curMeta = curItem ? SA.Rules.eventScheduleMeta(curItem[0], curItem[1], curItem[2]) : null;
     const curStage = curItem ? getEventPipeStage(curItem[0], curItem[1], curItem[2]) : 'call1';
@@ -6177,9 +6204,10 @@ if (typeof window !== 'undefined') {
     const curEv = (SA.DB && SA.DB.getActiveEvent && SA.DB.getActiveEvent()) || {};
     const activeEid = String(curEv.id || (SA.DB && SA.DB.state && SA.DB.state.eventId) || '');
     const isIntra = curEv.mode === 'intra';
-    const modeTag = isIntra
-      ? '<span style="background:#0F766E;color:#fff;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700">🏫 ইন্ট্রা-স্কুল মোড</span>'
-      : '<span style="background:#1D4ED8;color:#fff;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700">🏟️ ইন্টার-স্কুল / চেইন মোড</span>';
+    const modeObj = (SA.MODES && SA.MODES[curEv.mode]) || null;
+    const modeLabel = (modeObj && modeObj.label) || (isIntra ? 'ইন্ট্রা-স্কুল মোড' : 'চেইন / ইন্টার-স্কুল মোড');
+    const modeBg = isIntra ? '#0F766E' : '#1D4ED8';
+    const modeTag = `<span style="background:${modeBg};color:#fff;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700">🏟️ ${SA.esc(modeLabel)}</span>`;
 
     if (!val) {
       body.innerHTML = `<div style="color:#94A3B8;font-size:13px">${modeTag} &nbsp; ওপর থেকে যেকোনো ইভেন্ট বেছে নিলে সেই ইভেন্টের প্রতিযোগীদের তালিকা ও ফলাফল এখানে বড় করে দেখাবে।</div>`;

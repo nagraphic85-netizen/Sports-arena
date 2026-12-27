@@ -3161,24 +3161,24 @@
             <img class="ct-bg-svg" src="${SA.esc(bgSrc)}" style="object-fit:fill" alt="">
             <div style="position:absolute;inset:0;z-index:6">
               <!-- Row 1: Mr. / Ms. Name & Chest Card No. -->
-              <div style="position:absolute;left:25.6%;bottom:47.2%;width:37.2%;text-align:center;font-family:${nameFontCss};font-size:${nFs}px;${nameBoldCss}color:${nameCol};line-height:1;padding-bottom:0.35mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(dispName)}</div>
-              <div style="position:absolute;left:75.8%;bottom:47.2%;width:7.7%;text-align:center;font-family:${bodyFontCss};font-size:${Math.round(fFs + 1)}px;${fieldBoldCss}color:${bodyCol};line-height:1;padding-bottom:0.45mm">${SA.esc(dispChest)}</div>
+              <div style="position:absolute;left:26.0%;top:51.4%;width:35.0%;height:3.3%;display:flex;align-items:center;justify-content:center;font-family:${nameFontCss};font-size:${nFs}px;${nameBoldCss}color:${nameCol};line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(dispName)}</div>
+              <div style="position:absolute;left:74.5%;top:51.4%;width:7.5%;height:3.3%;display:flex;align-items:center;justify-content:center;font-family:${bodyFontCss};font-size:${Math.round(fFs + 1)}px;${fieldBoldCss}color:${bodyCol};line-height:1">${SA.esc(dispChest)}</div>
 
-              <!-- Row 2: Category, Class, Group -->
-              ${dispCat ? `<div style="position:absolute;left:29.4%;bottom:41.7%;width:7.8%;height:3.3%;background:#ffffff;display:flex;align-items:center;justify-content:center;font-family:${bodyFontCss};font-size:${Math.round(14.5 * sc)}px;${fieldBoldCss}color:${bodyCol}">${SA.esc(dispCat)}</div>` : ''}
-              <div style="position:absolute;left:50.4%;bottom:42.2%;width:8.8%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;${fieldBoldCss}color:${bodyCol};line-height:1;padding-bottom:0.45mm">${SA.esc(dispCls)}</div>
-              <div style="position:absolute;left:73.8%;bottom:42.2%;width:9.7%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;${fieldBoldCss}color:${bodyCol};line-height:1;padding-bottom:0.45mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(dispGrp)}</div>
+              <!-- Row 2: Category (Boys/Girls), Class, Group -->
+              <div style="position:absolute;left:30.2%;top:56.3%;width:7.8%;height:3.4%;display:flex;align-items:center;justify-content:center;font-family:${bodyFontCss};font-size:${fFs}px;${fieldBoldCss}color:${bodyCol};line-height:1">${SA.esc(dispCat)}</div>
+              <div style="position:absolute;left:49.8%;top:56.3%;width:10.0%;height:3.4%;display:flex;align-items:center;justify-content:center;font-family:${bodyFontCss};font-size:${fFs}px;${fieldBoldCss}color:${bodyCol};line-height:1">${SA.esc(dispCls)}</div>
+              <div style="position:absolute;left:72.8%;top:56.3%;width:9.2%;height:3.4%;display:flex;align-items:center;justify-content:center;font-family:${bodyFontCss};font-size:${fFs}px;${fieldBoldCss}color:${bodyCol};line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(dispGrp)}</div>
 
               <!-- Row 3: Position & Competition -->
-              <div style="position:absolute;left:29.0%;bottom:38.0%;width:14.2%;text-align:center;font-family:${bodyFontCss};font-size:${Math.round(fFs + 1.5)}px;${fieldBoldCss}color:#7F1D1D;line-height:1;padding-bottom:0.45mm">${SA.esc(dispPos)}</div>
-              <div style="position:absolute;left:55.3%;bottom:38.0%;width:19.5%;text-align:center;font-family:${bodyFontCss};font-size:${fFs}px;${fieldBoldCss}color:${bodyCol};line-height:1;padding-bottom:0.45mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(dispEv)}</div>
+              <div style="position:absolute;left:30.6%;top:60.6%;width:13.8%;height:3.4%;display:flex;align-items:center;justify-content:center;font-family:${bodyFontCss};font-size:${Math.round(fFs + 1.5)}px;${fieldBoldCss}color:#7F1D1D;line-height:1">${SA.esc(dispPos)}</div>
+              <div style="position:absolute;left:56.8%;top:60.6%;width:15.2%;height:3.4%;display:flex;align-items:center;justify-content:center;font-family:${bodyFontCss};font-size:${fFs}px;${fieldBoldCss}color:${bodyCol};line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(dispEv)}</div>
 
               <!-- Uploaded Signatures above Secretary (Left) & Head Teacher (Right) -->
               ${cCfg.sig1Img ? `<div style="position:absolute;left:17.5%;top:81.5%;width:22.0%;height:8.8%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none"><img src="${SA.esc(cCfg.sig1Img)}" style="max-width:100%;max-height:100%;object-fit:contain;mix-blend-mode:multiply;display:block" alt="Secretary Sign"></div>` : ''}
               ${cCfg.sig2Img ? `<div style="position:absolute;left:60.5%;top:81.5%;width:22.0%;height:8.8%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none"><img src="${SA.esc(cCfg.sig2Img)}" style="max-width:100%;max-height:100%;object-fit:contain;mix-blend-mode:multiply;display:block" alt="Head Teacher Sign"></div>` : ''}
 
-              <!-- Compact Offline Verify QR Code inside the exact gold/blue QR frame -->
-              ${qrSrc ? `<div style="position:absolute;left:44.1%;top:80.2%;width:11.8%;height:14.4%;background:#ffffff;border-radius:1.4mm;padding:0.7mm;display:flex;align-items:center;justify-content:center;box-sizing:border-box"><img src="${qrSrc}" style="width:100%;height:100%;object-fit:contain;display:block" alt="QR"></div>` : ''}
+              <!-- Compact Offline Verify QR Code inside the exact gold QR frame -->
+              ${qrSrc ? `<div style="position:absolute;left:44.0%;top:80.5%;width:12.0%;height:15.8%;background:#ffffff;border-radius:1.4mm;padding:0.8mm;display:flex;align-items:center;justify-content:center;box-sizing:border-box"><img src="${qrSrc}" style="width:100%;height:100%;object-fit:contain;display:block" alt="QR"></div>` : ''}
             </div>
           </div>`;
       }
