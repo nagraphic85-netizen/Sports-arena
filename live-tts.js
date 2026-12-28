@@ -324,6 +324,7 @@
     evKey: lsGet('sa_v2_ev_key', ''),
     callFilter: 'all',  // 'all' | 'active' | 'pending' | 'done'
     callDateFilter: lsGet('sa_v2_call_date_filter', 'auto'), // 'auto' | 'all' | 'YYYY-MM-DD'
+    boardDateFilter: lsGet('sa_v2_board_date_filter', 'auto'), // 'auto' | 'all' | 'YYYY-MM-DD'
     pipeTab: 'call1',   // 'call1' | 'call2' | 'call3' | 'active'
     autoAdvanceCall1: lsGet('sa_v2_auto_adv_c1', '1') !== '0',
     lastMovedBanner: null, // { evKey, label, fromStage, toStage, callNo }
@@ -3392,10 +3393,45 @@ function buildCallScript(callNo, item, opts = {}) {
   /* ---------- ৭. লাইভ স্কোরবোর্ড, গেট QR ও JSON ব্যাকআপ ---------- */
   let _boardTimer = null;
 
+  function getActiveBoardDateFilter() {
+    const dates = (SA.SchedDates && SA.SchedDates.getAllDates) ? SA.SchedDates.getAllDates() : [];
+    if (!dates.length) return 'all';
+    if (ST.boardDateFilter === 'all') return 'all';
+    if (ST.boardDateFilter && ST.boardDateFilter !== 'auto' && dates.includes(ST.boardDateFilter)) {
+      return ST.boardDateFilter;
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    if (dates.includes(today)) return today;
+    return dates.length > 1 ? dates[0] : 'all';
+  }
+
+  function renderBoardDateBarHtml(isFull) {
+    const dates = (SA.SchedDates && SA.SchedDates.getAllDates) ? SA.SchedDates.getAllDates() : [];
+    if (!dates.length) return '';
+    const curD = getActiveBoardDateFilter();
+    const wrapStyle = isFull
+      ? 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px;padding:8px 12px;border-radius:12px;background:#131C31;border:1.5px solid #38BDF8'
+      : 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 10px;padding:6px 10px;border-radius:10px;background:var(--pale);border:1px solid var(--acc)';
+    const lblColor = isFull ? '#7DD3FC' : 'var(--h)';
+    return `
+      <div style="${wrapStyle}">
+        <span style="font-size:12.5px;font-weight:800;color:${lblColor}">📅 দিনের স্কোরবোর্ড:</span>
+        <button type="button" class="b s${curD === 'all' ? ' on' : ''}" onclick="SA.LiveTTS.setBoardDateFilter('all')" style="min-height:28px;padding:2px 10px;font-size:12px">সব দিন</button>
+        ${dates.map((d, di) => `<button type="button" class="b s${curD === d ? ' on' : ''}" onclick="SA.LiveTTS.setBoardDateFilter('${SA.esc(d)}')" style="min-height:28px;padding:2px 10px;font-size:12px">দিন ${di + 1}: ${SA.esc(SA.SchedDates.fmt(d))}</button>`).join('')}
+      </div>`;
+  }
+
   function buildLiveBoardBodyHtml(isFull) {
-    const allEv = SA.Rules.allEvents() || [];
-    const curObj = resolveCurrentEvent(allEv);
-    let curItem = curObj && curObj.item ? curObj.item : null;
+    const activeBoardDate = getActiveBoardDateFilter();
+    const allEvRaw = SA.Rules.allEvents() || [];
+    const matchBoardDate = (c, s, e) => {
+      if (!activeBoardDate || activeBoardDate === 'all' || !SA.SchedDates || !SA.SchedDates.getEventDate) return true;
+      const d = SA.SchedDates.getEventDate(c, s || '', e);
+      return !d || d === activeBoardDate;
+    };
+    const allEv = allEvRaw.filter(x => matchBoardDate(x[0], x[1], x[2]));
+    const curObj = resolveCurrentEvent(allEvRaw);
+    let curItem = (curObj && curObj.item && matchBoardDate(curObj.item[0], curObj.item[1], curObj.item[2])) ? curObj.item : (allEv[0] || null);
     if (curItem && getEventPipeStage(curItem[0], curItem[1], curItem[2]) === 'done') {
       const nextPending = allEv.find(x => getEventPipeStage(x[0], x[1], x[2]) !== 'done');
       if (nextPending) curItem = nextPending;
@@ -3414,7 +3450,7 @@ function buildCallScript(callNo, item, opts = {}) {
     const unitMap = new Map((SA.DB.state.units || []).map(u => [String(u.id), u.name || '']));
 
     // প্রকাশিত ফলাফল (পরপর)
-    const rsAll = (SA.DB.state.results || []).slice().sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0));
+    const rsAll = (SA.DB.state.results || []).filter(r => matchBoardDate(r.cat, r.sec, r.ev)).slice().sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0));
     const rs = rsAll.slice(0, isFull ? 14 : 6);
 
     // শীর্ষ পয়েন্ট তালিকা
@@ -3440,7 +3476,9 @@ function buildCallScript(callNo, item, opts = {}) {
     const accCol = isFull ? '#38BDF8' : 'var(--pri)';
     const goldCol = isFull ? '#FACC15' : '#B45309';
 
+    const curEvDate = (curItem && SA.SchedDates && SA.SchedDates.getEventDate) ? SA.SchedDates.getEventDate(curItem[0], curItem[1], curItem[2]) : '';
     return `
+      ${renderBoardDateBarHtml(isFull)}
       <!-- ১. চলমান / নির্বাচিত প্রতিযোগিতা ও প্রতিযোগী তালিকা (উপরে বিভাগ ও ইভেন্ট, পাশে চেস্ট নম্বর) -->
       <div style="background:${cardBg};border:2px solid ${accCol};border-radius:14px;padding:14px;margin-bottom:16px;color:${txCol}">
         ${curItem ? `
@@ -3448,7 +3486,7 @@ function buildCallScript(callNo, item, opts = {}) {
             <div>
               <div style="font-size:${isFull ? '15px' : '13px'};font-weight:800;color:${accCol};letter-spacing:0.3px">
                 বিভাগ: ${SA.esc(SA.Rules.catLabel(curItem[0]))}${curItem[1] ? ' • ' + SA.esc(SA.Rules.secLabel(curItem[0], curItem[1], false)) : ''}
-                ${curMeta ? ` &nbsp;|&nbsp; ⏰ সম্ভাব্য সময়: ${SA.esc(curMeta.displayTime)}` : ''}
+                ${curEvDate ? ` &nbsp;|&nbsp; 📅 ${SA.esc(SA.SchedDates.fmt(curEvDate))}` : ''}${curMeta ? ` &nbsp;|&nbsp; ⏰ সম্ভাব্য সময়: ${SA.esc(curMeta.displayTime)}` : ''}
               </div>
               <div style="font-size:${isFull ? '26px' : '19px'};font-weight:900;margin-top:2px">
                 🏟️ ${SA.esc(curItem[2])}
@@ -3507,7 +3545,7 @@ function buildCallScript(callNo, item, opts = {}) {
               return `
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 4px;border-bottom:1px solid ${cardBd};font-size:${isFull ? '15px' : '13px'}">
                   <div style="min-width:0">
-                    <span style="display:inline-block;font-weight:800;color:${goldCol};margin-right:6px">⏰ ${SA.esc(o.meta ? o.meta.displayTime : 'শীঘ্রই')}</span>
+                    ${(() => { const d = (SA.SchedDates && SA.SchedDates.getEventDate) ? SA.SchedDates.getEventDate(o.item[0], o.item[1], o.item[2]) : ''; return d ? `<span style="display:inline-block;font-weight:800;color:${accCol};margin-right:6px">📅 ${SA.esc(SA.SchedDates.fmt(d))}</span>` : ''; })()}<span style="display:inline-block;font-weight:800;color:${goldCol};margin-right:6px">⏰ ${SA.esc(o.meta ? o.meta.displayTime : 'শীঘ্রই')}</span>
                     <b>${SA.esc(o.item[2])}</b>
                     <span style="color:${muCol};font-size:12px"> (${SA.esc(SA.Rules.catLabel(o.item[0]))}${o.item[1] ? ' ' + SA.esc(SA.Rules.secLabel(o.item[0], o.item[1], false)) : ''})</span>
                   </div>
@@ -5354,6 +5392,12 @@ function buildCallScript(callNo, item, opts = {}) {
     formatSpokenCatSec,
     STANDARD_CLASS_OPTIONS,
     setCallFilter(f) { ST.callFilter = f || 'all'; SA.Shell.render(); },
+    setBoardDateFilter(d) {
+      ST.boardDateFilter = String(d || 'all');
+      lsSet('sa_v2_board_date_filter', ST.boardDateFilter);
+      refreshScoreboardBody();
+      if (SA.Shell && SA.Shell.render) SA.Shell.render();
+    },
     setCallDateFilter(d) {
       ST.callDateFilter = String(d || 'all');
       lsSet('sa_v2_call_date_filter', ST.callDateFilter);
