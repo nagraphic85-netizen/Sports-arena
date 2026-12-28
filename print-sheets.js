@@ -1982,6 +1982,7 @@
   }
 
   /* ---------- ৩. মাস্টার শিডিউল (১, ২, ৩... এডিটেবল ক্রম, বিরতি ও ক্ল্যাশ সতর্কতা) ---------- */
+  /* ---------- ২গ. কেন্দ্রীয় মাল্টি-ডে শিডিউল তারিখ ম্যানেজার (সব জায়গায় সিঙ্কড — কখনোই মুছবে না) ---------- */
   function fmtSchedDate(d) {
     const s = String(d || '').trim();
     if (!s) return '—';
@@ -1989,12 +1990,256 @@
     return m ? `${m[3]}-${m[2]}-${m[1]}` : s;
   }
 
+  function parseTimeToMins(tStr) {
+    const s = String(tStr || '').trim().toUpperCase();
+    if (!s) return 9999;
+    const m = /(\d{1,2})[:.](\d{2})\s*(AM|PM)?/.exec(s);
+    if (!m) return 9999;
+    let hh = parseInt(m[1], 10);
+    const mm = parseInt(m[2], 10);
+    const ap = m[3];
+    if (ap === 'PM' && hh < 12) hh += 12;
+    if (ap === 'AM' && hh === 12) hh = 0;
+    return hh * 60 + mm;
+  }
+
+  SA.SchedDates = (function () {
+    function evId() { return (SA.DB && SA.DB.state && SA.DB.state.eventId) || 1; }
+    function lsKey() { return 'sa_v2_sched_dates_v1_' + evId(); }
+
+    function loadStore() {
+      let data = { startDate: '', dateList: [], map: {} };
+      try {
+        const raw = global.localStorage && global.localStorage.getItem(lsKey());
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p && typeof p === 'object') data = Object.assign(data, p);
+        }
+      } catch (_e) {}
+      try {
+        const ev = SA.DB && SA.DB.getActiveEvent ? SA.DB.getActiveEvent() : null;
+        const cfg = ev && ev.config && ev.config.scheduleDateStore;
+        if (cfg && typeof cfg === 'object') {
+          if (cfg.startDate && !data.startDate) data.startDate = cfg.startDate;
+          if (Array.isArray(cfg.dateList)) {
+            cfg.dateList.forEach(d => { if (d && !data.dateList.includes(d)) data.dateList.push(d); });
+          }
+          if (cfg.map && typeof cfg.map === 'object') {
+            data.map = Object.assign({}, cfg.map, data.map);
+          }
+        }
+      } catch (_e) {}
+      data.dateList = Array.from(new Set((data.dateList || []).filter(Boolean))).sort();
+      return data;
+    }
+
+    function saveStore(data) {
+      data.dateList = Array.from(new Set((data.dateList || []).filter(Boolean))).sort();
+      try {
+        if (global.localStorage) global.localStorage.setItem(lsKey(), JSON.stringify(data));
+      } catch (_e) {}
+      try {
+        const ev = SA.DB && SA.DB.getActiveEvent ? SA.DB.getActiveEvent() : null;
+        if (ev) {
+          ev.config = Object.assign({}, ev.config || {}, { scheduleDateStore: data });
+          if (SA.DB && typeof SA.DB.saveLocal === 'function') SA.DB.saveLocal();
+          if (SA.DB && typeof SA.DB.upsert === 'function') SA.DB.upsert('sa_events', ev);
+        }
+      } catch (_e) {}
+    }
+
+    function itemKey(it) {
+      if (!it) return '';
+      if (it.kind === 'break') return 'brk:' + (it.id || it.title || '');
+      return `${it.cat || ''}|${it.sec || ''}|${it.ev || ''}`;
+    }
+
+    function eventKey(cat, sec, evName) {
+      return `${cat || ''}|${sec || ''}|${evName || ''}`;
+    }
+
+    function getStartDate() {
+      const st = loadStore();
+      if (st.startDate) return st.startDate;
+      const ms = (SA.Rules && SA.Rules.getMasterSchedule) ? (SA.Rules.getMasterSchedule() || {}) : {};
+      return ms.startDate || '';
+    }
+
+    function setStartDate(d) {
+      const st = loadStore();
+      const val = String(d || '').trim();
+      st.startDate = val;
+      if (val && !st.dateList.includes(val)) st.dateList.push(val);
+      saveStore(st);
+    }
+
+    function addDate(d) {
+      const val = String(d || '').trim();
+      if (!val) return;
+      const st = loadStore();
+      if (!st.startDate) st.startDate = val;
+      if (!st.dateList.includes(val)) st.dateList.push(val);
+      saveStore(st);
+    }
+
+    function getAllDates() {
+      const st = loadStore();
+      const set = new Set(st.dateList || []);
+      if (st.startDate) set.add(st.startDate);
+      Object.values(st.map || {}).forEach(d => { if (d) set.add(d); });
+      return Array.from(set).filter(Boolean).sort();
+    }
+
+    function getItemDate(it) {
+      const st = loadStore();
+      const k = itemKey(it);
+      if (k && st.map && st.map[k]) return st.map[k];
+      return st.startDate || '';
+    }
+
+    function getEventDate(cat, sec, evName) {
+      const st = loadStore();
+      const k = eventKey(cat, sec, evName);
+      if (st.map && st.map[k]) return st.map[k];
+      return st.startDate || '';
+    }
+
+    function setItemDate(it, d) {
+      const k = itemKey(it);
+      if (!k) return;
+      const st = loadStore();
+      const val = String(d || '').trim();
+      if (val) {
+        st.map[k] = val;
+        if (!st.dateList.includes(val)) st.dateList.push(val);
+      } else {
+        delete st.map[k];
+      }
+      saveStore(st);
+    }
+
+    function toggleKeyOnDate(k, d, checked) {
+      if (!k || !d) return;
+      const st = loadStore();
+      if (checked) {
+        st.map[k] = d;
+        if (!st.dateList.includes(d)) st.dateList.push(d);
+      } else if (st.map[k] === d) {
+        delete st.map[k];
+      }
+      saveStore(st);
+    }
+
+    function dayIndexOf(d) {
+      const all = getAllDates();
+      const idx = all.indexOf(d);
+      return idx >= 0 ? (idx + 1) : 0;
+    }
+
+    return {
+      fmt: fmtSchedDate,
+      loadStore,
+      itemKey,
+      eventKey,
+      getStartDate,
+      setStartDate,
+      addDate,
+      getAllDates,
+      getItemDate,
+      getEventDate,
+      setItemDate,
+      toggleKeyOnDate,
+      dayIndexOf
+    };
+  })();
+
+  /* ---------- ৩. মাস্টার শিডিউল (১, ২, ৩... এডিটেবল ক্রম, তারিখ-সময় অটো-সর্ট ও ২-কলাম ১-পাতা প্রিন্ট) ---------- */
+  function buildScheduleCompactHtml(filterDate) {
+    const hd = effHeader();
+    const tlAll = SA.Rules.getScheduleTimeline(false);
+    const rows = tlAll.map(it => {
+      const d = SA.SchedDates.getItemDate(it);
+      return Object.assign({}, it, { _date: d, _dateFmt: fmtSchedDate(d) });
+    }).filter(it => !filterDate || filterDate === 'all' || it._date === filterDate);
+
+    if (!rows.length) return null;
+
+    // Build flat display items including Day Divider headers
+    const flat = [];
+    let lastDate = null;
+    rows.forEach(it => {
+      const dKey = it._date || '—';
+      if (dKey !== lastDate) {
+        const dayNo = SA.SchedDates.dayIndexOf(it._date);
+        flat.push({
+          _isDayHdr: true,
+          label: it._date ? `📅 দিন ${dayNo || 1} : ${it._dateFmt}` : '📅 নির্ধারিত সময়সূচি'
+        });
+        lastDate = dKey;
+      }
+      flat.push(it);
+    });
+
+    const half = Math.ceil(flat.length / 2);
+    const leftCol = flat.slice(0, half);
+    const rightCol = flat.slice(half);
+
+    const renderColTbl = list => `
+      <table class="cp-tbl">
+        <thead><tr><th style="width:10%">ক্রম</th><th style="width:20%">সময়</th><th style="width:70%">প্রতিযোগিতা ও বিভাগ</th></tr></thead>
+        <tbody>
+          ${list.map(it => {
+            if (it._isDayHdr) {
+              return `<tr class="cp-day"><td colspan="3">${SA.esc(it.label)}</td></tr>`;
+            }
+            if (it.kind === 'break') {
+              return `<tr class="cp-brk"><td style="text-align:center"><b>${it.seqNo}</b></td><td style="white-space:nowrap">${SA.esc(it.displayTime)}</td><td><b>⏸️ ${SA.esc(it.title || 'বিরতি')}</b></td></tr>`;
+            }
+            const catSec = `${SA.Rules.catLabel(it.cat)}${it.sec ? ' ' + SA.Rules.secLabel(it.cat, it.sec, false) : ''}`;
+            return `<tr>
+              <td style="text-align:center"><b>${it.seqNo}</b></td>
+              <td style="white-space:nowrap;text-align:center">${SA.esc(it.displayTime)}</td>
+              <td><b>${SA.esc(it.ev)}</b> <span class="cp-cat">(${SA.esc(catSec)})</span></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>`;
+
+    const subTag = (filterDate && filterDate !== 'all')
+      ? `১-পাতা কমপ্যাক্ট মাস্টার শিডিউল (${fmtSchedDate(filterDate)})`
+      : `১-পাতা কমপ্যাক্ট মাস্টার শিডিউল (মোট ${rows.length}টি পর্ব • ২-কলাম)`;
+
+    return `<style>
+      @page{size:A4 portrait;margin:5mm}
+      .cp-grid{display:grid;grid-template-columns:1fr 1fr;gap:3.5mm;align-items:start}
+      .cp-tbl{width:100%;border-collapse:collapse;font-size:10.2px}
+      .cp-tbl th{background:#1e3a8a!important;color:#ffffff!important;font-size:9.8px;padding:2.8px 4px;text-align:center;border:1px solid #0f172a}
+      .cp-tbl td{padding:2.3px 4px;border:1px solid #334155;line-height:1.18}
+      .cp-cat{color:#334155;font-size:9.3px;font-weight:600}
+      .cp-day td{background:#fef3c7!important;color:#78350f!important;font-weight:900;text-align:center;font-size:10.5px;padding:3px 4px;border:1.2px solid #b45309}
+      .cp-brk td{background:#f0fdf4!important;color:#14532d!important}
+    </style>
+    <div class="pg">
+      ${renderTricolorLetterhead({
+        title: SA.esc(hd.h),
+        sub1: `${SA.esc(hd.unitName)}${hd.v ? ' • ' + SA.esc(hd.v) : ''}${hd.d ? ' • ' + SA.esc(hd.d) : ''}`,
+        sub2: subTag,
+        rightHtml: `<img class="tri-qr" src="${SA.QR.toSvgDataUrl(JSON.stringify({ t: 'sa_sched', u: hd.unitName }), 2)}" alt="QR">`,
+        compact: true
+      })}
+      <div class="cp-grid">
+        <div>${renderColTbl(leftCol)}</div>
+        <div>${rightCol.length ? renderColTbl(rightCol) : ''}</div>
+      </div>
+    </div>`;
+  }
+
   function buildScheduleHtml() {
     const hd = effHeader();
     const aths = scopedAthletes().filter(a => a.chest);
     const ms = SA.Rules.getMasterSchedule() || {};
     const tl = SA.Rules.getScheduleTimeline(false);
-    const defDate = ms.startDate || hd.d || '';
+    const defDate = SA.SchedDates.getStartDate() || hd.d || '';
 
     const chestCount = {};
     aths.forEach(a => { chestCount[a.chest] = (a.events || []).length; });
@@ -2011,8 +2256,8 @@
     tl.forEach((it, i) => {
       const zObj = it.kind === 'event' ? SA.Rules.zoneObj(it.zone || SA.Rules.zoneOf(it.cat, it.ev)) : { icon: '⏸️', label: 'বিশেষ / বিরতি' };
       const stTxt = { pending: 'বাকি', calling: 'কলিং', running: 'চলছে', done: 'সম্পন্ন' }[it.status] || 'বাকি';
-      const rawItem = (ms.items && ms.items[it.rawIdx]) || {};
-      const dispDate = fmtSchedDate(it.customDate || rawItem.customDate || defDate);
+      const itemDt = SA.SchedDates.getItemDate(it) || defDate;
+      const dispDate = fmtSchedDate(itemDt);
       if (it.kind === 'break') {
         rows += `<tr style="background:#fffbeb">
           <td style="text-align:center"><b>${it.seqNo}</b></td>
@@ -2028,8 +2273,7 @@
       let clashTag = '';
       const prevEv = i > 0 ? tl[i - 1] : null;
       if (prevEv && prevEv.kind === 'event') {
-        const prevRaw = (ms.items && ms.items[prevEv.rawIdx]) || {};
-        const prevDate = fmtSchedDate(prevEv.customDate || prevRaw.customDate || defDate);
+        const prevDate = fmtSchedDate(SA.SchedDates.getItemDate(prevEv) || defDate);
         if (prevDate === dispDate) {
           const prevSet = new Set(chestsForItem(prevEv).map(a => a.chest));
           const common = list.filter(a => prevSet.has(a.chest)).map(a => a.chest);
@@ -4048,8 +4292,8 @@
         <div class="unit-card" style="background:var(--pale);margin-top:10px">
           <div class="grid-4">
             <div>
-              <label class="mu">ডিফল্ট তারিখ (Day 1)</label>
-              <input id="ms-start-date" type="date" value="${SA.esc(ms.startDate || '')}" onchange="SA.Print.setMsConfig('startDate',this.value)">
+              <label class="mu">ডিফল্ট তারিখ (দিন ১)</label>
+              <input id="ms-start-date" type="date" value="${SA.esc(SA.SchedDates.getStartDate())}" onchange="SA.Print.setMsStartDate(this.value)">
             </div>
             <div>
               <label class="mu">শুরুর সময় (Start Time)</label>
@@ -4061,12 +4305,55 @@
                 ${[5, 10, 15, 20, 30].map(m => `<option value="${m}"${Number(ms.slotMins) === m ? ' selected' : ''}>${m} মিনিট</option>`).join('')}
               </select>
             </div>
-            <div class="row-gap" style="align-items:flex-end;padding-bottom:8px">
-              <button type="button" class="b s p" onclick="SA.Print.previewSchedule()">🖨️ মাস্টার শিডিউল A4</button>
-              <button type="button" class="b s" onclick="SA.Print.setSheetOpt('qrZone','master');SA.Print.previewZoneQrCards()">🏷️ এই ক্রমে QR প্রিন্ট</button>
-              <button type="button" class="b s d" onclick="SA.Print.resetMsOrder()" title="মূল ডিফল্ট ক্রমে ফিরিয়ে আনুন">↺ রিসেট</button>
+            <div class="row-gap" style="align-items:flex-end;padding-bottom:8px;flex-wrap:wrap">
+              <button type="button" class="b s p" onclick="SA.Print.sortMsByDateTime()" title="তারিখ ও সময় অনুযায়ী সব ইভেন্ট স্বয়ংক্রিয়ভাবে পরপর সাজান">🕒 তারিখ-সময় সাজান</button>
+              <button type="button" class="b s p" onclick="SA.Print.previewScheduleCompact()" title="একটিই A4 পাতায় ২-কলামে ৪০–৫০টি ইভেন্ট প্রিন্ট">🖨️ ১-পাতা কমপ্যাক্ট A4</button>
+              <button type="button" class="b s" onclick="SA.Print.previewSchedule()">📋 বিস্তারিত A4</button>
+              <button type="button" class="b s" onclick="SA.Print.setSheetOpt('qrZone','master');SA.Print.previewZoneQrCards()">🏷️ QR প্রিন্ট</button>
+              <button type="button" class="b s d" onclick="SA.Print.resetMsOrder()" title="মূল ডিফল্ট ক্রমে ফিরিয়ে আনুন">↺</button>
             </div>
           </div>
+
+          ${(() => {
+            const allDates = SA.SchedDates.getAllDates();
+            if (!ST.schedPickDate || !allDates.includes(ST.schedPickDate)) ST.schedPickDate = allDates[0] || '';
+            const selD = ST.schedPickDate;
+            const visibleItems = tlAll.filter(x => !x.hidden);
+            return `
+            <div style="border-top:1px dashed var(--bd);margin-top:8px;padding-top:8px">
+              <div class="row-between" style="gap:6px;flex-wrap:wrap;margin-bottom:6px">
+                <b style="color:var(--h);font-size:13px">📅 তারিখ অনুযায়ী ইভেন্ট নির্ধারণ (২/৩ দিনের খেলার জন্য — কলিং-এ অটো আলাদা হবে)</b>
+                <div class="row-gap" style="gap:5px">
+                  <input id="ms-new-date-in" type="date" style="width:auto;min-height:28px;padding:2px 6px;margin:0;font-size:12px">
+                  <button type="button" class="b s p" onclick="SA.Print.addMsDate()">+ তারিখ যোগ</button>
+                </div>
+              </div>
+              ${allDates.length ? `
+                <div class="row-gap" style="gap:6px;margin-bottom:6px;align-items:center">
+                  <span class="mu" style="font-size:12px;font-weight:700">তারিখ বাছুন:</span>
+                  <select onchange="SA.Print.setSchedPickDate(this.value)" style="width:auto;min-height:30px;padding:2px 8px;margin:0;font-size:12.5px;font-weight:700">
+                    ${allDates.map((d, di) => `<option value="${SA.esc(d)}"${d === selD ? ' selected' : ''}>দিন ${di + 1} — ${SA.esc(SA.SchedDates.fmt(d))}</option>`).join('')}
+                  </select>
+                  <button type="button" class="b s" onclick="SA.Print.previewScheduleCompact('${SA.esc(selD)}')" style="min-height:28px;font-size:11.5px">🖨️ শুধু এই দিনের শিডিউল</button>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:5px;max-height:135px;overflow-y:auto;padding:6px;border-radius:8px;background:var(--cd-solid);border:1px solid var(--bd)">
+                  ${visibleItems.map(it => {
+                    const k = SA.SchedDates.itemKey(it);
+                    const curD = SA.SchedDates.getItemDate(it);
+                    const isChecked = curD === selD;
+                    const otherDay = (curD && curD !== selD) ? SA.SchedDates.dayIndexOf(curD) : 0;
+                    const lbl = it.kind === 'break'
+                      ? `⏸️ ${it.title}`
+                      : `${it.ev} (${SA.Rules.catLabel(it.cat)}${it.sec ? ' ' + SA.Rules.secLabel(it.cat, it.sec, false) : ''})`;
+                    return `<label style="display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:7px;border:1px solid ${isChecked ? 'var(--acc)' : 'var(--bd)'};background:${isChecked ? 'var(--hv)' : 'var(--pale)'};font-size:11.5px;font-weight:700;cursor:pointer">
+                      <input type="checkbox"${isChecked ? ' checked' : ''} onchange="SA.Print.toggleMsDateItem('${SA.esc(k)}','${SA.esc(selD)}',this.checked)" style="width:14px;height:14px;min-height:14px;margin:0;accent-color:var(--pri)">
+                      <span>${SA.esc(lbl)}</span>
+                      ${otherDay ? `<span class="badge warn" style="font-size:9.5px;padding:1px 4px">দিন ${otherDay}</span>` : ''}
+                    </label>`;
+                  }).join('')}
+                </div>` : `<div class="mu" style="font-size:12px">ওপরে <b>ডিফল্ট তারিখ (দিন ১)</b> বা <b>+ তারিখ যোগ</b> দিয়ে ২য়/৩য় দিনের তারিখ যুক্ত করলে এখানে ড্রপডাউন থেকে ওই দিনের ইভেন্টগুলোতে টিক দিতে পারবেন।</div>`}
+            </div>`;
+          })()}
 
           <div style="border-top:1px dashed var(--bd);margin-top:6px;padding-top:8px">
             <div class="mu" style="font-weight:700;margin-bottom:4px">➕ শিডিউলে নতুন বিরতি / উদ্বোধন / বিশেষ পর্ব যোগ করুন:</div>
@@ -4104,7 +4391,7 @@
               return `<tr style="${it.hidden ? 'opacity:0.45' : isBrk ? 'background:rgba(245,158,11,0.10)' : ''}">
                 <td style="text-align:center"><b>${it.hidden ? '—' : '#' + it.seqNo}</b></td>
                 <td>
-                  <input type="date" value="${SA.esc((ms.items[it.rawIdx] && ms.items[it.rawIdx].customDate) || it.customDate || ms.startDate || '')}" style="min-height:30px;padding:2px 4px;margin:0;font-size:11.5px" onchange="SA.Print.setMsCustomDate(${it.rawIdx},this.value)" title="এই ইভেন্টের তারিখ বাছুন (২/৩ দিনের খেলার জন্য)">
+                  <input type="date" value="${SA.esc(SA.SchedDates.getItemDate(it))}" style="min-height:30px;padding:2px 4px;margin:0;font-size:11.5px" onchange="SA.Print.setMsCustomDate(${it.rawIdx},this.value)" title="এই ইভেন্টের তারিখ বাছুন (২/৩ দিনের খেলার জন্য)">
                 </td>
                 <td>
                   <input value="${SA.esc(it.customTime || '')}" placeholder="${SA.esc(it.autoTime)}" style="min-height:30px;padding:3px 6px;margin:0;font-size:12px" onchange="SA.Print.setMsCustomTime(${it.rawIdx},this.value)" title="নিজস্ব সময় লিখুন (ফাঁকা রাখলে অটো সময় দেখাবে)">
@@ -5255,11 +5542,64 @@
       ms.items[idx].customTime = String(val || '').trim();
       await SA.Rules.saveMasterSchedule(ms);
     },
+    async setMsStartDate(val) {
+      SA.SchedDates.setStartDate(val);
+      const ms = SA.Rules.getMasterSchedule();
+      ms.startDate = String(val || '').trim();
+      await SA.Rules.saveMasterSchedule(ms);
+      SA.toast('ডিফল্ট তারিখ সেভ হয়েছে ✔');
+      SA.Shell.render();
+    },
+    addMsDate() {
+      const el = $('ms-new-date-in');
+      const val = (el && el.value) ? String(el.value).trim() : '';
+      if (!val) return SA.toast('আগে ক্যালেন্ডার থেকে একটি তারিখ বাছুন।');
+      SA.SchedDates.addDate(val);
+      ST.schedPickDate = val;
+      SA.toast(`তারিখ ${SA.SchedDates.fmt(val)} যুক্ত হয়েছে ✔`);
+      SA.Shell.render();
+    },
+    setSchedPickDate(d) {
+      ST.schedPickDate = String(d || '').trim();
+      SA.Shell.render();
+    },
+    toggleMsDateItem(itemKey, dateVal, checked) {
+      SA.SchedDates.toggleKeyOnDate(itemKey, dateVal, checked);
+      SA.Shell.render();
+    },
     async setMsCustomDate(idx, val) {
       const ms = SA.Rules.getMasterSchedule();
       if (!ms.items[idx]) return;
-      ms.items[idx].customDate = String(val || '').trim();
+      const d = String(val || '').trim();
+      SA.SchedDates.setItemDate(ms.items[idx], d);
+      ms.items[idx].customDate = d;
       await SA.Rules.saveMasterSchedule(ms);
+      SA.toast(d ? `তারিখ ${SA.SchedDates.fmt(d)} সেভ হয়েছে ✔` : 'তারিখ ডিফল্টে ফিরেছে');
+      SA.Shell.render();
+    },
+    async sortMsByDateTime() {
+      const ms = SA.Rules.getMasterSchedule();
+      if (!ms || !Array.isArray(ms.items) || !ms.items.length) return;
+      const tlAll = SA.Rules.getScheduleTimeline(true);
+      const timeByRaw = new Map();
+      tlAll.forEach(it => {
+        const t = it.customTime || it.autoTime || it.displayTime || '';
+        timeByRaw.set(it.rawIdx, parseTimeToMins(t));
+      });
+      const indexed = ms.items.map((item, rawIdx) => ({
+        item,
+        rawIdx,
+        d: SA.SchedDates.getItemDate(item) || '9999-99-99',
+        t: timeByRaw.has(rawIdx) ? timeByRaw.get(rawIdx) : 9999
+      }));
+      indexed.sort((a, b) => a.d.localeCompare(b.d) || (a.t - b.t) || (a.rawIdx - b.rawIdx));
+      ms.items = indexed.map(x => x.item);
+      await SA.Rules.saveMasterSchedule(ms);
+      SA.toast('🕒 তারিখ ও সময় অনুযায়ী মাস্টার শিডিউল পরপর সাজানো হয়েছে ✔');
+      SA.Shell.render();
+    },
+    previewScheduleCompact(filterDate) {
+      showPreview(buildScheduleCompactHtml(filterDate || 'all'), '১-পাতা কমপ্যাক্ট মাস্টার শিডিউল (A4)');
     },
     async toggleMsHide(idx) {
       const ms = SA.Rules.getMasterSchedule();

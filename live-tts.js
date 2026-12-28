@@ -323,6 +323,7 @@
     evIdx: 0,
     evKey: lsGet('sa_v2_ev_key', ''),
     callFilter: 'all',  // 'all' | 'active' | 'pending' | 'done'
+    callDateFilter: lsGet('sa_v2_call_date_filter', 'auto'), // 'auto' | 'all' | 'YYYY-MM-DD'
     pipeTab: 'call1',   // 'call1' | 'call2' | 'call3' | 'active'
     autoAdvanceCall1: lsGet('sa_v2_auto_adv_c1', '1') !== '0',
     lastMovedBanner: null, // { evKey, label, fromStage, toStage, callNo }
@@ -3009,15 +3010,31 @@
     return 'active';
   }
 
+  function getActiveCallDateFilter() {
+    const dates = (SA.SchedDates && SA.SchedDates.getAllDates) ? SA.SchedDates.getAllDates() : [];
+    if (!dates.length) return 'all';
+    if (ST.callDateFilter === 'all') return 'all';
+    if (ST.callDateFilter && ST.callDateFilter !== 'auto' && dates.includes(ST.callDateFilter)) {
+      return ST.callDateFilter;
+    }
+    // Auto-select today's date if it matches one of the schedule dates, otherwise 'all'
+    const today = new Date().toISOString().slice(0, 10);
+    if (dates.includes(today)) return today;
+    return dates.length > 1 ? dates[0] : 'all';
+  }
+
   function eventsInPipeTab(allEv, tab) {
+    const activeDate = getActiveCallDateFilter();
     return (allEv || []).map((x, idx) => ({
       item: x,
       idx,
       key: evKeyOf(x),
       stage: getEventPipeStage(x[0], x[1], x[2]),
       rec: ST.calls[evKeyOf(x)] || {},
-      meta: SA.Rules.eventScheduleMeta(x[0], x[1], x[2])
+      meta: SA.Rules.eventScheduleMeta(x[0], x[1], x[2]),
+      schedDate: (SA.SchedDates && SA.SchedDates.getEventDate) ? SA.SchedDates.getEventDate(x[0], x[1], x[2]) : ''
     })).filter(o => {
+      if (activeDate && activeDate !== 'all' && o.schedDate && o.schedDate !== activeDate) return false;
       if (tab === 'call1') return o.stage === 'call1';
       if (tab === 'call2') return o.stage === 'call2';
       if (tab === 'call3') return o.stage === 'call3';
@@ -4281,6 +4298,18 @@ function buildCallScript(callNo, item, opts = {}) {
     return `
       ${renderVoiceStudioBar()}
 
+      ${(() => {
+        const allDates = (SA.SchedDates && SA.SchedDates.getAllDates) ? SA.SchedDates.getAllDates() : [];
+        if (!allDates.length) return '';
+        const curD = getActiveCallDateFilter();
+        return `
+        <div class="row-gap" style="margin:6px 0 6px;padding:6px 9px;border-radius:10px;background:var(--pale);border:1px solid var(--acc);align-items:center">
+          <span class="mu" style="font-size:12px;font-weight:800;color:var(--h)">📅 দিনের তালিকা:</span>
+          <button type="button" class="b s${curD === 'all' ? ' on' : ''}" onclick="SA.LiveTTS.setCallDateFilter('all')" style="min-height:28px;padding:2px 9px;font-size:12px">সব দিন</button>
+          ${allDates.map((d, di) => `<button type="button" class="b s${curD === d ? ' on' : ''}" onclick="SA.LiveTTS.setCallDateFilter('${SA.esc(d)}')" style="min-height:28px;padding:2px 9px;font-size:12px">দিন ${di + 1}: ${SA.esc(SA.SchedDates.fmt(d))}</button>`).join('')}
+        </div>`;
+      })()}
+
       <!-- ৪-ধাপের ধারাবাহিক কলিং পাইপলাইন ট্যাব বার -->
       <div class="pipe-tabs" role="tablist">
         <button type="button" class="pipe-tab${ST.pipeTab === 'call1' ? ' on' : ''}" onclick="SA.LiveTTS.setPipeTab('call1')">
@@ -5325,6 +5354,17 @@ function buildCallScript(callNo, item, opts = {}) {
     formatSpokenCatSec,
     STANDARD_CLASS_OPTIONS,
     setCallFilter(f) { ST.callFilter = f || 'all'; SA.Shell.render(); },
+    setCallDateFilter(d) {
+      ST.callDateFilter = String(d || 'all');
+      lsSet('sa_v2_call_date_filter', ST.callDateFilter);
+      const list = eventsInPipeTab(SA.Rules.allEvents(), ST.pipeTab);
+      if (list.length) {
+        ST.evIdx = list[0].idx;
+        ST.evKey = list[0].key;
+        lsSet('sa_v2_ev_key', ST.evKey);
+      }
+      SA.Shell.render();
+    },
     setEvIdx(i) {
       const all = SA.Rules.allEvents();
       const idx = Math.max(0, Math.min(Math.max(0, all.length - 1), Number(i) || 0));
