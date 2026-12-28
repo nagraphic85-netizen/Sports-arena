@@ -1982,10 +1982,19 @@
   }
 
   /* ---------- ৩. মাস্টার শিডিউল (১, ২, ৩... এডিটেবল ক্রম, বিরতি ও ক্ল্যাশ সতর্কতা) ---------- */
+  function fmtSchedDate(d) {
+    const s = String(d || '').trim();
+    if (!s) return '—';
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+    return m ? `${m[3]}-${m[2]}-${m[1]}` : s;
+  }
+
   function buildScheduleHtml() {
     const hd = effHeader();
     const aths = scopedAthletes().filter(a => a.chest);
+    const ms = SA.Rules.getMasterSchedule() || {};
     const tl = SA.Rules.getScheduleTimeline(false);
+    const defDate = ms.startDate || hd.d || '';
 
     const chestCount = {};
     aths.forEach(a => { chestCount[a.chest] = (a.events || []).length; });
@@ -2002,9 +2011,12 @@
     tl.forEach((it, i) => {
       const zObj = it.kind === 'event' ? SA.Rules.zoneObj(it.zone || SA.Rules.zoneOf(it.cat, it.ev)) : { icon: '⏸️', label: 'বিশেষ / বিরতি' };
       const stTxt = { pending: 'বাকি', calling: 'কলিং', running: 'চলছে', done: 'সম্পন্ন' }[it.status] || 'বাকি';
+      const rawItem = (ms.items && ms.items[it.rawIdx]) || {};
+      const dispDate = fmtSchedDate(it.customDate || rawItem.customDate || defDate);
       if (it.kind === 'break') {
         rows += `<tr style="background:#fffbeb">
           <td style="text-align:center"><b>${it.seqNo}</b></td>
+          <td style="white-space:nowrap;text-align:center;font-size:10px"><b>${SA.esc(dispDate)}</b></td>
           <td style="white-space:nowrap"><b>${SA.esc(it.displayTime)}</b></td>
           <td colspan="3"><b>${SA.esc(it.title || 'বিরতি / বিশেষ পর্ব')}</b>${it.subtitle ? ` — <span style="font-size:10.5px">${SA.esc(it.subtitle)}</span>` : ''}</td>
           <td style="text-align:center;font-size:10px">${stTxt}</td>
@@ -2016,15 +2028,20 @@
       let clashTag = '';
       const prevEv = i > 0 ? tl[i - 1] : null;
       if (prevEv && prevEv.kind === 'event') {
-        const prevSet = new Set(chestsForItem(prevEv).map(a => a.chest));
-        const common = list.filter(a => prevSet.has(a.chest)).map(a => a.chest);
-        if (common.length) {
-          clashes.push(`#${prevEv.seqNo} ও #${it.seqNo}: চেস্ট ${common.join(', ')}`);
-          clashTag = `<div class="red" style="font-size:9.5px">⚠️ পরপর স্লটে ক্ল্যাশ (#${prevEv.seqNo}): ${common.join(', ')}</div>`;
+        const prevRaw = (ms.items && ms.items[prevEv.rawIdx]) || {};
+        const prevDate = fmtSchedDate(prevEv.customDate || prevRaw.customDate || defDate);
+        if (prevDate === dispDate) {
+          const prevSet = new Set(chestsForItem(prevEv).map(a => a.chest));
+          const common = list.filter(a => prevSet.has(a.chest)).map(a => a.chest);
+          if (common.length) {
+            clashes.push(`#${prevEv.seqNo} ও #${it.seqNo}: চেস্ট ${common.join(', ')}`);
+            clashTag = `<div class="red" style="font-size:9.5px">⚠️ পরপর স্লটে ক্ল্যাশ (#${prevEv.seqNo}): ${common.join(', ')}</div>`;
+          }
         }
       }
       rows += `<tr>
         <td style="text-align:center"><b>${it.seqNo}</b></td>
+        <td style="white-space:nowrap;text-align:center;font-size:10px">${SA.esc(dispDate)}</td>
         <td style="white-space:nowrap">${SA.esc(it.displayTime)}</td>
         <td><b>${SA.esc(it.ev)}</b> (${SA.esc(SA.Rules.catLabel(it.cat))}${it.sec ? ' ' + SA.esc(SA.Rules.secLabel(it.cat, it.sec, false)) : ''})${it.note ? `<br><span style="font-size:9.5px;color:#475569">${SA.esc(it.note)}</span>` : ''}${clashTag}</td>
         <td style="font-size:10px;text-align:center">${SA.esc(zObj.label)}</td>
@@ -2038,13 +2055,13 @@
         ${renderTricolorLetterhead({
           title: SA.esc(hd.h),
           sub1: `${SA.esc(hd.unitName)}${hd.v ? ' • ' + SA.esc(hd.v) : ''}${hd.d ? ' • ' + SA.esc(hd.d) : ''}`,
-          sub2: 'মাস্টার শিডিউল (১, ২, ৩... ক্রমানুসারে • QR ও মাইকিং সিঙ্কড)',
+          sub2: 'মাস্টার শিডিউল (তারিখ ও ১, ২, ৩... ক্রমানুসারে • QR ও মাইকিং সিঙ্কড)',
           rightHtml: `<img class="tri-qr" src="${SA.QR.toSvgDataUrl(JSON.stringify({ t: 'sa_sched', u: hd.unitName }), 2)}" alt="QR">`
         })}
         ${clashes.length ? `<div style="border:1.5px solid #dc2626;background:#fef2f2;color:#991b1b;padding:4px 8px;border-radius:4px;font-size:10.5px;margin-bottom:5px">⚠️ <b>ডাবল-ইভেন্ট ক্ল্যাশ সতর্কতা:</b> ${SA.esc(clashes.join(' | '))}</div>` : ''}
         <table>
-          <thead><tr><th style="width:6%">ক্রম</th><th style="width:12%">সময়</th><th style="width:36%">ইভেন্ট ও বিভাগ</th><th style="width:15%">জোন</th><th style="width:23%">চেস্ট তালিকা</th><th style="width:8%">অবস্থা</th></tr></thead>
-          <tbody>${rows || '<tr><td colspan="6" style="text-align:center">কোনো ইভেন্ট নেই</td></tr>'}</tbody>
+          <thead><tr><th style="width:5%">ক্রম</th><th style="width:11%">তারিখ</th><th style="width:11%">সময়</th><th style="width:33%">ইভেন্ট ও বিভাগ</th><th style="width:13%">জোন</th><th style="width:20%">চেস্ট তালিকা</th><th style="width:7%">অবস্থা</th></tr></thead>
+          <tbody>${rows || '<tr><td colspan="7" style="text-align:center">কোনো ইভেন্ট নেই</td></tr>'}</tbody>
         </table>
         <p style="font-size:10px;margin-top:4px"><span class="red">লাল চেস্ট নম্বর</span> = একাধিক ইভেন্টে অংশগ্রহণকারী প্রতিযোগী। QR কন্ট্রোল কার্ড ও মাইক ঘোষণা এই একই ক্রম অনুসরণ করে।</p>
       </div>`;
@@ -4029,7 +4046,11 @@
         </div>
 
         <div class="unit-card" style="background:var(--pale);margin-top:10px">
-          <div class="grid-3">
+          <div class="grid-4">
+            <div>
+              <label class="mu">ডিফল্ট তারিখ (Day 1)</label>
+              <input id="ms-start-date" type="date" value="${SA.esc(ms.startDate || '')}" onchange="SA.Print.setMsConfig('startDate',this.value)">
+            </div>
             <div>
               <label class="mu">শুরুর সময় (Start Time)</label>
               <input id="ms-start-time" type="time" value="${SA.esc(ms.startTime || '10:30')}" onchange="SA.Print.setMsConfig('startTime',this.value)">
@@ -4064,7 +4085,7 @@
 
         <div class="tw" style="margin-top:8px">
           <table>
-            <tr><th style="width:6%">ক্রম</th><th style="width:14%">সময়</th><th>ইভেন্ট / পর্ব ও জোন</th><th style="width:9%">প্রতিযোগী</th><th style="width:11%">অবস্থা</th><th style="width:24%">ক্রম বদল ও অ্যাকশন</th></tr>
+            <tr><th style="width:5%">ক্রম</th><th style="width:14%">তারিখ</th><th style="width:12%">সময়</th><th>ইভেন্ট / পর্ব ও জোন</th><th style="width:8%">প্রতিযোগী</th><th style="width:10%">অবস্থা</th><th style="width:22%">ক্রম বদল ও অ্যাকশন</th></tr>
             ${tlAll.map((it, idx) => {
               const isBrk = it.kind === 'break';
               const zObj = isBrk ? { icon: '⏸️', label: 'বিশেষ/বিরতি' } : SA.Rules.zoneObj(it.zone || SA.Rules.zoneOf(it.cat, it.ev));
@@ -4082,6 +4103,9 @@
               }
               return `<tr style="${it.hidden ? 'opacity:0.45' : isBrk ? 'background:rgba(245,158,11,0.10)' : ''}">
                 <td style="text-align:center"><b>${it.hidden ? '—' : '#' + it.seqNo}</b></td>
+                <td>
+                  <input type="date" value="${SA.esc((ms.items[it.rawIdx] && ms.items[it.rawIdx].customDate) || it.customDate || ms.startDate || '')}" style="min-height:30px;padding:2px 4px;margin:0;font-size:11.5px" onchange="SA.Print.setMsCustomDate(${it.rawIdx},this.value)" title="এই ইভেন্টের তারিখ বাছুন (২/৩ দিনের খেলার জন্য)">
+                </td>
                 <td>
                   <input value="${SA.esc(it.customTime || '')}" placeholder="${SA.esc(it.autoTime)}" style="min-height:30px;padding:3px 6px;margin:0;font-size:12px" onchange="SA.Print.setMsCustomTime(${it.rawIdx},this.value)" title="নিজস্ব সময় লিখুন (ফাঁকা রাখলে অটো সময় দেখাবে)">
                 </td>
@@ -5229,6 +5253,12 @@
       const ms = SA.Rules.getMasterSchedule();
       if (!ms.items[idx]) return;
       ms.items[idx].customTime = String(val || '').trim();
+      await SA.Rules.saveMasterSchedule(ms);
+    },
+    async setMsCustomDate(idx, val) {
+      const ms = SA.Rules.getMasterSchedule();
+      if (!ms.items[idx]) return;
+      ms.items[idx].customDate = String(val || '').trim();
       await SA.Rules.saveMasterSchedule(ms);
     },
     async toggleMsHide(idx) {
