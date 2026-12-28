@@ -38,11 +38,11 @@
     { id: 'deep_teal',       name: 'ডিপ টিল',         grp: 'blue',   frame: '#115e59', num: '#0f766e' },
     { id: 'peacock_blue',    name: 'ময়ূরকণ্ঠী',        grp: 'blue',   frame: '#0f4c5c', num: '#0891b2' },
     // অরেঞ্জ ও সোনালি (৫টি)
-    { id: 'c_orange_gold',   name: 'রয়্যাল অরেঞ্জ-গোল্ড',    grp: 'orange', pri: '#EA580C', dark: '#9A3412', acc: '#F59E0B', bg: '#FFF9F2', ink: '#431407' },
-    { id: 'c_amber_bronze',  name: 'অ্যাম্বার ব্রোঞ্জ',        grp: 'orange', pri: '#D97706', dark: '#92400E', acc: '#FBBF24', bg: '#FFFBEB', ink: '#451A03' },
-    { id: 'c_tangerine_nv',  name: 'ট্যানজারিন নেভি',         grp: 'orange', pri: '#F97316', dark: '#1E3A8A', acc: '#FDE047', bg: '#FFF7ED', ink: '#0F172A' },
-    { id: 'c_sunset_mrn',    name: 'সানসেট ম্যারুন',          grp: 'orange', pri: '#C2410C', dark: '#7C2D12', acc: '#EAB308', bg: '#FEF6EE', ink: '#4A1508' },
-    { id: 'c_marigold_iv',   name: 'ম্যারিগোল্ড আইভরি',       grp: 'orange', pri: '#B45309', dark: '#78350F', acc: '#FCD34D', bg: '#FFFDF7', ink: '#451A03' },
+    { id: 'c_orange_gold',   name: 'রয়্যাল অরেঞ্জ-গোল্ড',    grp: 'warm',   frame: '#EA580C', num: '#9A3412' },
+    { id: 'c_amber_bronze',  name: 'অ্যাম্বার ব্রোঞ্জ',        grp: 'warm',   frame: '#D97706', num: '#92400E' },
+    { id: 'c_tangerine_nv',  name: 'ট্যানজারিন নেভি',         grp: 'warm',   frame: '#F97316', num: '#1E3A8A' },
+    { id: 'c_sunset_mrn',    name: 'সানসেট ম্যারুন',          grp: 'warm',   frame: '#C2410C', num: '#7C2D12' },
+    { id: 'c_marigold_iv',   name: 'ম্যারিগোল্ড আইভরি',       grp: 'warm',   frame: '#B45309', num: '#78350F' },
     // লাল ও ম্যারুন (৮টি)
     { id: 'crimson_red',     name: 'ক্রিমসন রেড',      grp: 'red',    frame: '#b91c1c', num: '#dc2626' },
     { id: 'royal_maroon',    name: 'রয়্যাল ম্যারুন',    grp: 'red',    frame: '#7f1d1d', num: '#b91c1c' },
@@ -84,7 +84,7 @@
 
   const CHEST_PRESET_MAP = Object.fromEntries(CHEST_COLOR_PRESETS.map(p => [p.id, p]));
 
-  const CHEST_DIVS = [
+  const DEFAULT_CHEST_DIVS = [
     { key: 'boys:A',  cat: 'boys',  sec: 'A', label: 'বালক ক',      defPreset: 'cobalt_blue' },
     { key: 'boys:B',  cat: 'boys',  sec: 'B', label: 'বালক খ',      defPreset: 'ocean_cyan' },
     { key: 'boys:C',  cat: 'boys',  sec: 'C', label: 'বালক গ',      defPreset: 'royal_navy' },
@@ -95,12 +95,68 @@
     { key: 'cult:B',  cat: 'cult',  sec: 'B', label: 'সাংস্কৃতিক খ', defPreset: 'amethyst_violet' },
     { key: 'teach:',  cat: 'teach', sec: '',  label: 'শিক্ষক',       defPreset: 'burnt_orange' }
   ];
+  const DEFAULT_CHEST_DIV_MAP = Object.fromEntries(DEFAULT_CHEST_DIVS.map(d => [d.key, d]));
+
+  const AUTO_DIV_PRESET_POOL = [
+    'cobalt_blue', 'crimson_red', 'emerald_green', 'royal_purple', 'burnt_orange',
+    'ocean_cyan', 'hot_rose', 'forest_green', 'indigo_royal', 'amber_gold',
+    'royal_navy', 'wine_burgundy', 'jade_green', 'magenta_pink', 'terracotta',
+    'deep_teal', 'ruby_red', 'leaf_green', 'amethyst_violet', 'obsidian_gold'
+  ];
+
+  function getChestDivs() {
+    const out = [];
+    const seen = new Set();
+    const pushDiv = (cat, sec, label) => {
+      const c = String(cat || 'boys');
+      const s = String(sec || '');
+      const key = `${c}:${s}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      const defItem = DEFAULT_CHEST_DIV_MAP[key];
+      const defPreset = (defItem && defItem.defPreset) || AUTO_DIV_PRESET_POOL[out.length % AUTO_DIV_PRESET_POOL.length];
+      out.push({ key, cat: c, sec: s, label: String(label || key).trim(), defPreset });
+    };
+
+    try {
+      if (SA.Rules && typeof SA.Rules.getCategories === 'function') {
+        const cats = SA.Rules.getCategories() || [];
+        cats.forEach(c => {
+          const cLbl = (SA.Rules.catLabel ? SA.Rules.catLabel(c.id) : (c.label || c.id));
+          if (c.noSec) {
+            pushDiv(c.id, '', cLbl);
+            return;
+          }
+          const secs = (SA.Rules.getSections ? SA.Rules.getSections(c.id) : []) || [];
+          const validSecs = secs.filter(s => s && s.id);
+          if (!validSecs.length) {
+            pushDiv(c.id, '', cLbl);
+          } else {
+            validSecs.forEach(s => {
+              const sLbl = (SA.Rules.secLabel ? SA.Rules.secLabel(c.id, s.id, false) : (s.label || s.id));
+              pushDiv(c.id, s.id, `${cLbl} ${sLbl}`.trim());
+            });
+          }
+        });
+      }
+      // Also include any active athlete divisions (e.g. custom intra-school classes) not yet in list
+      const aths = (SA.DB && SA.DB.state && SA.DB.state.athletes) ? scopedAthletes() : [];
+      aths.forEach(a => {
+        if (!a || !a.cat) return;
+        const cLbl = (SA.Rules && SA.Rules.catLabel) ? SA.Rules.catLabel(a.cat) : a.cat;
+        const sLbl = a.sec ? ((SA.Rules && SA.Rules.secLabel) ? SA.Rules.secLabel(a.cat, a.sec, false) : a.sec) : '';
+        pushDiv(a.cat, a.sec || '', `${cLbl}${sLbl ? ' ' + sLbl : ''}`.trim());
+      });
+    } catch (_e) {}
+
+    return out.length ? out : DEFAULT_CHEST_DIVS.slice();
+  }
 
   const CHEST_PRESET_STORAGE_KEY = 'sa_chest_div_presets_v1';
 
   function defaultChestDivPresets() {
     const out = {};
-    CHEST_DIVS.forEach(d => {
+    getChestDivs().forEach(d => {
       const p = CHEST_PRESET_MAP[d.defPreset] || CHEST_COLOR_PRESETS[0];
       out[d.key] = {
         presetId: p.id,
@@ -120,11 +176,11 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') {
-          CHEST_DIVS.forEach(d => {
-            const it = parsed[d.key];
+          Object.keys(parsed).forEach(k => {
+            const it = parsed[k];
             if (it && it.frame && it.num) {
               const pid = it.presetId || 'custom';
-              base[d.key] = {
+              base[k] = {
                 presetId: pid,
                 framePresetId: it.framePresetId || pid,
                 numPresetId: it.numPresetId || pid,
@@ -176,7 +232,9 @@
         num: cur.num
       };
     }
-    const def = CHEST_COLOR_PRESETS[0];
+    const divs = getChestDivs();
+    const foundDiv = divs.find(d => d.key === divKey);
+    const def = (foundDiv && CHEST_PRESET_MAP[foundDiv.defPreset]) || CHEST_COLOR_PRESETS[0];
     return {
       presetId: def.id,
       framePresetId: def.id,
@@ -643,8 +701,10 @@
   function buildPvChestToolbarHtml() {
     const target = ST.chestPresetTarget || 'all';
     const part = ST.chestApplyPart || 'both';
-    const targetDiv = CHEST_DIVS.find(d => d.key === target);
-    const ds = getDivPresetStyle(target === 'all' ? 'boys:A' : target);
+    const divs = getChestDivs();
+    const firstKey = (divs[0] && divs[0].key) || 'boys:A';
+    const targetDiv = divs.find(d => d.key === target);
+    const ds = getDivPresetStyle(target === 'all' ? firstKey : target);
     const activePid = part === 'frame' ? ds.framePresetId : part === 'num' ? ds.numPresetId : ds.presetId;
 
     return `
@@ -654,7 +714,7 @@
             <b style="color:var(--h)">🎨 লাইভ কালার প্রিসেট (${CHEST_COLOR_PRESETS.length}টি):</b>
             <select onchange="SA.Print.setChestPreviewTarget(this.value)" style="width:auto;min-height:29px;padding:2px 8px;margin:0;font-size:12px;font-weight:700">
               <option value="all"${target === 'all' ? ' selected' : ''}>✨ সব বিভাগ একসাথে</option>
-              ${CHEST_DIVS.map(d => `<option value="${d.key}"${target === d.key ? ' selected' : ''}>${SA.esc(d.label)}</option>`).join('')}
+              ${divs.map(d => `<option value="${SA.esc(d.key)}"${target === d.key ? ' selected' : ''}>${SA.esc(d.label)}</option>`).join('')}
             </select>
             <button type="button" class="b s${part === 'both' ? ' on' : ''}" onclick="SA.Print.setChestPreviewPart('both')" style="min-height:28px;padding:2px 8px;font-size:11.5px">🎨 উভয়ই</button>
             <button type="button" class="b s${part === 'frame' ? ' on' : ''}" onclick="SA.Print.setChestPreviewPart('frame')" style="min-height:28px;padding:2px 8px;font-size:11.5px">🖼️ শুধু ব্যাকগ্রাউন্ড</button>
@@ -1477,8 +1537,10 @@
   };
 
   function sampleAthleteForPopup(targetKey) {
-    const divKey = targetKey === 'all' ? 'boys:A' : (targetKey || 'boys:A');
-    const divDef = CHEST_DIVS.find(d => d.key === divKey) || CHEST_DIVS[0];
+    const divs = getChestDivs();
+    const firstKey = (divs[0] && divs[0].key) || 'boys:A';
+    const divKey = targetKey === 'all' ? firstKey : (targetKey || firstKey);
+    const divDef = divs.find(d => d.key === divKey) || divs[0];
     const allAths = scopedAthletes().filter(a => a.chest).sort(cmpChest);
     const hit = allAths.find(a => divKeyOf(a.cat, a.sec) === divKey);
     if (hit) return { athlete: hit, isSample: false, divDef };
@@ -1597,8 +1659,10 @@
   function buildChestPopupHtml() {
     const target = ST.chestPresetTarget || 'all';
     const part = ST.chestApplyPart || 'both';
-    const targetDiv = CHEST_DIVS.find(d => d.key === target);
-    const ds = getDivPresetStyle(target === 'all' ? 'boys:A' : target);
+    const divs = getChestDivs();
+    const firstKey = (divs[0] && divs[0].key) || 'boys:A';
+    const targetDiv = divs.find(d => d.key === target);
+    const ds = getDivPresetStyle(target === 'all' ? firstKey : target);
     const pIdx = activePresetIndexFor(ds, part);
     const pLabel = part === 'frame'
       ? `ব্যাকগ্রাউন্ড: ${ds.frameName}`
@@ -1640,7 +1704,7 @@
         <div class="row-between" style="gap:6px;margin-bottom:8px;padding:6px 8px;border-radius:11px;background:var(--pale);border:1px solid var(--bd)">
           <select onchange="SA.Print.setChestPopupTarget(this.value)" style="width:auto;min-height:32px;padding:3px 8px;margin:0;font-size:12.5px;font-weight:700;flex:1;min-width:130px">
             <option value="all"${target === 'all' ? ' selected' : ''}>✨ সব বিভাগ একসাথে</option>
-            ${CHEST_DIVS.map(d => `<option value="${d.key}"${target === d.key ? ' selected' : ''}>${SA.esc(d.label)}</option>`).join('')}
+            ${divs.map(d => `<option value="${SA.esc(d.key)}"${target === d.key ? ' selected' : ''}>${SA.esc(d.label)}</option>`).join('')}
           </select>
           <div class="row-gap" style="gap:4px">
             <button type="button" class="b s" onclick="SA.Print.stepChestPreset(-1)" style="min-height:32px;padding:3px 9px;font-size:12px">◀ আগের</button>
@@ -2082,6 +2146,20 @@
       saveStore(st);
     }
 
+    function removeDate(d) {
+      const val = String(d || '').trim();
+      if (!val) return;
+      const st = loadStore();
+      st.dateList = (st.dateList || []).filter(x => x !== val);
+      Object.keys(st.map || {}).forEach(k => {
+        if (st.map[k] === val) delete st.map[k];
+      });
+      if (st.startDate === val) {
+        st.startDate = st.dateList[0] || '';
+      }
+      saveStore(st);
+    }
+
     function getAllDates() {
       const st = loadStore();
       const set = new Set(st.dateList || []);
@@ -2144,6 +2222,7 @@
       getStartDate,
       setStartDate,
       addDate,
+      removeDate,
       getAllDates,
       getItemDate,
       getEventDate,
@@ -4335,6 +4414,7 @@
                     ${allDates.map((d, di) => `<option value="${SA.esc(d)}"${d === selD ? ' selected' : ''}>দিন ${di + 1} — ${SA.esc(SA.SchedDates.fmt(d))}</option>`).join('')}
                   </select>
                   <button type="button" class="b s" onclick="SA.Print.previewScheduleCompact('${SA.esc(selD)}')" style="min-height:28px;font-size:11.5px">🖨️ শুধু এই দিনের শিডিউল</button>
+                  <button type="button" class="b s d" onclick="SA.Print.deleteMsDate('${SA.esc(selD)}')" style="min-height:28px;font-size:11.5px" title="ভুল করে যোগ করা এই তারিখটি তালিকা থেকে পুরোপুরি মুছে ফেলুন">🗑️ এই তারিখ মুছুন</button>
                 </div>
                 <div style="display:flex;flex-wrap:wrap;gap:5px;max-height:135px;overflow-y:auto;padding:6px;border-radius:8px;background:var(--cd-solid);border:1px solid var(--bd)">
                   ${visibleItems.map(it => {
@@ -4950,8 +5030,10 @@
 
     const target = ST.chestPresetTarget || 'all';
     const part = ST.chestApplyPart || 'both';
-    const targetDiv = CHEST_DIVS.find(d => d.key === target);
-    const activeStyle = getDivPresetStyle(target === 'all' ? 'boys:A' : target);
+    const divs = getChestDivs();
+    const firstKey = (divs[0] && divs[0].key) || 'boys:A';
+    const targetDiv = divs.find(d => d.key === target);
+    const activeStyle = getDivPresetStyle(target === 'all' ? firstKey : target);
     const activePid = part === 'frame' ? activeStyle.framePresetId : part === 'num' ? activeStyle.numPresetId : activeStyle.presetId;
     const filteredPresets = ST.chestPresetCat === 'all'
       ? CHEST_COLOR_PRESETS
@@ -4973,12 +5055,12 @@
         <div class="row-gap" style="margin-bottom:8px;padding:7px 9px;border-radius:11px;background:var(--pale);border:1px solid var(--bd)">
           <span class="mu" style="font-weight:700;font-size:12px">১. বিভাগ বেছে নিন:</span>
           <button type="button" class="b s${target === 'all' ? ' on' : ''}" onclick="SA.Print.selectChestPresetTarget('all')">✨ সব বিভাগ একসাথে</button>
-          ${CHEST_DIVS.map(d => {
+          ${divs.map(d => {
             const st = getDivPresetStyle(d.key);
             const isSel = target === d.key;
-            return `<button type="button" class="b s" onclick="SA.Print.selectChestPresetTarget('${d.key}')" style="background:${st.frame};color:#fff;border-color:${isSel ? '#facc15' : 'rgba(255,255,255,.55)'};box-shadow:${isSel ? '0 0 0 2.5px var(--acc),0 4px 10px rgba(0,0,0,.22)' : 'none'};min-height:30px;padding:3px 9px;font-size:12px">
+            return `<button type="button" class="b s" onclick="SA.Print.selectChestPresetTarget('${SA.esc(d.key)}')" style="background:${st.frame};color:#fff;border-color:${isSel ? '#facc15' : 'rgba(255,255,255,.55)'};box-shadow:${isSel ? '0 0 0 2.5px var(--acc),0 4px 10px rgba(0,0,0,.22)' : 'none'};min-height:30px;padding:3px 9px;font-size:12px">
               <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${st.num};border:1.5px solid #fff"></span>
-              ${d.label}${isSel ? ' ✔' : ''}
+              ${SA.esc(d.label)}${isSel ? ' ✔' : ''}
             </button>`;
           }).join('')}
         </div>
@@ -5070,11 +5152,11 @@
       </div>
       <div class="row-gap" style="margin:4px 0 6px;padding:7px 9px;border-radius:11px;background:var(--pale);border:1px solid var(--bd);font-size:11.5px">
         <b style="color:var(--h)">বিভাগ কালার প্রিসেট:</b>
-        ${CHEST_DIVS.map(d => {
+        ${divs.map(d => {
           const st = getDivPresetStyle(d.key);
-          return `<button type="button" onclick="SA.Print.selectChestPresetTarget('${d.key}',true)" title="${SA.esc(d.label)}: ব্যাকগ্রাউন্ড ${SA.esc(st.frame)} / নম্বর ${SA.esc(st.num)}" style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:${st.frame};color:#fff;font-weight:700;border:1.5px solid rgba(255,255,255,.75);cursor:pointer;font-size:11.5px">
+          return `<button type="button" onclick="SA.Print.selectChestPresetTarget('${SA.esc(d.key)}',true)" title="${SA.esc(d.label)}: ব্যাকগ্রাউন্ড ${SA.esc(st.frame)} / নম্বর ${SA.esc(st.num)}" style="display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:${st.frame};color:#fff;font-weight:700;border:1.5px solid rgba(255,255,255,.75);cursor:pointer;font-size:11.5px">
             <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${st.num};border:1px solid #fff"></span>
-            ${d.label}
+            ${SA.esc(d.label)}
           </button>`;
         }).join('')}
         <button type="button" class="b s${ST.chestPresetOpen ? ' on' : ''}" onclick="SA.Print.toggleChestPresetPanel()" style="margin-left:auto;min-height:28px;padding:3px 10px;font-size:12px">🎨 ৪০ কালার প্রিসেট ${ST.chestPresetOpen ? '▴' : '▾'}</button>
@@ -5175,7 +5257,7 @@
       const part = ST.chestApplyPart || 'both';
       ST.chestDivPresets = ST.chestDivPresets || loadChestDivPresets();
       const target = ST.chestPresetTarget || 'all';
-      const keys = target === 'all' ? CHEST_DIVS.map(d => d.key) : [target];
+      const keys = target === 'all' ? getChestDivs().map(d => d.key) : [target];
       keys.forEach(k => {
         const cur = getDivPresetStyle(k);
         const nextFrame = (part === 'frame' || part === 'both') ? p.frame : cur.frame;
@@ -5194,7 +5276,7 @@
       ST.chestColorBy = 'div_preset';
       saveChestDivPresets();
       const partTxt = part === 'frame' ? 'ব্যাকগ্রাউন্ডে' : part === 'num' ? 'চেস্ট নম্বরে' : 'ব্যাকগ্রাউন্ড ও নম্বরে';
-      const d = CHEST_DIVS.find(x => x.key === target);
+      const d = getChestDivs().find(x => x.key === target);
       _pvDirty = true;
       SA.toast(`${target === 'all' ? 'সব বিভাগে' : (d ? d.label : target) + ':'} ${partTxt} «${p.name}» ✔`);
       showPreview(buildChestCardsHtml(), 'চেস্ট কার্ড (A4)', { noWatermark: true, noScroll: true, isChestPreview: true });
@@ -5203,7 +5285,7 @@
       if (!hex || (part !== 'frame' && part !== 'num')) return;
       ST.chestDivPresets = ST.chestDivPresets || loadChestDivPresets();
       const target = ST.chestPresetTarget || 'all';
-      const keys = target === 'all' ? CHEST_DIVS.map(d => d.key) : [target];
+      const keys = target === 'all' ? getChestDivs().map(d => d.key) : [target];
       keys.forEach(k => {
         const cur = getDivPresetStyle(k);
         const nextFrame = part === 'frame' ? hex : cur.frame;
@@ -5302,7 +5384,7 @@
     stepChestPreset(dir) {
       const target = ST.chestPresetTarget || 'all';
       const part = ST.chestApplyPart || 'both';
-      const ds = getDivPresetStyle(target === 'all' ? 'boys:A' : target);
+      const _d0 = getChestDivs()[0]; const ds = getDivPresetStyle(target === 'all' ? ((_d0 && _d0.key) || 'boys:A') : target);
       const curIdx = activePresetIndexFor(ds, part);
       const nextIdx = (curIdx < 0 ? 0 : curIdx + dir + CHEST_COLOR_PRESETS.length) % CHEST_COLOR_PRESETS.length;
       this.applyChestPreset(CHEST_COLOR_PRESETS[nextIdx].id, true);
@@ -5313,7 +5395,7 @@
       const part = ST.chestApplyPart || 'both';
       ST.chestDivPresets = ST.chestDivPresets || loadChestDivPresets();
       const target = ST.chestPresetTarget || 'all';
-      const keys = target === 'all' ? CHEST_DIVS.map(d => d.key) : [target];
+      const keys = target === 'all' ? getChestDivs().map(d => d.key) : [target];
       keys.forEach(k => {
         const cur = getDivPresetStyle(k);
         const nextFrame = (part === 'frame' || part === 'both') ? p.frame : cur.frame;
@@ -5336,7 +5418,7 @@
       if (target === 'all') {
         SA.toast(`সব বিভাগে ${partTxt} «${p.name}» সেট হয়েছে ✔`);
       } else {
-        const d = CHEST_DIVS.find(x => x.key === target);
+        const d = getChestDivs().find(x => x.key === target);
         SA.toast(`${d ? d.label : target}: ${partTxt} «${p.name}» সেট হয়েছে ✔`);
       }
 
@@ -5353,7 +5435,7 @@
       if (!hex || (part !== 'frame' && part !== 'num')) return;
       ST.chestDivPresets = ST.chestDivPresets || loadChestDivPresets();
       const target = ST.chestPresetTarget || 'all';
-      const keys = target === 'all' ? CHEST_DIVS.map(d => d.key) : [target];
+      const keys = target === 'all' ? getChestDivs().map(d => d.key) : [target];
       keys.forEach(k => {
         const cur = getDivPresetStyle(k);
         const nextFrame = part === 'frame' ? hex : cur.frame;
@@ -5381,7 +5463,7 @@
       if (!hex || (part !== 'frame' && part !== 'num')) return;
       ST.chestDivPresets = ST.chestDivPresets || loadChestDivPresets();
       const target = ST.chestPresetTarget || 'all';
-      const keys = target === 'all' ? CHEST_DIVS.map(d => d.key) : [target];
+      const keys = target === 'all' ? getChestDivs().map(d => d.key) : [target];
       keys.forEach(k => {
         const cur = getDivPresetStyle(k);
         const nextFrame = part === 'frame' ? hex : cur.frame;
@@ -5417,14 +5499,15 @@
         const j = Math.floor(Math.random() * (i + 1));
         const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
       }
-      CHEST_DIVS.forEach((d, idx) => {
+      const divs = getChestDivs();
+      divs.forEach((d, idx) => {
         const p = pool[idx % pool.length];
         ST.chestDivPresets[d.key] = { presetId: p.id, framePresetId: p.id, numPresetId: p.id, frame: p.frame, num: p.num };
       });
       ST.chestBw = false;
       ST.chestColorBy = 'div_preset';
       saveChestDivPresets();
-      SA.toast('৯টি বিভাগে আলাদা আলাদা কালার প্রিসেট সাজানো হয়েছে ✔');
+      SA.toast(`${divs.length}টি বিভাগে আলাদা আলাদা কালার প্রিসেট সাজানো হয়েছে ✔`);
       SA.Shell.render();
       this._refreshChestPreviewIfOpen(pvOpen);
     },
@@ -5557,6 +5640,24 @@
       SA.SchedDates.addDate(val);
       ST.schedPickDate = val;
       SA.toast(`তারিখ ${SA.SchedDates.fmt(val)} যুক্ত হয়েছে ✔`);
+      SA.Shell.render();
+    },
+    async deleteMsDate(d) {
+      const val = String(d || ST.schedPickDate || '').trim();
+      if (!val) return;
+      if (!confirm(`তারিখ ${SA.SchedDates.fmt(val)} তালিকা থেকে পুরোপুরি মুছে ফেলতে চান? এই তারিখের ইভেন্টগুলো ডিফল্ট তারিখে ফিরে যাবে।`)) return;
+      SA.SchedDates.removeDate(val);
+      const ms = SA.Rules.getMasterSchedule();
+      if (ms) {
+        if (ms.startDate === val) ms.startDate = SA.SchedDates.getStartDate() || '';
+        if (Array.isArray(ms.items)) {
+          ms.items.forEach(it => { if (it && it.customDate === val) it.customDate = ''; });
+        }
+        await SA.Rules.saveMasterSchedule(ms);
+      }
+      const rem = SA.SchedDates.getAllDates();
+      ST.schedPickDate = rem[0] || '';
+      SA.toast(`🗑️ তারিখ ${SA.SchedDates.fmt(val)} মুছে ফেলা হয়েছে ✔`);
       SA.Shell.render();
     },
     setSchedPickDate(d) {
