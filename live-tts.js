@@ -36,6 +36,18 @@
     /* ক্রীড়া, সাংস্কৃতিক ইভেন্ট, ফলাফল ও ঘোষণা */
                                                         ['প্রথম', 'প্রথম'],
                                     ['উপস্থিতি', 'উপস্থিতি'],
+    ['উপস্থিত', 'উপস্থিত্'],
+    ['অনুপস্থিত', 'অনুপস্থিত্'],
+    ['প্রস্তুত', 'প্রস্তুত্'],
+    ['নির্ধারিত', 'নির্ধারিত্'],
+    ['সম্মানিত', 'সম্মানিত্'],
+    ['আয়োজিত', 'আয়োজিত্'],
+    ['অনুষ্ঠিত', 'অনুষ্ঠিত্'],
+    ['ঘোষিত', 'ঘোষিত্'],
+    ['প্রকাশিত', 'প্রকাশিত্'],
+    ['নির্বাচিত', 'নির্বাচিত্'],
+    ['উৎসাহিত', 'উৎসাহিত্'],
+    ['নিবেদিত', 'নিবেদিত্'],
                             ['সারিবদ্ধভাবে', 'শারিবদ্ধভাবে'],
     ['একসঙ্গে', 'এক্‌সঙ্গে'],
     ['সংগ্রহ', 'শংগ্রোহো']
@@ -646,6 +658,38 @@
     return s;
   }
 
+  /* ০ থেকে ৯৯৯ পর্যন্ত সংখ্যার নিখুঁত বাংলা কথায় রূপান্তর (চেস্ট নম্বর, ইভেন্ট নম্বর ও দূরত্বের সঠিক উচ্চারণ) */
+  const BN_NUM_0_99 = [
+    'শূন্য', 'এক', 'দুই', 'তিন', 'চার', 'পাঁচ', 'ছয়', 'সাত', 'আট', 'নয়',
+    'দশ', 'এগারো', 'বারো', 'তেরো', 'চোদ্দো', 'পনেরো', 'ষোলো', 'সতেরো', 'আঠারো', 'উনিশ',
+    'বিশ', 'একুশ', 'বাইশ', 'তেইশ', 'চব্বিশ', 'পঁচিশ', 'ছাব্বিশ', 'সাতাশ', 'আটাশ', 'উনত্রিশ',
+    'ত্রিশ', 'একত্রিশ', 'বত্রিশ', 'তেত্রিশ', 'চৌত্রিশ', 'পঁয়ত্রিশ', 'ছত্রিশ', 'সাঁইত্রিশ', 'আটত্রিশ', 'উনচল্লিশ',
+    'চল্লিশ', 'একচল্লিশ', 'বিয়াল্লিশ', 'তেতাল্লিশ', 'চুয়াল্লিশ', 'পঁয়তাল্লিশ', 'ছেচল্লিশ', 'সাতচল্লিশ', 'আটচল্লিশ', 'উনপঞ্চাশ',
+    'পঞ্চাশ', 'একান্ন', 'বাহান্ন', 'তিপ্পান্ন', 'চুয়ান্ন', 'পঞ্চান্ন', 'ছাপ্পান্ন', 'সাতান্ন', 'আটান্ন', 'উনষাট',
+    'ষাট', 'একষট্টি', 'বাষট্টি', 'তেষট্টি', 'চৌষট্টি', 'পঁয়ষট্টি', 'ছেষট্টি', 'সাতষট্টি', 'আটষট্টি', 'উনসত্তর',
+    'সত্তর', 'একাত্তর', 'বাহাত্তর', 'তিয়াত্তর', 'চুয়াত্তর', 'পঁচাত্তর', 'ছিয়াত্তর', 'সাতাত্তর', 'আটাত্তর', 'উনাশি',
+    'আশি', 'একাশি', 'বিরাশি', 'তিরাশি', 'চুরাশি', 'পঁচাশি', 'ছিয়াশি', 'সাতাশি', 'আটাশি', 'উননব্বই',
+    'নব্বই', 'একানব্বই', 'বিরানব্বই', 'তিরানব্বই', 'চুরানব্বই', 'পঁচানব্বই', 'ছিয়ানব্বই', 'সাতানব্বই', 'আটানব্বই', 'নিরানব্বই'
+  ];
+  const BN_HUNDREDS = ['', 'একশো', 'দুইশো', 'তিনশো', 'চারশো', 'পাঁচশো', 'ছয়শো', 'সাতশো', 'আটশো', 'নয়শো'];
+
+  function bnNumberToWords(numStr) {
+    const ascii = String(numStr || '').replace(/[০-৯]/g, d => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
+    const n = parseInt(ascii, 10);
+    if (isNaN(n) || n < 0 || n > 999) return numStr;
+    if (n < 100) return BN_NUM_0_99[n];
+    const h = Math.floor(n / 100);
+    const r = n % 100;
+    return r === 0 ? BN_HUNDREDS[h] : `${BN_HUNDREDS[h]} ${BN_NUM_0_99[r]}`;
+  }
+
+  function convertSpeechNumbers(text) {
+    return String(text || '').replace(
+      /(^|[\s,।!?:;()\[\]])([0-9০-৯]{1,3})(?=$|[\s,।!?:;()\[\]])/g,
+      (m, pre, num) => pre + bnNumberToWords(num)
+    );
+  }
+
   function normalizeForSpeech(text) {
     let out = String(text || '');
     out = out
@@ -712,6 +756,9 @@
     custom.forEach(([src, dst]) => {
       if (src && dst && !/[A-Za-z]/.test(src)) out = out.split(src).join(dst);
     });
+
+    // ৪. ০-৯৯৯ সংখ্যাগুলোকে স্পষ্ট বাংলা কথায় রূপান্তর (যেমন: ৪৯ -> উনপঞ্চাশ, ১৪৯ -> একশো উনপঞ্চাশ)
+    out = convertSpeechNumbers(out);
 
     BASE_PHONETIC_MAP.forEach(([src, dst]) => {
       if (!src || !dst) return;
@@ -3177,18 +3224,17 @@ function buildCallScript(callNo, item, opts = {}) {
     const list = athletesForEvent(item);
     const absList = list.filter(a => !isAthletePresent(item, a.id));
     const isFast = ST.callMode === 'fast';
-    const fmtNames = arr => arr.slice(0, 12).map(a => {
+    const fmtNames = arr => arr.slice(0, 40).map(a => {
       const nm = a.name_bn || toBnSchoolOrName(a.name);
-      return isFast
-        ? `চেস্ট ${a.chest || ''} [বিরতি] ${nm}`
-        : `চেস্ট নম্বর ${a.chest || ''} [বিরতি] ${nm}`;
-    }).join(' [বিরতি] ');
+      const ch = a.chest ? (isFast ? `চেস্ট ${a.chest}, ` : `চেস্ট নম্বর ${a.chest}, `) : '';
+      return `${ch}${nm}`;
+    }).join('। ');
     const vars = buildVars(item, null);
     const advance = opts.advance !== false;
 
     if (callNo === 1) {
       vars.names = (ST.withNames && list.length)
-        ? (isFast ? 'নাম ও চেস্ট নম্বর [বিরতি] ' + fmtNames(list) : 'ঘোষণা করছি নাম ও চেস্ট নম্বর [বিরতি] ' + fmtNames(list))
+        ? (isFast ? 'প্রতিযোগীদের চেস্ট নম্বর ও নাম: ' + fmtNames(list) : 'প্রতিযোগীদের চেস্ট নম্বর ও নাম ঘোষণা করছি: ' + fmtNames(list))
         : '';
       if (ST.autoVar) {
         const picked = pickVariation('call1', advance);
@@ -3203,7 +3249,7 @@ function buildCallScript(callNo, item, opts = {}) {
         return '';
       }
       vars.names = absList.length
-        ? (isFast ? 'বাকি নাম ও চেস্ট নম্বর: ' + fmtNames(absList) : 'অনুপস্থিত প্রতিযোগীদের নাম ও চেস্ট নম্বর [বিরতি] ' + fmtNames(absList))
+        ? (isFast ? 'অনুপস্থিত প্রতিযোগী: ' + fmtNames(absList) : 'অনুপস্থিত প্রতিযোগীদের চেস্ট নম্বর ও নাম: ' + fmtNames(absList))
         : '';
       if (ST.autoVar) {
         const picked = pickVariation('call2', advance);
@@ -3211,8 +3257,10 @@ function buildCallScript(callNo, item, opts = {}) {
       }
       return fillTemplate(ST.templates.call2 || DEFAULT_TEMPLATES.call2, vars);
     }
-    // ৩য় / শেষ কল: কখনোই কলিং রুমে নয়—সরাসরি নির্ধারিত ইভেন্টের জায়গায় প্রতিযোগী ও বিচারকদের প্রস্তুতির আহ্বান
-    vars.names = '';
+    // ৩য় / শেষ কল: সরাসরি নির্ধারিত ইভেন্টের জায়গায় প্রতিযোগী ও বিচারকদের প্রস্তুতির আহ্বান (নামসহ)
+    vars.names = (ST.withNames && list.length)
+      ? ('অংশগ্রহণকারী প্রতিযোগী: ' + fmtNames(list))
+      : '';
     if (ST.autoVar) {
       const picked = pickVariation('call3', advance);
       return fillTemplate(picked.tpl, vars);
