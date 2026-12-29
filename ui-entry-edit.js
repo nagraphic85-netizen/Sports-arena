@@ -50,6 +50,11 @@
   function toEnEventName(evName) {
     const raw = String(evName || '').trim();
     if (!raw) return '';
+    // বাংলা-ইংরেজি মিশ্র সংখ্যা (যেমন ২00m বা 2০০ মিটার) ঠিক করা
+    const asciiRaw = raw.replace(/[০-৯]/g, d => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
+    const bnDigitRaw = raw.replace(/[0-9]/g, d => '০১২৩৪৫৬৭৮৯'[Number(d)]);
+    if (SA.EVENTS && SA.EVENTS.EN_MAP && SA.EVENTS.EN_MAP[bnDigitRaw]) return SA.EVENTS.EN_MAP[bnDigitRaw];
+    if (/^\d+\s*m\b/i.test(asciiRaw)) return asciiRaw.replace(/\s+/g, ' ');
     if (SA.EVENTS && SA.EVENTS.EN_MAP && SA.EVENTS.EN_MAP[raw]) return SA.EVENTS.EN_MAP[raw];
     const norm = raw.normalize('NFC').replace(/\u09DC/g, '\u09A1\u09BC').replace(/\u09DD/g, '\u09A2\u09BC').replace(/\u09DF/g, '\u09AF\u09BC').replace(/\s+/g, ' ').trim();
     if (SA_BN_TO_EN_EV_FALLBACK[norm]) return SA_BN_TO_EN_EV_FALLBACK[norm];
@@ -1842,7 +1847,8 @@
         .replace(/[\u200B-\u200D\uFEFF]/g, '')
         .replace(/\s+/g, ' ')
         .trim();
-      const looseKey = v => cleanStr(v).toLowerCase().replace(/বিভাগ/g, '').replace(/[\s\-_.&+]+/g, '');
+      const toAsciiDigits = v => String(v || '').replace(/[০-৯]/g, d => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
+      const looseKey = v => toAsciiDigits(cleanStr(v)).toLowerCase().replace(/বিভাগ/g, '').replace(/[\s\-_.&+]+/g, '');
       const normCat = v => {
         const raw = cleanStr(v);
         const low = raw.toLowerCase();
