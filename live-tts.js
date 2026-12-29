@@ -403,6 +403,8 @@
     // কিউ সিস্টেম
     queue: [],          // [{ id, title, text }]
     nowPlayingTitle: '',
+    announcingEvKey: '',
+    announcingLabel: '',
     // প্রি-ক্যাশ স্ট্যাটাস
     caching: false,
     cacheDone: 0,
@@ -2536,6 +2538,9 @@
       }
     } catch (_e) {}
 
+    if (navigator.onLine === false) {
+      throw new Error('Offline and not in cache');
+    }
     const url = `${SA.CONFIG.TTS_API_URL}?voice=${encodeURIComponent(profObj.apiVoice)}&rate=${encodeURIComponent('+0%')}&pitch=${encodeURIComponent(pitchStr)}&text=${encodeURIComponent(cleanText)}`;
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const tmr = ctrl ? setTimeout(() => ctrl.abort(), 4000) : null;
@@ -2629,15 +2634,26 @@
     });
   }
 
-  function splitSentences(text, maxLen = 280) {
+  function splitSentences(text, maxLen = 115) {
     const raw = String(text || '').replace(/\s+/g, ' ').trim();
     if (!raw || !/[A-Za-z0-9\u0980-\u09FF]/.test(raw)) return [];
-    const parts = raw.split(/(?<=[।!?.,])\s+/);
-    const out = [];
-    let cur = '';
-    parts.forEach(p => {
+    const rawParts = raw.split(/(?<=[।!?.,])\s+/);
+    const parts = [];
+    rawParts.forEach(p => {
       const cleanP = String(p || '').replace(/^\s*[।,.:;\-]+\s*/g, '').trim();
       if (!cleanP || !/[A-Za-z0-9\u0980-\u09FF]/.test(cleanP)) return;
+      if (cleanP.length <= maxLen) { parts.push(cleanP); return; }
+      // ১০০-১২০ অক্ষরের বড় বাক্য হলে শব্দের সীমানায় ভাগ করা
+      let chunk = '';
+      cleanP.split(/\s+/).forEach(w => {
+        if ((chunk + ' ' + w).length > maxLen && chunk) { parts.push(chunk.trim()); chunk = w; }
+        else chunk = chunk ? chunk + ' ' + w : w;
+      });
+      if (chunk.trim()) parts.push(chunk.trim());
+    });
+    const out = [];
+    let cur = '';
+    parts.forEach(cleanP => {
       if ((cur + ' ' + cleanP).length > maxLen && cur) { out.push(cur.trim()); cur = cleanP; }
       else cur = cur ? cur + ' ' + cleanP : cleanP;
     });
@@ -2689,11 +2705,11 @@
     setDuck(true);
     setStatus(`🔊 চলছে: ${ST.nowPlayingTitle}`);
 
-    const onlineServer = ST.voiceProf !== 'offline_native' && navigator.onLine !== false;
+    const useServerVoice = ST.voiceProf !== 'offline_native';
 
     const prefetched = new Map();
     const warmUp = fromIdx => {
-      if (!onlineServer) return;
+      if (!useServerVoice) return;
       let launched = 0;
       for (let k = fromIdx; k < tokens.length && launched < 2; k++) {
         if (tokens[k].type === 'text' && !prefetched.has(k)) {
@@ -2733,7 +2749,7 @@
           continue;
         }
         const pObj = resolveTokenProfile(tk, tk.textIdx || 0);
-        if (onlineServer && pObj && pObj.apiVoice) {
+        if (useServerVoice && pObj && pObj.apiVoice) {
           try {
             const p = prefetched.get(i) || fetchServerTtsBlob(tk.val, pObj);
             const blob = await p;
@@ -2754,6 +2770,8 @@
         ST.speaking = false;
         ST.paused = false;
         ST.nowPlayingTitle = '';
+        ST.announcingEvKey = '';
+        ST.announcingLabel = '';
         if (typeof opts.onDone === 'function') opts.onDone();
         // কিউ-তে পরের ঘোষণা থাকলে স্বয়ংক্রিয়ভাবে চালু হবে
         if (ST.queue.length > 0) {
@@ -2808,6 +2826,8 @@
     ST.paused = false;
     ST.oathAuto = false;
     ST.nowPlayingTitle = '';
+    ST.announcingEvKey = '';
+    ST.announcingLabel = '';
     if (!keepQueue) ST.queue = [];
     stopApplause();
     if (_activeAudio) {
@@ -2996,6 +3016,10 @@
     const mode = ST.callMode === 'fast' ? 'fast' : 'normal';
     const bank = (CALL_VARIATIONS[kind] && CALL_VARIATIONS[kind][mode]) || [];
     if (!bank.length) return { tpl: '', idx: 0, total: 0 };
+    // অফলাইনে থাকলে সবসময় প্রথম ভ্যারিয়েসন (০) ব্যবহার করবে যাতে প্রি-ক্যাশ ১০০% ম্যাচ করে
+    if (navigator.onLine === false) {
+      return { tpl: bank[0], idx: 0, total: bank.length };
+    }
     let cur = Number(ST.varCursor[kind]);
     if (isNaN(cur) || cur < 0) cur = 0;
     else if (advance) cur = (cur + 1) % bank.length;
@@ -3325,13 +3349,18 @@ function buildCallScript(callNo, item, opts = {}) {
 
     const scripts = [];
     if (scope === 'sports' || scope === 'all') {
+      const savedCursors = Object.assign({}, ST.varCursor);
+      ST.varCursor = { call1: 0, call2: 0, call3: 0, result: 0 };
       SA.Rules.allEvents().forEach(item => {
         if (athletesForEvent(item).length) {
-          scripts.push(buildCallScript(1, item));
-          scripts.push(buildCallScript(3, item));
+          scripts.push(buildCallScript(1, item, { advance: false, silent: true }));
+          const c2 = buildCallScript(2, item, { advance: false, silent: true });
+          if (c2) scripts.push(c2);
+          scripts.push(buildCallScript(3, item, { advance: false, silent: true }));
         }
       });
-      scopedResults().forEach(r => scripts.push(buildResultScript(r)));
+      scopedResults().forEach(r => scripts.push(buildResultScript(r, { advance: false })));
+      ST.varCursor = savedCursors;
       ST.oathLines.forEach(l => scripts.push(l));
     }
     if ((scope === 'stage' || scope === 'all') && SA.StageProgram && SA.StageProgram.getPreCacheScripts) {
@@ -4195,7 +4224,25 @@ function buildCallScript(callNo, item, opts = {}) {
     const tabMap = { call1: list1, call2: list2, call3: list3, active: list4 };
     const curTabList = tabMap[ST.pipeTab] || list1;
 
-    let activeObj = curTabList.find(o => o.key === ST.evKey) || curTabList[0] || null;
+    // ঘোষণা চলাকালীন যে ইভেন্টটি ঘোষণা হচ্ছে তার তালিকাই খোলা থাকবে (অন্য তালিকায় সরে যাবে না)
+    let activeObj = null;
+    if (ST.speaking && ST.announcingEvKey) {
+      const aIdx = allEv.findIndex(x => evKeyOf(x) === ST.announcingEvKey);
+      if (aIdx >= 0) {
+        const ax = allEv[aIdx];
+        activeObj = {
+          item: ax,
+          idx: aIdx,
+          key: ST.announcingEvKey,
+          stage: getEventPipeStage(ax[0], ax[1], ax[2]),
+          rec: ST.calls[ST.announcingEvKey] || {},
+          meta: SA.Rules.eventScheduleMeta(ax[0], ax[1], ax[2])
+        };
+      }
+    }
+    if (!activeObj) {
+      activeObj = curTabList.find(o => o.key === ST.evKey) || curTabList[0] || null;
+    }
     if (activeObj) {
       ST.evIdx = activeObj.idx;
       ST.evKey = activeObj.key;
@@ -4371,7 +4418,9 @@ function buildCallScript(callNo, item, opts = {}) {
 
           ${(ST.pipeTab === 'call1' || ST.pipeTab === 'call2' || ST.pipeTab === 'call3' || aths.length) ? `
             <details open style="margin:6px 0">
-              <summary style="cursor:pointer;font-weight:800;font-size:13px;color:var(--h);padding:4px 0">📋 প্রতিযোগী ও উপস্থিতি তালিকা (${presentCnt}/${aths.length} জন উপস্থিত — ক্ল্যাশ সতর্কতাসহ)</summary>
+              <summary style="position:sticky;top:0;z-index:10;background:var(--cd-solid);border-bottom:2px solid ${ST.speaking && ST.announcingEvKey === activeObj.key ? '#e11d48' : 'var(--acc)'};cursor:pointer;font-weight:800;font-size:13px;color:var(--h);padding:7px 8px;border-radius:8px 8px 0 0">
+                ${ST.speaking && ST.announcingEvKey === activeObj.key ? `🔊 এখন ঘোষণা হচ্ছে: ${SA.esc(ST.announcingLabel || fmtEvName(item))} • ` : `📋 ${SA.esc(fmtEvName(item))} — `}প্রতিযোগী তালিকা (${presentCnt}/${aths.length} জন উপস্থিত)
+              </summary>
               ${aths.length ? `
                 <div class="tw" style="margin-top:6px">
                   <table>
@@ -5874,8 +5923,13 @@ function buildCallScript(callNo, item, opts = {}) {
       ST.calls[keyStr]['c' + callNo + 'At'] = Date.now();
       saveCallLog();
       const script = buildCallScript(callNo, item);
-      SA.Shell.render();
       const callTag = callNo === 3 ? '৩য় কল (পুনরায়)' : `${callNo}ম কল (পুনরায়)`;
+      const evLabel = `${SA.Rules.catLabel(item[0])}${item[1] ? ' ' + SA.Rules.secLabel(item[0], item[1], false) : ''} — ${item[2]}`;
+      if (script) {
+        ST.announcingEvKey = keyStr;
+        ST.announcingLabel = `${callTag} • ${evLabel}`;
+      }
+      SA.Shell.render();
       if (script) speakText(script, { title: `${callTag} — ${item[2]}` });
     },
 
@@ -5952,8 +6006,12 @@ function buildCallScript(callNo, item, opts = {}) {
         }
       }
 
-      SA.Shell.render();
       const callTag = callNo === 3 ? '৩য় কল (ভেন্যু ও জাজ রেডি)' : `${callNo}ম কল`;
+      if (script && !enqueue) {
+        ST.announcingEvKey = k;
+        ST.announcingLabel = `${callTag} • ${evLabel}`;
+      }
+      SA.Shell.render();
       if (script) speakText(script, { enqueue: !!enqueue, title: `${callTag} — ${item[2]}` });
     },
 
