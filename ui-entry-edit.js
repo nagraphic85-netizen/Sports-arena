@@ -731,6 +731,55 @@
     `;
   }
 
+  function chestClassRank(a) {
+    if (!a) return 999;
+    const secLbl = (a.sec && SA.Rules && SA.Rules.secLabel) ? String(SA.Rules.secLabel(a.cat, a.sec, false) || '') : '';
+    const candidates = [String(a.cls || ''), secLbl, String(a.sec || '')];
+    const matchRank = raw => {
+      const s = String(raw || '').toUpperCase().replace(/[._\-]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!s) return 999;
+      if (/\bNURSERY\b|নার্সারি/.test(s)) return 1;
+      if (/\bL\s*K\s*G\b|এল\s*কে\s*জি/.test(s)) return 2;
+      if (/\bU\s*K\s*G\b|ইউ\s*কে\s*জি/.test(s)) return 3;
+      if (/\bP\s*P\b|PRE\s*PRIMARY|প্রাক/.test(s)) return 4;
+      if (/\b(XII|12)\b/.test(s)) return 16;
+      if (/\b(XI|11)\b/.test(s)) return 15;
+      if (/\b(X|10)\b/.test(s)) return 14;
+      if (/\b(IX|9)\b/.test(s)) return 13;
+      if (/\b(VII\s*&\s*VIII|VII\s*\+\s*VIII)\b/.test(s)) return 11.5;
+      if (/\b(VIII|8)\b/.test(s)) return 12;
+      if (/\b(V\s*&\s*VII|V\s*&\s*VI|V\s*\+\s*VI)\b/.test(s)) return 9.5;
+      if (/\b(VII|7)\b/.test(s)) return 11;
+      if (/\b(VI|6)\b/.test(s)) return 10;
+      if (/\b(V|5)\b/.test(s)) return 9;
+      if (/\b(IV|4)\b/.test(s)) return 8;
+      if (/\b(III|3)\b/.test(s)) return 7;
+      if (/\b(II|2)\b/.test(s)) return 6;
+      if (/\b(I|1)\b/.test(s)) return 5;
+      if (/^(A|ক)$/.test(s)) return 20;
+      if (/^(B|খ)$/.test(s)) return 21;
+      if (/^(C|গ)$/.test(s)) return 22;
+      if (/^(D|ঘ)$/.test(s)) return 23;
+      return 999;
+    };
+    // Prefer exact class (a.cls) first, then section label
+    for (const c of candidates) {
+      const r = matchRank(c);
+      if (r < 999) return r;
+    }
+    return 999;
+  }
+
+  function cmpForChestGen(x, y) {
+    const uCmp = String(x.unit_id || '').localeCompare(String(y.unit_id || ''));
+    if (uCmp !== 0) return uCmp;
+    const rDiff = chestClassRank(x) - chestClassRank(y);
+    if (rDiff !== 0) return rDiff;
+    const sCmp = String(x.sec || '').localeCompare(String(y.sec || ''));
+    if (sCmp !== 0) return sCmp;
+    return String(x.name || '').localeCompare(String(y.name || ''));
+  }
+
   function intraChestBucket(a) {
     const cat = String((a && a.cat) || '').toLowerCase();
     const sec = String((a && a.sec) || '').toLowerCase();
@@ -1399,7 +1448,7 @@
       const scopeIds = SA.Auth.scopeUnitIds(me);
       const list = (SA.DB.state.athletes || [])
         .filter(a => scopeIds.includes(a.unit_id))
-        .sort((x, y) => `${x.unit_id}|${x.name}`.localeCompare(`${y.unit_id}|${y.name}`));
+        .sort(cmpForChestGen);
 
       const cnt = {};
       for (const a of list) {
@@ -1431,7 +1480,7 @@
       const scoped = (SA.DB.state.athletes || []).filter(a => scopeIds.includes(a.unit_id));
       const missing = scoped
         .filter(a => !a.chest || !String(a.chest).trim())
-        .sort((x, y) => `${x.unit_id}|${x.name}`.localeCompare(`${y.unit_id}|${y.name}`));
+        .sort(cmpForChestGen);
 
       if (!missing.length) {
         return SA.toast('নতুন কোনো প্রতিযোগীর চেস্ট নম্বর বাকি নেই ✔');
