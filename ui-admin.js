@@ -505,20 +505,37 @@
 
   function renderTrashView() {
     const tr = SA.DB.state.trash || { units: [], athletes: [], escorts: [], media: [] };
+    const athList = tr.athletes || [];
+    const unitList = tr.units || [];
+    const totalCount = athList.length + unitList.length;
     return `
-      <div class="row-between">
-        <h3>🗑️ রিসাইকেল বিন (৩০ দিন পর্যন্ত পুনরুদ্ধারযোগ্য)</h3>
-        <button type="button" class="b s" onclick="SA.AdminUI.reloadTrash()">🔄 রিফ্রেশ</button>
+      <div class="row-between" style="flex-wrap:wrap;gap:6px">
+        <h3 style="margin:0">🗑️ রিসাইকেল বিন (৩০ দিন পর্যন্ত পুনরুদ্ধারযোগ্য)</h3>
+        <div class="row-gap" style="gap:6px">
+          ${totalCount ? `<button type="button" class="b s d" onclick="SA.AdminUI.emptyRecycleBin()">🧹 পুরো রিসাইকেল বিন খালি করুন (${totalCount})</button>` : ''}
+          <button type="button" class="b s" onclick="SA.AdminUI.reloadTrash()">🔄 রিফ্রেশ</button>
+        </div>
       </div>
-      <p class="mu">ভুল করে ডিলিট হয়ে যাওয়া প্রতিযোগী বা ইউনিট ১ ক্লিকে ফিরিয়ে আনুন, অথবা জায়গা খালি করতে স্থায়ীভাবে মুছুন।</p>
+      <p class="mu">ভুল করে ডিলিট হয়ে যাওয়া প্রতিযোগী বা ইউনিট ১ ক্লিকে ফিরিয়ে আনুন, অথবা টিক দিয়ে একসাথে একাধিক / সব স্থায়ীভাবে মুছুন।</p>
 
-      <h4>মুছে ফেলা প্রতিযোগী (${(tr.athletes || []).length})</h4>
-      ${(tr.athletes || []).length ? `
-        <div class="tw">
+      <div class="row-between" style="flex-wrap:wrap;gap:6px;margin-top:8px">
+        <h4 style="margin:0">মুছে ফেলা প্রতিযোগী (${athList.length})</h4>
+        ${athList.length ? `
+          <div class="row-gap" style="gap:5px">
+            <button type="button" class="b s p" onclick="SA.AdminUI.bulkTrashAction('sa_athletes','restore')">♻️ নির্বাচিতগুলো রিস্টোর</button>
+            <button type="button" class="b s d" onclick="SA.AdminUI.bulkTrashAction('sa_athletes','delete')">❌ নির্বাচিতগুলো স্থায়ী মুছুন</button>
+          </div>` : ''}
+      </div>
+      ${athList.length ? `
+        <div class="tw" style="margin-top:6px">
           <table>
-            <tr><th>নাম</th><th>বিভাগ</th><th>মোছার তারিখ</th><th>অ্যাকশন</th></tr>
-            ${tr.athletes.map(a => `
+            <tr>
+              <th style="width:34px;text-align:center"><input type="checkbox" id="tr-all-ath" onchange="SA.AdminUI.toggleTrashSelectAll('sa_athletes',this.checked)" title="সব প্রতিযোগী বাছুন" style="width:16px;height:16px;min-height:16px;margin:0;cursor:pointer"></th>
+              <th>নাম</th><th>বিভাগ</th><th>মোছার তারিখ</th><th>অ্যাকশন</th>
+            </tr>
+            ${athList.map(a => `
               <tr>
+                <td style="text-align:center"><input type="checkbox" class="tr-chk-sa_athletes" value="${SA.esc(a.id)}" style="width:16px;height:16px;min-height:16px;margin:0;cursor:pointer"></td>
                 <td><b>${SA.esc(a.name)}</b></td>
                 <td>${SA.Rules.catLabel(a.cat)} ${SA.Rules.secLabel(a.cat, a.sec, false)}</td>
                 <td>${SA.esc(String(a.deleted_at || '').slice(0, 10))}</td>
@@ -530,16 +547,27 @@
           </table>
         </div>` : '<p class="mu">কোনো মোছা প্রতিযোগী নেই।</p>'}
 
-      <h4 style="margin-top:12px">মুছে ফেলা ইউনিট (${(tr.units || []).length})</h4>
-      ${(tr.units || []).length ? `
-        <div class="tw">
+      <div class="row-between" style="flex-wrap:wrap;gap:6px;margin-top:14px">
+        <h4 style="margin:0">মুছে ফেলা ইউনিট (${unitList.length})</h4>
+        ${unitList.length ? `
+          <div class="row-gap" style="gap:5px">
+            <button type="button" class="b s p" onclick="SA.AdminUI.bulkTrashAction('sa_units','restore')">♻️ নির্বাচিতগুলো রিস্টোর</button>
+            <button type="button" class="b s d" onclick="SA.AdminUI.bulkTrashAction('sa_units','delete')">❌ নির্বাচিতগুলো স্থায়ী মুছুন</button>
+          </div>` : ''}
+      </div>
+      ${unitList.length ? `
+        <div class="tw" style="margin-top:6px">
           <table>
-            <tr><th>নাম</th><th>স্তর</th><th>অ্যাকশন</th></tr>
-            ${tr.units.map(u => `
+            <tr>
+              <th style="width:34px;text-align:center"><input type="checkbox" id="tr-all-unit" onchange="SA.AdminUI.toggleTrashSelectAll('sa_units',this.checked)" title="সব ইউনিট বাছুন" style="width:16px;height:16px;min-height:16px;margin:0;cursor:pointer"></th>
+              <th>নাম</th><th>স্তর</th><th>অ্যাকশন</th>
+            </tr>
+            ${unitList.map(u => `
               <tr>
+                <td style="text-align:center"><input type="checkbox" class="tr-chk-sa_units" value="${SA.esc(u.id)}" style="width:16px;height:16px;min-height:16px;margin:0;cursor:pointer"></td>
                 <td><b>${SA.esc(u.name)}</b> (${SA.esc(u.id)})</td>
                 <td>${SA.CHAIN.LABELS[u.role] || u.role}</td>
-                <td>
+                <td style="white-space:nowrap">
                   <button type="button" class="b s p" onclick="SA.AdminUI.restoreItem('sa_units','${SA.esc(u.id)}')">♻️ রিস্টোর</button>
                   <button type="button" class="b s d" onclick="SA.AdminUI.hardDeleteItem('sa_units','${SA.esc(u.id)}')">❌ স্থায়ী মুছুন</button>
                 </td>
@@ -1098,6 +1126,53 @@
       }
       await SA.DB.hardDelete(table, id);
       SA.toast('স্থায়ীভাবে মুছে ফেলা হয়েছে');
+      SA.Shell.render();
+    },
+
+    toggleTrashSelectAll(table, checked) {
+      document.querySelectorAll('.tr-chk-' + table).forEach(el => { el.checked = !!checked; });
+    },
+
+    async bulkTrashAction(table, action) {
+      const ids = [...document.querySelectorAll('.tr-chk-' + table + ':checked')].map(el => el.value).filter(Boolean);
+      if (!ids.length) return SA.toast('আগে অন্তত ১টি আইটেম টিক দিয়ে নির্বাচন করুন।');
+      const lbl = table === 'sa_athletes' ? 'প্রতিযোগী' : 'ইউনিট';
+      if (action === 'restore') {
+        if (!confirm(`নির্বাচিত ${ids.length}টি ${lbl} রিসাইকেল বিন থেকে পুনরুদ্ধার (Restore) করবেন?`)) return;
+        for (const id of ids) await SA.DB.restore(table, id);
+        SA.toast(`♻️ ${ids.length}টি ${lbl} পুনরুদ্ধার সম্পন্ন ✔`);
+      } else {
+        if (!confirm(`⚠️ নির্বাচিত ${ids.length}টি ${lbl} স্থায়ীভাবে মুছে যাবে এবং আর ফেরত পাওয়া যাবে না। নিশ্চিত?`)) return;
+        for (const id of ids) {
+          if (table === 'sa_athletes') {
+            const linked = (SA.DB.state.media || []).filter(m => String(m.athlete_id) === String(id));
+            for (const m of linked) await SA.DB.hardDeleteMedia(m);
+          }
+          await SA.DB.hardDelete(table, id);
+        }
+        SA.toast(`🗑️ ${ids.length}টি ${lbl} স্থায়ীভাবে মুছে ফেলা হয়েছে ✔`);
+      }
+      await SA.DB.loadTrash();
+      SA.Shell.render();
+    },
+
+    async emptyRecycleBin() {
+      const tr = SA.DB.state.trash || { units: [], athletes: [] };
+      const aths = tr.athletes || [];
+      const units = tr.units || [];
+      const total = aths.length + units.length;
+      if (!total) return SA.toast('রিসাইকেল বিন ইতিমধ্যেই খালি।');
+      if (!confirm(`⚠️ রিসাইকেল বিনের সব ${total}টি আইটেম (${aths.length} জন প্রতিযোগী ও ${units.length}টি ইউনিট) স্থায়ীভাবে মুছে ফেলতে চান? এগুলো আর ফেরত পাওয়া যাবে না!`)) return;
+      for (const a of aths) {
+        const linked = (SA.DB.state.media || []).filter(m => String(m.athlete_id) === String(a.id));
+        for (const m of linked) await SA.DB.hardDeleteMedia(m);
+        await SA.DB.hardDelete('sa_athletes', a.id);
+      }
+      for (const u of units) {
+        await SA.DB.hardDelete('sa_units', u.id);
+      }
+      await SA.DB.loadTrash();
+      SA.toast(`🧹 পুরো রিসাইকেল বিন (${total}টি আইটেম) স্থায়ীভাবে খালি করা হয়েছে ✔`);
       SA.Shell.render();
     }
   };
