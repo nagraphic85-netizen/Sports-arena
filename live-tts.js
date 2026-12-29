@@ -657,10 +657,31 @@
       .replace(/মি\./g, 'মিটার')
       .replace(/প্রাঃ\s*বিঃ/g, 'প্রাথমিক বিদ্যালয়')
       .replace(/#/g, ' নম্বর ')
+      .replace(/\bPRE[\s\-]*PRIMARY\b/gi, 'প্রাক-প্রাথমিক')
+      .replace(/\bP\s*\.\s*P\s*\.?\b/gi, 'প্রাক-প্রাথমিক')
+      .replace(/\bNURSERY\b/gi, 'নার্সারি')
       .replace(/\bL\s*\.\s*K\s*\.\s*G\s*\.?/gi, 'এল কে জি')
       .replace(/\bU\s*\.\s*K\s*\.\s*G\s*\.?/gi, 'ইউ কে জি')
       .replace(/\bLKG\b/gi, 'এল কে জি')
       .replace(/\bUKG\b/gi, 'ইউ কে জি')
+      .replace(/\bK\s*\.\s*G\s*\.?/gi, 'কে জি')
+      .replace(/\bKG\b/gi, 'কে জি')
+      .replace(/\bSTD\.?[\s\-]*(VIII|8)\b/gi, 'স্ট্যান্ডার্ড এইট')
+      .replace(/\bSTD\.?[\s\-]*(VII|7)\b/gi, 'স্ট্যান্ডার্ড সেভেন')
+      .replace(/\bSTD\.?[\s\-]*(VI|6)\b/gi, 'স্ট্যান্ডার্ড সিক্স')
+      .replace(/\bSTD\.?[\s\-]*(IV|4)\b/gi, 'স্ট্যান্ডার্ড ফোর')
+      .replace(/\bSTD\.?[\s\-]*(III|3)\b/gi, 'স্ট্যান্ডার্ড থ্রি')
+      .replace(/\bSTD\.?[\s\-]*(II|2)\b/gi, 'স্ট্যান্ডার্ড টু')
+      .replace(/\bSTD\.?[\s\-]*(V|5)\b/gi, 'স্ট্যান্ডার্ড ফাইভ')
+      .replace(/\bSTD\.?[\s\-]*(I|1)\b/gi, 'স্ট্যান্ডার্ড ওয়ান')
+      .replace(/\bCLASS[\s\-]*(VIII|8)\b/gi, 'ক্লাস এইট')
+      .replace(/\bCLASS[\s\-]*(VII|7)\b/gi, 'ক্লাস সেভেন')
+      .replace(/\bCLASS[\s\-]*(VI|6)\b/gi, 'ক্লাস সিক্স')
+      .replace(/\bCLASS[\s\-]*(IV|4)\b/gi, 'ক্লাস ফোর')
+      .replace(/\bCLASS[\s\-]*(III|3)\b/gi, 'ক্লাস থ্রি')
+      .replace(/\bCLASS[\s\-]*(II|2)\b/gi, 'ক্লাস টু')
+      .replace(/\bCLASS[\s\-]*(V|5)\b/gi, 'ক্লাস ফাইভ')
+      .replace(/\bCLASS[\s\-]*(I|1)\b/gi, 'ক্লাস ওয়ান')
       .replace(/\bGP\b/gi, 'জি পি')
       .replace(/\bPS\b/gi, 'প্রাথমিক বিদ্যালয়')
       .replace(/[—–‐‑‒―|\/]+/g, ' ');
@@ -727,7 +748,14 @@
     if (SA.Dict && typeof SA.Dict.applyTtsMap === 'function') {
       out = SA.Dict.applyTtsMap(out);
     }
-    return out.replace(/\s+/g, ' ').trim();
+    // একা দাঁড়ি/কমা/যতিচিহ্ন পরিষ্কার করা (যাতে ভয়েস কখনো "দাঁড়ি" বা "কমা" না পড়ে)
+    out = out
+      .replace(/\s+/g, ' ')
+      .replace(/([।!?.,:;])\s*([।!?.,:;])+/g, '$1')
+      .replace(/^\s*[।,.:;\-]+\s*/g, '')
+      .trim();
+    if (!/[A-Za-z0-9\u0980-\u09FF]/.test(out)) return '';
+    return out;
   }
 
   /* ---------- ৩. একীভূত Web Audio স্টুডিও ইঞ্জিন (PA EQ + কম্প্রেসার + ইকো + সাউন্ডবোর্ড + BGM) ---------- */
@@ -2556,15 +2584,17 @@
 
   function splitSentences(text, maxLen = 280) {
     const raw = String(text || '').replace(/\s+/g, ' ').trim();
-    if (!raw) return [];
+    if (!raw || !/[A-Za-z0-9\u0980-\u09FF]/.test(raw)) return [];
     const parts = raw.split(/(?<=[।!?.,])\s+/);
     const out = [];
     let cur = '';
     parts.forEach(p => {
-      if ((cur + ' ' + p).length > maxLen && cur) { out.push(cur.trim()); cur = p; }
-      else cur = cur ? cur + ' ' + p : p;
+      const cleanP = String(p || '').replace(/^\s*[।,.:;\-]+\s*/g, '').trim();
+      if (!cleanP || !/[A-Za-z0-9\u0980-\u09FF]/.test(cleanP)) return;
+      if ((cur + ' ' + cleanP).length > maxLen && cur) { out.push(cur.trim()); cur = cleanP; }
+      else cur = cur ? cur + ' ' + cleanP : cleanP;
     });
-    if (cur.trim()) out.push(cur.trim());
+    if (cur.trim() && /[A-Za-z0-9\u0980-\u09FF]/.test(cur)) out.push(cur.trim());
     return out;
   }
 
@@ -2768,14 +2798,36 @@
       .sort((x, y) => String(x.chest || '').localeCompare(String(y.chest || ''), undefined, { numeric: true }));
   }
 
+  function spokenCatSecOf(c, s) {
+    const ev = (SA.DB && SA.DB.getActiveEvent) ? (SA.DB.getActiveEvent() || {}) : {};
+    const evCustom = (ev.config && ev.config.customSecLabels && typeof ev.config.customSecLabels === 'object') ? ev.config.customSecLabels : {};
+    const localCustom = (ST.customSecLabels && typeof ST.customSecLabels === 'object') ? ST.customSecLabels : {};
+    const customMap = Object.assign({}, evCustom, localCustom);
+    const cLbl = (customMap['cat:' + c] && String(customMap['cat:' + c]).trim()) || (SA.Rules && SA.Rules.catLabel ? SA.Rules.catLabel(c) : String(c || ''));
+    if (!s) return cLbl;
+    const customS = (customMap['sec:' + c + '|' + s] && String(customMap['sec:' + c + '|' + s]).trim())
+      || (customMap['sec:' + s] && String(customMap['sec:' + s]).trim()) || '';
+    let sLbl = customS;
+    if (!sLbl) {
+      const obj = (SA.Rules && SA.Rules.secObj) ? SA.Rules.secObj(c, s) : null;
+      const rawNoDiv = (SA.Rules && SA.Rules.secLabel) ? String(SA.Rules.secLabel(c, s, false) || '').trim() : '';
+      const objLbl = obj ? String(obj.label || obj.name || '').trim() : '';
+      const picked = (objLbl && objLbl.length > 1) ? objLbl : (rawNoDiv || objLbl || String(s));
+      const isClassicBn = /^(ক|খ|গ|ঘ)$/.test(picked);
+      const isClassName = /(STD|CLASS|L\.?K\.?G|U\.?K\.?G|KG|NURSERY|PRE|স্ট্যান্ডার্ড|নার্সারি|এল\s*কে\s*জি|ইউ\s*কে\s*জি|শ্রেণি|প্রাক)/i.test(picked);
+      const hasDivWord = /বিভাগ/.test(picked);
+      if (isClassicBn) sLbl = `${picked} বিভাগ`;
+      else if (isClassName || hasDivWord || isIntraEventMode()) sLbl = picked;
+      else sLbl = `${picked} বিভাগ`;
+    }
+    return `${cLbl}${sLbl ? ', ' + sLbl : ''}`.trim();
+  }
+
   function buildVars(item, resObj) {
     const ev = SA.DB.getActiveEvent() || {};
     const me = SA.Auth.getCurrentUnit() || {};
     const [c, s, e] = item || (resObj ? [resObj.cat, resObj.sec || '', resObj.ev] : ['boys', 'A', '']);
-    const customMap = (ST.customSecLabels && typeof ST.customSecLabels === 'object') ? ST.customSecLabels : {};
-    const cLbl = (customMap['cat:' + c] && String(customMap['cat:' + c]).trim()) || SA.Rules.catLabel(c);
-    const sLbl = s ? ((customMap['sec:' + c + '|' + s] && String(customMap['sec:' + c + '|' + s]).trim()) || (customMap['sec:' + s] && String(customMap['sec:' + s]).trim()) || SA.Rules.secLabel(c, s)) : '';
-    const catSec = `${cLbl}${sLbl ? ' ' + sLbl : ''}`;
+    const catSec = spokenCatSecOf(c, s);
     const dest = ST.dest === 'field' ? 'সরাসরি খেলার মাঠে' : 'কলিং রুমে';
 
     // বিজয়ীদের ফরম্যাট (৩য় -> ২য় -> ১ম)
@@ -3136,7 +3188,7 @@ function buildCallScript(callNo, item, opts = {}) {
 
     if (callNo === 1) {
       vars.names = (ST.withNames && list.length)
-        ? (isFast ? 'নাম ও চেস্ট নম্বর [বিরতি] ' + fmtNames(list) + '।' : 'ঘোষণা করছি নাম ও চেস্ট নম্বর [বিরতি] ' + fmtNames(list) + '।')
+        ? (isFast ? 'নাম ও চেস্ট নম্বর [বিরতি] ' + fmtNames(list) : 'ঘোষণা করছি নাম ও চেস্ট নম্বর [বিরতি] ' + fmtNames(list))
         : '';
       if (ST.autoVar) {
         const picked = pickVariation('call1', advance);
@@ -3151,7 +3203,7 @@ function buildCallScript(callNo, item, opts = {}) {
         return '';
       }
       vars.names = absList.length
-        ? (isFast ? 'বাকি নাম ও চেস্ট নম্বর: ' + fmtNames(absList) + '।' : 'অনুপস্থিত প্রতিযোগীদের নাম ও চেস্ট নম্বর [বিরতি] ' + fmtNames(absList) + '।')
+        ? (isFast ? 'বাকি নাম ও চেস্ট নম্বর: ' + fmtNames(absList) : 'অনুপস্থিত প্রতিযোগীদের নাম ও চেস্ট নম্বর [বিরতি] ' + fmtNames(absList))
         : '';
       if (ST.autoVar) {
         const picked = pickVariation('call2', advance);
@@ -3160,6 +3212,7 @@ function buildCallScript(callNo, item, opts = {}) {
       return fillTemplate(ST.templates.call2 || DEFAULT_TEMPLATES.call2, vars);
     }
     // ৩য় / শেষ কল: কখনোই কলিং রুমে নয়—সরাসরি নির্ধারিত ইভেন্টের জায়গায় প্রতিযোগী ও বিচারকদের প্রস্তুতির আহ্বান
+    vars.names = '';
     if (ST.autoVar) {
       const picked = pickVariation('call3', advance);
       return fillTemplate(picked.tpl, vars);
@@ -4229,24 +4282,24 @@ function buildCallScript(callNo, item, opts = {}) {
 
           <div class="row-gap" style="margin-bottom:8px">
             ${ST.pipeTab === 'call1' ? `
-              <button type="button" class="b p" onclick="SA.LiveTTS.triggerCall(1,false)">📢 ১ম কল দিন (সবাই) → ২য় কল লিস্টে যাবে</button>
-              <button type="button" class="b s" onclick="SA.LiveTTS.triggerCall(1,true)">➕ কিউ-তে যোগ</button>
-              <button type="button" class="b s" onclick="SA.LiveTTS.previewNextCallInBox(1)">🔀 স্ক্রিপ্ট</button>
-              <button type="button" class="b s" onclick="SA.LiveTTS.downloadCurrentCallMp3()">⬇ MP3</button>
+              <button type="button" class="b p" data-key="${SA.esc(activeObj.key)}" onclick="SA.LiveTTS.triggerCall(1,false,this.dataset.key)">📢 ১ম কল দিন (সবাই) → ২য় কল লিস্টে যাবে</button>
+              <button type="button" class="b s" data-key="${SA.esc(activeObj.key)}" onclick="SA.LiveTTS.triggerCall(1,true,this.dataset.key)">➕ কিউ-তে যোগ</button>
+              <button type="button" class="b s" data-key="${SA.esc(activeObj.key)}" onclick="SA.LiveTTS.previewNextCallInBox(1,this.dataset.key)">🔀 স্ক্রিপ্ট</button>
+              <button type="button" class="b s" data-key="${SA.esc(activeObj.key)}" onclick="SA.LiveTTS.downloadCurrentCallMp3(this.dataset.key)">⬇ MP3</button>
             ` : ST.pipeTab === 'call2' ? `
               ${allPresent
-                ? `<button type="button" class="b" style="background:linear-gradient(155deg,#16a34a,#15803d);color:#fff;border-color:#86efac" onclick="SA.LiveTTS.sendReadyToCall3('${SA.esc(activeObj.key)}')">✅ সবাই উপস্থিত (${presentCnt}/${aths.length}) → সরাসরি ৩য় কলে পাঠান ⏭️</button>`
-                : `<button type="button" class="b p" onclick="SA.LiveTTS.triggerCall(2,false)">📣 ২য় কল দিন (অনুপস্থিত ${aths.length - presentCnt} জন) → ৩য় কলে যাবে</button>`}
-              <button type="button" class="b s" onclick="SA.LiveTTS.repeatCallForKey('${SA.esc(activeObj.key)}',1)" title="২য় কল তালিকায় রেখেই আরেকবার ১ম কল ঘোষণা করবে">🔁 পুনরায় ১ম কল</button>
+                ? `<button type="button" class="b" style="background:linear-gradient(155deg,#16a34a,#15803d);color:#fff;border-color:#86efac" data-key="${SA.esc(activeObj.key)}" onclick="SA.LiveTTS.sendReadyToCall3(this.dataset.key)">✅ সবাই উপস্থিত (${presentCnt}/${aths.length}) → সরাসরি ৩য় কলে পাঠান ⏭️</button>`
+                : `<button type="button" class="b p" data-key="${SA.esc(activeObj.key)}" onclick="SA.LiveTTS.triggerCall(2,false,this.dataset.key)">📣 ২য় কল দিন (অনুপস্থিত ${aths.length - presentCnt} জন) → ৩য় কলে যাবে</button>`}
+              <button type="button" class="b s" data-key="${SA.esc(activeObj.key)}" onclick="SA.LiveTTS.repeatCallForKey(this.dataset.key,1)" title="২য় কল তালিকায় রেখেই আরেকবার ১ম কল ঘোষণা করবে">🔁 পুনরায় ১ম কল</button>
               <button type="button" class="b s" onclick="SA.LiveTTS.scanAttendanceQr()">📷 QR উপস্থিতি</button>
               ${ST.lastAttUndo ? `<button type="button" class="b s" onclick="SA.LiveTTS.undoAtt()">↩ আনডু</button>` : ''}
-              <button type="button" class="b s" onclick="SA.LiveTTS.setEventPipeStage('${SA.esc(activeObj.key)}','call1')" title="ভুলে এগিয়ে গেলে ১ম কল তালিকায় ফেরান">↩ ১ম কলে ফেরান</button>
+              <button type="button" class="b s" data-key="${SA.esc(activeObj.key)}" onclick="SA.LiveTTS.setEventPipeStage(this.dataset.key,'call1')" title="ভুলে এগিয়ে গেলে ১ম কল তালিকায় ফেরান">↩ ১ম কলে ফেরান</button>
             ` : `
-              <button type="button" class="b d" onclick="SA.LiveTTS.triggerCall(3,false)">🏁 ৩য় কল দিন: ভেন্যু ও জাজ রেডি → মাঠে শুরু</button>
-              <button type="button" class="b s" onclick="SA.LiveTTS.repeatCallForKey('${SA.esc(activeObj.key)}',2)" title="৩য় কল তালিকায় রেখেই আরেকবার ২য় কল দিন">🔁 পুনরায় ২য় কল</button>
-              <button type="button" class="b s" onclick="SA.LiveTTS.setEventPipeStage('${SA.esc(activeObj.key)}','call2')" title="২য় কল তালিকায় ফেরান">↩ ২য় কলে ফেরান</button>
-              <button type="button" class="b s" onclick="SA.LiveTTS.previewNextCallInBox(3)">🔀 স্ক্রিপ্ট</button>
-              <button type="button" class="b s" onclick="SA.LiveTTS.downloadCurrentCallMp3()">⬇ MP3</button>
+              <button type="button" class="b d" data-key="${SA.esc(activeObj.key)}" onclick="SA.LiveTTS.triggerCall(3,false,this.dataset.key)">🏁 ৩য় কল দিন: ভেন্যু ও জাজ রেডি → মাঠে শুরু</button>
+              <button type="button" class="b s" data-key="${SA.esc(activeObj.key)}" onclick="SA.LiveTTS.repeatCallForKey(this.dataset.key,2)" title="৩য় কল তালিকায় রেখেই আরেকবার ২য় কল দিন">🔁 পুনরায় ২য় কল</button>
+              <button type="button" class="b s" data-key="${SA.esc(activeObj.key)}" onclick="SA.LiveTTS.setEventPipeStage(this.dataset.key,'call2')" title="২য় কল তালিকায় ফেরান">↩ ২য় কলে ফেরান</button>
+              <button type="button" class="b s" data-key="${SA.esc(activeObj.key)}" onclick="SA.LiveTTS.previewNextCallInBox(3,this.dataset.key)">🔀 স্ক্রিপ্ট</button>
+              <button type="button" class="b s" data-key="${SA.esc(activeObj.key)}" onclick="SA.LiveTTS.downloadCurrentCallMp3(this.dataset.key)">⬇ MP3</button>
             `}
           </div>
 
@@ -4264,7 +4317,7 @@ function buildCallScript(callNo, item, opts = {}) {
                 </select>
               </div>
               <div class="row-gap">
-                ${heats.map((hList, hIdx) => `<button type="button" class="b s p" onclick="SA.LiveTTS.announceHeat(${hIdx})">🔊 হিট-${hIdx + 1} লেনসহ ডাকুন (${hList.length} জন)</button>`).join('')}
+                ${heats.map((hList, hIdx) => `<button type="button" class="b s p" data-key="${SA.esc(activeObj.key)}" onclick="SA.LiveTTS.announceHeat(${hIdx},this.dataset.key)">🔊 হিট-${hIdx + 1} লেনসহ ডাকুন (${hList.length} জন)</button>`).join('')}
               </div>
             </div>` : ''}
 
@@ -4288,7 +4341,7 @@ function buildCallScript(callNo, item, opts = {}) {
                         <td><span class="badge ${isP ? 'ok' : 'warn'}">${isP ? '✓ উপস্থিত' : '⏳ অপেক্ষমাণ'}</span></td>
                         <td style="white-space:nowrap">
                           <button type="button" class="b s${isP ? '' : ' p'}" onclick="SA.LiveTTS.toggleAtt('${SA.esc(a.id)}','${SA.esc(evName)}')">${isP ? 'অনুপস্থিত' : '✓ উপস্থিত'}</button>
-                          <button type="button" class="b s" onclick="SA.LiveTTS.callSingleAthlete('${SA.esc(a.id)}')">🔊 ডাকুন</button>
+                          <button type="button" class="b s" data-key="${SA.esc(activeObj.key)}" onclick="SA.LiveTTS.callSingleAthlete('${SA.esc(a.id)}',this.dataset.key)">🔊 ডাকুন</button>
                         </td>
                       </tr>`;
                     }).join('')}
@@ -5504,8 +5557,9 @@ function buildCallScript(callNo, item, opts = {}) {
       SA.toast('🎛️ অডিও মিক্সার ডিফল্টে রিসেট হয়েছে ✔');
       SA.Shell.render();
     },
-    previewNextCallInBox(callNo) {
-      const item = resolveCurrentEvent(SA.Rules.allEvents()).item;
+    previewNextCallInBox(callNo, explicitKey) {
+      const allEv = SA.Rules.allEvents();
+      const item = (explicitKey && allEv.find(x => evKeyOf(x) === explicitKey)) || resolveCurrentEvent(allEv).item;
       if (!item) return;
       const sc = buildCallScript(callNo || 1, item, { advance: true });
       ST.quickDraft = sc;
@@ -5888,17 +5942,17 @@ function buildCallScript(callNo, item, opts = {}) {
       SA.Shell.render();
     },
 
-    announceHeat(heatIdx) {
-      const item = SA.Rules.allEvents()[ST.evIdx];
+    announceHeat(heatIdx, explicitKey) {
+      const allEv = SA.Rules.allEvents();
+      const item = (explicitKey && allEv.find(x => evKeyOf(x) === explicitKey)) || resolveCurrentEvent(allEv).item;
       if (!item) return;
       const aths = athletesForEvent(item);
       const sz = Math.max(4, Math.min(10, Number(ST.heatSize) || 8));
       const slice = aths.slice(heatIdx * sz, (heatIdx + 1) * sz);
       if (!slice.length) return SA.toast('এই হিটে কোনো প্রতিযোগী নেই');
-      const catLbl = SA.Rules.catLabel(item[0]);
-      const secLbl = item[1] ? SA.Rules.secLabel(item[0], item[1]) : '';
-      const lanes = slice.map((a, i) => `লেন ${i + 1}, চেস্ট নম্বর ${a.chest || '—'}, ${a.name_bn || toBnSchoolOrName(a.name)}`).join('। ');
-      const sc = `[বেল] [পুরুষ] দৃষ্টি আকর্ষণ করছি! ${catLbl} ${secLbl}, ${item[2]} প্রতিযোগিতার হিট নম্বর ${heatIdx + 1}-এর প্রতিযোগী ও লেন ঘোষণা করা হচ্ছে। [বিরতি] [মহিলা] ${lanes}। [পুরুষ] হিট নম্বর ${heatIdx + 1}-এর সকল প্রতিযোগীকে নিজেদের নির্ধারিত লেনে দ্রুত অবস্থান নেওয়ার অনুরোধ করছি।`;
+      const _catSec = spokenCatSecOf(item[0], item[1]);
+      const lanes = slice.map((a, i) => `লেন ${i + 1}, চেস্ট নম্বর ${a.chest || ''}, ${a.name_bn || toBnSchoolOrName(a.name)}`).join('। ');
+      const sc = `[বেল] [পুরুষ] দৃষ্টি আকর্ষণ করছি! ${_catSec}, ${item[2]} প্রতিযোগিতার হিট নম্বর ${heatIdx + 1}-এর প্রতিযোগী ও লেন ঘোষণা করা হচ্ছে। [বিরতি] [মহিলা] ${lanes}। [পুরুষ] হিট নম্বর ${heatIdx + 1}-এর সকল প্রতিযোগীকে নিজেদের নির্ধারিত লেনে দ্রুত অবস্থান নেওয়ার অনুরোধ করছি।`;
       ST.quickDraft = sc;
       speakText(sc, { title: `হিট-${heatIdx + 1} লেন কল — ${item[2]}` });
     },
@@ -5945,17 +5999,19 @@ function buildCallScript(callNo, item, opts = {}) {
       ST.quickDraft = sc;
       speakText(sc, { title: 'জরুরি বিজ্ঞপ্তি (হারানো/পাওয়া)' });
     },
-    downloadCurrentCallMp3() {
-      const item = SA.Rules.allEvents()[ST.evIdx];
+    downloadCurrentCallMp3(explicitKey) {
+      const allEv = SA.Rules.allEvents();
+      const item = (explicitKey && allEv.find(x => evKeyOf(x) === explicitKey)) || resolveCurrentEvent(allEv).item;
       if (!item) return;
       downloadAnnouncementMp3(buildCallScript(1, item), `call-${item[0]}-${item[1]}-${item[2]}`);
     },
-    callSingleAthlete(aid) {
-      const item = SA.Rules.allEvents()[ST.evIdx] || ['boys', 'A', ''];
+    callSingleAthlete(aid, explicitKey) {
+      const allEv = SA.Rules.allEvents();
+      const item = (explicitKey && allEv.find(x => evKeyOf(x) === explicitKey)) || resolveCurrentEvent(allEv).item || ['boys', 'A', ''];
       const a = (SA.DB.state.athletes || []).find(x => String(x.id) === String(aid));
       if (!a) return;
       const destTxt = ST.dest === 'field' ? 'খেলার মাঠে' : 'কলিং রুমে';
-      const _catSec = `${SA.Rules.catLabel(item[0])}${item[1] ? ' ' + SA.Rules.secLabel(item[0], item[1]) : ''}`;
+      const _catSec = spokenCatSecOf(item[0], item[1]);
       speakText(`[বেল] ${_catSec}, ${item[2]} প্রতিযোগিতার জন্য ঘোষণা করছি নাম ও চেস্ট নম্বর [বিরতি] ${a.name_bn || toBnSchoolOrName(a.name)} [বিরতি] চেস্ট নম্বর ${a.chest || ''}। দ্রুত ${destTxt} রিপোর্ট করো।`, { title: `কল: #${a.chest}` });
     },
     announceResultById(resultId, enqueue) {
