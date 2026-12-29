@@ -486,7 +486,7 @@
           <h2>📋 জমা তালিকা ও অ্যাডমিন সংশোধন (${allAths.length} জন)</h2>
           <div class="row-gap">
             ${allAths.length ? `<button type="button" class="b s" onclick="SA.Print.previewUnitList('')">👁️ সম্পূর্ণ তালিকা প্রিন্ট প্রিভিউ</button>` : ''}
-            
+            ${allAths.length ? `<button type="button" class="b s d" onclick="SA.AdminUI.deleteUnitAthletesWithPin('')" title="অ্যাডমিন পিন দিয়ে পুরো তালিকার সব প্রতিযোগী মুছুন">🗑️ সব তালিকা মুছুন (PIN)</button>` : ''}
           </div>
         </div>
         <p class="mu">প্রতিযোগীরা যে বিভাগ ও উপ-বিভাগে এন্ট্রি হয়েছে এখানে সেটাই দেখাবে। কোনো সংশোধনের প্রয়োজন হলে <b>✏ এডিট</b>-এ গিয়ে সমস্ত তথ্য অক্ষুণ্ণ রেখে বিভাগ, উপ-বিভাগ, ইভেন্ট, ছবি ও ডকুমেন্ট সংশোধন ও যাচাই (Verify) করতে পারবেন।</p>
@@ -547,6 +547,7 @@
                 <div class="row-gap">
                   <span class="badge ${u.locked ? 'ok' : 'warn'}">${u.locked ? '🔒 লকড' : '🔓 আনলকড'}</span>
                   ${uAths.length ? `<button type="button" class="b s" onclick="SA.Print.previewUnitList('${SA.esc(u.id)}')">🖨️ প্রিভিউ/প্রিন্ট</button>` : ''}
+                  ${uAths.length ? `<button type="button" class="b s d" onclick="SA.AdminUI.deleteUnitAthletesWithPin('${SA.esc(u.id)}')" title="পিন দিয়ে এই ইউনিটের সব প্রতিযোগী মুছুন">🗑️ তালিকা মুছুন (PIN)</button>` : ''}
                   <button type="button" class="b s" onclick="SA.AdminUI.toggleLock('${SA.esc(u.id)}',${u.locked ? 'false' : 'true'})">${u.locked ? '🔓 আনলক' : '🔒 লক'}</button>
                 </div>
               </div>
@@ -1486,12 +1487,22 @@
 
       // সক্রিয় ইভেন্টের অ্যাডমিন/সুপার অ্যাডমিন সেটিং অনুযায়ী ডায়নামিক বিভাগ, উপবিভাগ ও ইভেন্ট ম্যাপ তৈরি
       const cats = (SA.Rules && SA.Rules.getCategories && SA.Rules.getCategories()) || [];
+      const enCatName = (id, fallback) => ({
+        boys: 'Boys',
+        girls: 'Girls',
+        cult: 'Cultural',
+        teach: 'Teacher',
+        common_girls: 'Common Girls',
+        marathon: 'Marathon',
+        teachers: 'Teachers'
+      }[String(id || '').toLowerCase()] || String(fallback || id || '').trim());
+
       const catEntries = cats.map((c, idx) => {
-        const label = String(c.label || c.id || '').trim();
+        const label = enCatName(c.id, c.label || c.id);
         const rawSecs = (SA.Rules && SA.Rules.getSections && SA.Rules.getSections(c.id)) || [];
         const secs = rawSecs.filter(s => s && s.id).map(s => ({
           id: s.id,
-          label: String((SA.Rules && SA.Rules.secLabel && SA.Rules.secLabel(c.id, s.id)) || s.label || s.id).trim()
+          label: String((SA.Rules && SA.Rules.secLabel && SA.Rules.secLabel(c.id, s.id, false)) || s.label || s.id).trim()
         }));
         return { id: c.id, label, idx, secs };
       }).filter(c => c.label);
@@ -1698,22 +1709,35 @@
 
       const cats = (SA.Rules && SA.Rules.getCategories && SA.Rules.getCategories()) || [];
       const validCats = new Set(cats.map(c => c.id));
+      const cleanStr = v => String(v || '').normalize('NFC').replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\s+/g, ' ').trim();
       const normCat = v => {
-        const raw = String(v || '').trim();
+        const raw = cleanStr(v);
         const low = raw.toLowerCase();
         if (validCats.has(low)) return low;
-        const found = cats.find(c => String(c.label || '').trim().toLowerCase() === low);
+        if (/^(boys?|male|m|বালক|ছেলে)$/.test(low) && validCats.has('boys')) return 'boys';
+        if (/^(girls?|female|f|বালিকা|মেয়ে|মেয়ে)$/.test(low) && validCats.has('girls')) return 'girls';
+        if (/^(cult|cultural|সাংস্কৃতিক)$/.test(low) && validCats.has('cult')) return 'cult';
+        if (/^(teach|teachers?|শিক্ষক|শিক্ষিকা|শিক্ষক-শিক্ষিকা)$/.test(low)) {
+          if (validCats.has('teach')) return 'teach';
+          if (validCats.has('teachers')) return 'teachers';
+        }
+        if (/^(common\s*girls?|কমন\s*গার্লস?)$/.test(low) && validCats.has('common_girls')) return 'common_girls';
+        if (/^(marathon|ম্যারাথন.*)$/.test(low) && validCats.has('marathon')) return 'marathon';
+        const found = cats.find(c => cleanStr(c.label || '').toLowerCase() === low);
         return found ? found.id : low;
       };
       const normSec = (catId, v) => {
-        const raw = String(v || '').trim();
-        if (!raw || raw === '—') return '';
+        const raw = cleanStr(v);
+        if (!raw || raw === '—' || raw === '-') return '';
+        const low = raw.toLowerCase();
         const secs = (SA.Rules && SA.Rules.getSections && SA.Rules.getSections(catId)) || [];
-        const byId = secs.find(s => String(s.id || '').toLowerCase() === raw.toLowerCase());
+        const byId = secs.find(s => cleanStr(s.id || '').toLowerCase() === low);
         if (byId) return byId.id;
         const byLabel = secs.find(s => {
-          const lbl = String((SA.Rules && SA.Rules.secLabel && SA.Rules.secLabel(catId, s.id)) || s.label || '').trim();
-          return lbl.toLowerCase() === raw.toLowerCase();
+          const l1 = cleanStr((SA.Rules && SA.Rules.secLabel && SA.Rules.secLabel(catId, s.id, false)) || '').toLowerCase();
+          const l2 = cleanStr((SA.Rules && SA.Rules.secLabel && SA.Rules.secLabel(catId, s.id, true)) || '').toLowerCase();
+          const l3 = cleanStr(s.label || '').toLowerCase();
+          return l1 === low || l2 === low || l3 === low;
         });
         return byLabel ? byLabel.id : raw.toUpperCase();
       };
@@ -1755,7 +1779,17 @@
         }
 
         const allowed = SA.Rules.eventsFor(cat, sec).concat(SA.Rules.eventsFor(cat, ''));
-        if (!name || !validCats.has(cat) || !ev1 || !allowed.includes(ev1)) { bad.push(i + 2); continue; }
+        const resolveAllowedEv = rawEv => {
+          const cEv = cleanStr(rawEv);
+          if (!cEv) return '';
+          if (allowed.includes(cEv)) return cEv;
+          const lowEv = cEv.toLowerCase();
+          const hit = allowed.find(ae => cleanStr(ae).toLowerCase() === lowEv);
+          return hit || '';
+        };
+        const matchedEv1 = resolveAllowedEv(ev1);
+        const matchedEv2 = resolveAllowedEv(ev2);
+        if (!name || !validCats.has(cat) || !matchedEv1) { bad.push(i + 2); continue; }
         if (SA.Rules.findDuplicate({ name, dob, pen })) { dupSkip++; continue; }
 
         const origin = SA.Auth.buildOrigin(targetUid, sch) || {};
@@ -1768,7 +1802,7 @@
           event_id: SA.DB.state.eventId || 1,
           unit_id: targetUid,
           name, name_bn, father, dob: dob || null, cls, pen, mob, cat, sec,
-          events: [ev1].concat(ev2 && allowed.includes(ev2) && !SA.Rules.isExclusive(ev1) ? [ev2] : []),
+          events: [matchedEv1].concat(matchedEv2 && !SA.Rules.isExclusive(matchedEv1) ? [matchedEv2] : []),
           chest: '', blind_code: '',
           origin,
           photo_url: '', doc_url: '', verified: false

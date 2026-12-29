@@ -97,6 +97,7 @@
                     <button type="button" class="b s" onclick="SA.AdminUI.resetPin('${SA.esc(u.id)}','admin')">🔑 ${isLeaf ? 'পিন রিসেট' : 'অ্যাডমিন পিন'}</button>
                     ${isLeaf ? '' : `<button type="button" class="b s" onclick="SA.AdminUI.resetPin('${SA.esc(u.id)}','entry')">✍️ এন্ট্রি পিন</button>`}
                     <button type="button" class="b s" onclick="SA.AdminUI.toggleBlock('${SA.esc(u.id)}')">${u.blocked ? 'আনব্লক' : 'ব্লক'}</button>
+                    <button type="button" class="b s d" onclick="SA.AdminUI.deleteUnitAthletesWithPin('${SA.esc(u.id)}')" title="পিন দিয়ে এই ইউনিটের সব প্রতিযোগীর তালিকা মুছুন">🧹 তালিকা (PIN)</button>
                     <button type="button" class="b s d" onclick="SA.AdminUI.trashUnit('${SA.esc(u.id)}')">🗑</button>
                   </td>
                 </tr>`;
@@ -696,6 +697,49 @@
       await SA.DB.softDelete('sa_units', u.id);
       await SA.DB.logAudit(SA.Auth.session, 'unit_trash', 'sa_units', u.id, { name: u.name });
       SA.toast('ইউনিট রিসাইকেল বিনে সরানো হয়েছে');
+      SA.Shell.render();
+    },
+
+    async deleteUnitAthletesWithPin(unitId) {
+      const me = SA.Auth.getCurrentUnit();
+      if (!me || !SA.Auth.isAdminSession()) {
+        return SA.toast('শুধু অ্যাডমিন বা সুপার অ্যাডমিন এই কাজটি করতে পারবেন।');
+      }
+      const targetUnit = unitId ? SA.Auth.getUnit(unitId) : null;
+      const scopeIds = targetUnit ? [targetUnit.id] : SA.Auth.scopeUnitIds(me);
+      const list = (SA.DB.state.athletes || []).filter(a => scopeIds.includes(a.unit_id));
+      if (!list.length) return SA.toast('মুছে ফেলার মতো কোনো প্রতিযোগী নেই।');
+
+      const label = targetUnit ? `"${targetUnit.name}" ইউনিটের` : 'সমস্ত অধীন ইউনিটের';
+      const pin = prompt(`⚠️ নিরাপত্তা যাচাই: ${label} মোট ${list.length} জন প্রতিযোগী মুছে ফেলতে আপনার অ্যাডমিন / সুপার অ্যাডমিন পিন দিন:`);
+      if (pin === null) return;
+      const cleanPin = String(pin).trim();
+      if (!cleanPin) return SA.toast('পিন দেওয়া হয়নি।');
+
+      let pinOk = false;
+      try {
+        const hashed = await SA.hashPin(cleanPin);
+        if (me.admin_pin_hash && hashed === me.admin_pin_hash) pinOk = true;
+        else if (me.pin_hash && hashed === me.pin_hash) pinOk = true;
+        else if (me.role === 'owner' && SA.CONFIG && SA.CONFIG.OWNER_DEFAULT_PIN && cleanPin === SA.CONFIG.OWNER_DEFAULT_PIN && !me.admin_pin_hash) pinOk = true;
+      } catch (_e) {}
+
+      if (!pinOk) {
+        return SA.modal('❌ ভুল পিন', '<p>আপনার দেওয়া পিনটি সঠিক নয়। তালিকা মুছে ফেলা বাতিল করা হয়েছে।</p>');
+      }
+
+      if (!confirm(`পিন যাচাই সফল ✔
+
+নিশ্চিতভাবে ${label} ${list.length} জন প্রতিযোগীকে রিসাইকেল বিনে (৩০ দিন) পাঠাবেন?`)) return;
+
+      for (const a of list) {
+        await SA.DB.softDelete('sa_athletes', a.id);
+      }
+      await SA.DB.logAudit(SA.Auth.session, 'unit_athletes_bulk_trash', 'sa_athletes', targetUnit ? targetUnit.id : me.id, {
+        unitName: targetUnit ? targetUnit.name : 'ALL_SCOPED',
+        count: list.length
+      });
+      SA.toast(`🗑️ ${label} ${list.length} জন প্রতিযোগী রিসাইকেল বিনে সরানো হয়েছে ✔`);
       SA.Shell.render();
     },
 
