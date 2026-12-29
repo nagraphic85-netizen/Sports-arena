@@ -561,6 +561,7 @@
     chestColorBy: 'both', // 'both' (ইউনিট ফ্রেম + বালক-বালিকা/বিভাগ নম্বর) | 'div_preset' | 'div_frame' | 'school_red'
     chestLevel: 'auto',        // 'auto' | 'intra' | 'gp' | 'circle' | 'sub' | 'district' | 'state'
     chestShowName: true,       // প্রতিযোগীর নাম (ডিফল্ট: থাকবে)
+    chestLang: 'en',           // 'en' (English: Boys/Girls + Group + Event + Name) | 'bn'
     chestPresetOpen: true,     // ৪০ কালার প্রিসেট স্টুডিও খোলা/বন্ধ (প্রিন্টিং অপশনে সরাসরি দেখাবে)
     chestPresetTarget: 'all',    // 'all' (সব বিভাগ) | 'boys:A' | 'boys:B' | ...
     chestPresetCat: 'all',     // 'all' | 'blue' | 'red' | 'green' | 'purple' | 'warm' | 'dark'
@@ -602,6 +603,11 @@
     certLang: 'en',             // 'en' | 'bn'
     certSearch: '',
     // Active preview buffer
+    // Submission list options (persisted in localStorage)
+    subRowsPerPage: (() => { try { return localStorage.getItem('sa_sub_rows_v1') || 'auto'; } catch (_e) { return 'auto'; } })(),
+    subSplitMode: (() => { try { return localStorage.getItem('sa_sub_split_v1') || 'cat'; } catch (_e) { return 'cat'; } })(), // 'all' | 'cat' | 'event'
+    subEventFilter: 'all',
+    subLastUnitId: null,
     lastHtml: '',
     lastTitle: 'Sports Arena Print'
   };
@@ -784,11 +790,48 @@
       </div>`;
   }
 
+  function buildPvSubToolbarHtml() {
+    const evSet = new Set();
+    scopedAthletes().forEach(a => (a.events || []).forEach(e => { if (e) evSet.add(e); }));
+    const evList = Array.from(evSet);
+    return `
+      <div id="sa-pv-sub-bar" style="margin:0 0 9px;padding:8px 10px;border-radius:12px;background:var(--pale);border:1.5px solid var(--acc);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px">
+        <div class="row-gap" style="gap:6px;flex-wrap:wrap;align-items:center">
+          <b style="color:var(--h)">📋 জমা তালিকা সেটিংস:</b>
+          <label style="font-weight:700">প্রতি A4 পাতায়:
+            <select onchange="SA.Print.setSubOpt('subRowsPerPage',this.value)" style="width:auto;min-height:28px;padding:2px 6px;margin:0;font-size:12px;font-weight:700">
+              <option value="auto"${ST.subRowsPerPage === 'auto' ? ' selected' : ''}>⚡ অটো (সর্বোচ্চ যতগুলো ধরে)</option>
+              <option value="16"${String(ST.subRowsPerPage) === '16' ? ' selected' : ''}>১৬ জন</option>
+              <option value="20"${String(ST.subRowsPerPage) === '20' ? ' selected' : ''}>২০ জন</option>
+              <option value="25"${String(ST.subRowsPerPage) === '25' ? ' selected' : ''}>২৫ জন</option>
+              <option value="30"${String(ST.subRowsPerPage) === '30' ? ' selected' : ''}>৩০ জন</option>
+              <option value="35"${String(ST.subRowsPerPage) === '35' ? ' selected' : ''}>৩৫ জন</option>
+            </select>
+          </label>
+          <label style="font-weight:700">তালিকার ধরন:
+            <select onchange="SA.Print.setSubOpt('subSplitMode',this.value)" style="width:auto;min-height:28px;padding:2px 6px;margin:0;font-size:12px;font-weight:700">
+              <option value="cat"${ST.subSplitMode === 'cat' ? ' selected' : ''}>👦👧 বালক ও বালিকা আলাদা পাতায়</option>
+              <option value="event"${ST.subSplitMode === 'event' ? ' selected' : ''}>🏅 ইভেন্ট অনুযায়ী আলাদা (বালক/বালিকা)</option>
+              <option value="all"${ST.subSplitMode === 'all' ? ' selected' : ''}>📑 সবাই একসাথে</option>
+            </select>
+          </label>
+          <label style="font-weight:700">নির্দিষ্ট ইভেন্ট:
+            <select onchange="SA.Print.setSubOpt('subEventFilter',this.value)" style="width:auto;min-height:28px;padding:2px 6px;margin:0;font-size:12px;font-weight:700">
+              <option value="all"${ST.subEventFilter === 'all' ? ' selected' : ''}>সব ইভেন্ট</option>
+              ${evList.map(ev => `<option value="${SA.esc(ev)}"${ST.subEventFilter === ev ? ' selected' : ''}>${SA.esc(ev)}</option>`).join('')}
+            </select>
+          </label>
+        </div>
+      </div>`;
+  }
+
   function showPreview(html, title, opts = {}) {
     const isChestPv = !!(opts.isChestPreview || title === 'চেস্ট কার্ড (A4)');
     const isCertPv = !!(opts.isCertPreview || title === 'সার্টিফিকেট (A4)');
+    const isSubPv = !!(opts.isSubPreview || (title && title.includes('জমা তালিকা')));
     if (isChestPv) opts = Object.assign({}, opts, { isChestPreview: true });
     if (isCertPv) opts = Object.assign({}, opts, { isCertPreview: true });
+    if (isSubPv) opts = Object.assign({}, opts, { isSubPreview: true });
     ST.lastHtml = html || '';
     ST.lastTitle = title || 'Sports Arena Print';
     ST.lastOpts = opts;
@@ -809,7 +852,7 @@
     const savedScrollLeft = prevStrip ? prevStrip.scrollLeft : 0;
 
     if (!html) {
-      host.innerHTML = `<div class="cd">${isChestPv ? buildPvChestToolbarHtml() : (isCertPv ? buildPvCertToolbarHtml() : '')}<p class="mu">প্রিভিউ দেখানোর মতো ডেটা এখনো তৈরি হয়নি (ফলাফল বা প্রতিযোগী এন্ট্রি করুন)। চাইলে উপরের <b>🪟 পপ-আপ প্রিভিউ</b> বাটনে ট্যাপ করে এখনই নমুনা সার্টিফিকেট ও ৪০টি কালার প্রিসেট দেখে নিতে পারেন।</p></div>`;
+      host.innerHTML = `<div class="cd">${isChestPv ? buildPvChestToolbarHtml() : (isCertPv ? buildPvCertToolbarHtml() : (isSubPv ? buildPvSubToolbarHtml() : ''))}<p class="mu">প্রিভিউ দেখানোর মতো ডেটা এখনো তৈরি হয়নি (ফলাফল বা প্রতিযোগী এন্ট্রি করুন)। চাইলে উপরের <b>🪟 পপ-আপ প্রিভিউ</b> বাটনে ট্যাপ করে এখনই নমুনা সার্টিফিকেট ও ৪০টি কালার প্রিসেট দেখে নিতে পারেন।</p></div>`;
       const ns = $('sa-pv-preset-strip') || $('sa-pv-cert-strip');
       if (ns && savedScrollLeft) ns.scrollLeft = savedScrollLeft;
       if (!opts.noScroll) { try { host.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_e) {} }
@@ -830,7 +873,7 @@
           </div>
           <button type="button" class="b s" onclick="SA.Print.closePreview()">✕ বন্ধ</button>
         </div>
-        ${isChestPv ? buildPvChestToolbarHtml() : (isCertPv ? buildPvCertToolbarHtml() : '')}
+        ${isChestPv ? buildPvChestToolbarHtml() : (isCertPv ? buildPvCertToolbarHtml() : (isSubPv ? buildPvSubToolbarHtml() : ''))}
         <iframe id="sa-pv-frame" style="width:100%;height:74vh;border:1.5px solid var(--acc);border-radius:10px;background:#475569"></iframe>
       </div>`;
     const ns = $('sa-pv-preset-strip') || $('sa-pv-cert-strip');
@@ -939,20 +982,25 @@
 
   /* ---------- ১খ. ইউনিট জমা তালিকা (A4 তেরঙা লেটারহেড, QR ও স্বাক্ষরসহ) ---------- */
   function buildUnitSubmissionListHtml(unitId) {
+    ST.subLastUnitId = unitId || null;
     const me = SA.Auth.getCurrentUnit();
     if (!me) return null;
     const targetUnit = unitId ? SA.Auth.getUnit(unitId) : me;
     const isSingleUnit = !!unitId || !SA.Auth.isAdminSession();
-    const aths = isSingleUnit
+    let aths = isSingleUnit
       ? (SA.DB.state.athletes || []).filter(a => String(a.unit_id) === String((targetUnit || me).id))
       : scopedAthletes();
+
+    if (ST.subEventFilter && ST.subEventFilter !== 'all') {
+      aths = aths.filter(a => (a.events || []).includes(ST.subEventFilter));
+    }
     if (!aths.length) return null;
 
     const hd = effHeader();
     const uObj = targetUnit || me;
     const parent = uObj.parent_id ? SA.Auth.getUnit(uObj.parent_id) : null;
     const catOrd = { boys: 1, girls: 2, cult: 3, teach: 4 };
-    const sorted = aths.slice().sort((a, b) =>
+    const sortList = arr => arr.slice().sort((a, b) =>
       (catOrd[a.cat] || 9) - (catOrd[b.cat] || 9) ||
       String(a.sec || '').localeCompare(String(b.sec || '')) ||
       cmpChest(a, b)
@@ -961,106 +1009,132 @@
     const escorts = (SA.DB.state.escorts || []).filter(e =>
       isSingleUnit ? String(e.unit_id) === String(uObj.id) : SA.Auth.scopeUnitIds(me).includes(e.unit_id)
     );
-    const counts = {};
-    sorted.forEach(a => { counts[a.cat] = (counts[a.cat] || 0) + 1; });
-    const countSummary = Object.entries(counts).map(([k, v]) => `${SA.Rules.catLabel(k)} ${v}`).join(', ');
-    const divRulesSeen = new Map();
-    sorted.forEach(a => {
-      const k = `${a.cat}|${a.sec || ''}`;
-      if (!divRulesSeen.has(k)) {
-        const m = SA.Rules.secMetaText(a.cat, a.sec, false);
-        if (m) divRulesSeen.set(k, `${SA.Rules.catLabel(a.cat)}${a.sec ? ' ' + SA.Rules.secLabel(a.cat, a.sec) : ''} (${m})`);
-      }
-    });
-    const divRulesSummary = [...divRulesSeen.values()].join('  |  ');
+
+    // Build sections based on subSplitMode ('all' | 'cat' | 'event')
+    const sections = [];
+    const mode = ST.subSplitMode || 'cat';
+    if (mode === 'event') {
+      const evMap = new Map();
+      sortList(aths).forEach(a => {
+        const evs = (a.events && a.events.length) ? a.events : ['অন্যান্য'];
+        evs.forEach(evName => {
+          if (ST.subEventFilter && ST.subEventFilter !== 'all' && evName !== ST.subEventFilter) return;
+          const k = `${evName}|${a.cat || 'boys'}`;
+          if (!evMap.has(k)) evMap.set(k, { title: `${evName} — ${SA.Rules.catLabel(a.cat)}`, list: [] });
+          evMap.get(k).list.push(a);
+        });
+      });
+      evMap.forEach(sec => sections.push({ title: sec.title, list: sortList(sec.list) }));
+    } else if (mode === 'cat') {
+      const catMap = new Map();
+      sortList(aths).forEach(a => {
+        const c = a.cat || 'boys';
+        if (!catMap.has(c)) catMap.set(c, []);
+        catMap.get(c).push(a);
+      });
+      catMap.forEach((list, c) => {
+        const evTag = (ST.subEventFilter && ST.subEventFilter !== 'all') ? ` • ${ST.subEventFilter}` : '';
+        sections.push({ title: `${SA.Rules.catLabel(c)} বিভাগ${evTag}`, list: sortList(list) });
+      });
+    } else {
+      const evTag = (ST.subEventFilter && ST.subEventFilter !== 'all') ? ` (${ST.subEventFilter})` : '';
+      sections.push({ title: `সম্পূর্ণ তালিকা${evTag}`, list: sortList(aths) });
+    }
 
     const qrPayload = JSON.stringify({
       t: 'sa_list',
       u: uObj.id,
       n: uObj.name,
-      c: sorted.length,
+      c: aths.length,
       l: !!uObj.locked
     });
     const qrSrc = SA.QR.toSvgDataUrl(qrPayload, 2);
-    const perPage = 16;
-    const totalPages = Math.max(1, Math.ceil(sorted.length / perPage));
-    const statusTxt = isSingleUnit
-      ? (uObj.locked ? '🔒 ফাইনাল সাবমিট সম্পন্ন (LOCKED)' : '🔓 খসড়া / এন্ট্রি চলমান (DRAFT)')
-      : `মোট প্রতিযোগী: ${sorted.length} জন`;
+    const isAutoRows = ST.subRowsPerPage === 'auto';
+    const perPage = isAutoRows ? 9999 : (parseInt(ST.subRowsPerPage, 10) || 25);
+    const isDense = isAutoRows || perPage >= 25;
 
     let html = `<style>
-      @page{size:A4 portrait;margin:6mm}
-      .sub-meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;background:#f8fafc;border:1.2px solid #94a3b8;border-radius:5px;padding:4px 8px;margin-bottom:4px;font-size:11.5px;font-weight:600}
-      .sub-tbl th{background:#e2e8f0!important;font-size:11px;font-weight:800;text-align:center;color:#0f172a;padding:3.5px 4px}
-      .sub-tbl td{font-size:11.2px;line-height:1.22;padding:3px 4.5px;color:#0f172a}
-      .sub-esc{margin-top:4px;padding:4px 8px;border:1.2px solid #d97706;border-radius:5px;background:#fffbeb;font-size:11.2px}
+      @page{size:A4 portrait;margin:${isDense ? '4.5mm' : '6mm'}}
+      .sub-meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;background:#f8fafc;border:1.2px solid #94a3b8;border-radius:5px;padding:${isDense ? '2.5px 7px' : '4px 8px'};margin-bottom:4px;font-size:${isDense ? '10.5px' : '11.5px'};font-weight:600}
+      .sub-tbl th{background:#e2e8f0!important;font-size:${isDense ? '10px' : '11px'};font-weight:800;text-align:center;color:#0f172a;padding:${isDense ? '2.5px 3px' : '3.5px 4px'}}
+      .sub-tbl td{font-size:${isDense ? '10.2px' : '11.2px'};line-height:${isDense ? '1.14' : '1.22'};padding:${isDense ? '2px 3.5px' : '3px 4.5px'};color:#0f172a}
+      .sub-esc{margin-top:4px;padding:4px 8px;border:1.2px solid #d97706;border-radius:5px;background:#fffbeb;font-size:10.8px}
     </style>`;
 
-    for (let p = 0; p < totalPages; p++) {
-      const slice = sorted.slice(p * perPage, (p + 1) * perPage);
-      const startIdx = p * perPage;
-      const isLast = p === totalPages - 1;
-      html += `
-        <div class="pg">
-          ${renderTricolorLetterhead({
-            title: SA.esc(hd.h),
-            sub1: `${SA.esc(uObj.name)} (${SA.CHAIN.LABELS[uObj.role] || uObj.role})${parent ? ' • অধীনস্থ: ' + SA.esc(parent.name) : ''}${hd.d ? ' • ' + SA.esc(hd.d) : ''}`,
-            sub2: `প্রতিযোগী জমা তালিকা (Submitted Athletes List)${totalPages > 1 ? ` — পৃষ্ঠা ${p + 1} / ${totalPages}` : ''}`,
-            rightHtml: `<img class="tri-qr" src="${qrSrc}" alt="QR">`,
-            compact: p > 0
-          })}
-          ${p === 0 ? `
-            <div class="sub-meta">
-              <div><b>অবস্থা:</b> ${statusTxt}</div>
-              <div><b>মোট:</b> ${sorted.length} জন (${SA.esc(countSummary)})</div>
-              <div><b>প্রিন্ট তারিখ:</b> ${new Date().toLocaleDateString('en-GB').replace(/\//g, '-')}</div>
-            </div>
-            ${divRulesSummary ? `<div style="background:#eff6ff;border:1px solid #93c5fd;border-radius:4px;padding:3px 7px;margin-bottom:5px;font-size:9.8px;color:#1e3a8a"><b>📌 বিভাগভিত্তিক শ্রেণি ও বয়স নিয়ম:</b> ${SA.esc(divRulesSummary)}</div>` : ''}` : ''}
-          <table class="sub-tbl">
-            <thead>
-              <tr>
-                <th style="width:4%">ক্রম</th>
-                <th style="width:7%">চেস্ট</th>
-                <th style="width:22%">প্রতিযোগীর নাম</th>
-                <th style="width:15%">পিতার নাম</th>
-                <th style="width:10%">জন্মতারিখ</th>
-                <th style="width:5%">শ্রেণি</th>
-                <th style="width:10%">বিভাগ</th>
-                <th style="width:22%">ইভেন্টসমূহ</th>
-                <th style="width:5%">যাচাই</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${slice.map((a, idx) => {
-                const u = SA.Auth.getUnit(a.unit_id);
-                const sch = (!isSingleUnit && u) ? `<br><span style="font-size:8.5px;color:#475569">${SA.esc(u.name)}</span>` : '';
-                return `
-                  <tr>
-                    <td style="text-align:center">${startIdx + idx + 1}</td>
-                    <td style="text-align:center;font-weight:800">${SA.esc(a.chest || '—')}</td>
-                    <td><b>${SA.esc(a.name)}</b>${a.name_bn ? '<br><span style="font-size:9.5px">' + SA.esc(a.name_bn) + '</span>' : ''}${a.pen ? '<br><span style="font-size:8.5px;color:#475569">PEN: ' + SA.esc(a.pen) + '</span>' : ''}${sch}</td>
-                    <td>${SA.esc(a.father || '—')}</td>
-                    <td style="text-align:center;white-space:nowrap">${SA.esc(SA.Bn.fmtDob(a.dob) || '—')}</td>
-                    <td style="text-align:center">${SA.esc(a.cls || '—')}</td>
-                    <td style="text-align:center">${SA.esc(SA.Rules.catLabel(a.cat))}${a.sec ? ' ' + SA.esc(SA.Rules.secLabel(a.cat, a.sec, false)) : ''}${(() => { const obj = SA.Rules.secObj(a.cat, a.sec); return (obj && obj.showMeta !== false && obj.classes && obj.classes.length) ? `<br><span style="font-size:8.2px;color:#334155">(${SA.esc(obj.classes.join(', '))})</span>` : ''; })()}</td>
-                    <td>${SA.esc((a.events || []).join(', '))}</td>
-                    <td style="text-align:center">${a.verified ? '✔' : '—'}</td>
-                  </tr>`;
-              }).join('')}
-            </tbody>
-          </table>
-          ${isLast && escorts.length ? `
-            <div class="sub-esc">
-              <b>🛡️ এসকর্ট / দায়িত্বপ্রাপ্ত শিক্ষক:</b>
-              ${escorts.map(e => `${SA.esc(e.name)}${e.mob ? ' (' + SA.esc(e.mob) + ')' : ''}`).join(' • ')}
-            </div>` : ''}
-          ${isLast ? `
-            <div class="sg">
-              <div>প্রধান শিক্ষক / ইউনিট ইনচার্জের স্বাক্ষর ও সিল</div>
-              <div>তালিকা গ্রহণকারীর স্বাক্ষর ও তারিখ</div>
-            </div>` : ''}
-        </div>`;
-    }
+    sections.forEach((sec, sIdx) => {
+      const sorted = sec.list;
+      if (!sorted.length) return;
+      const totalPages = isAutoRows ? 1 : Math.max(1, Math.ceil(sorted.length / perPage));
+      const statusTxt = isSingleUnit
+        ? (uObj.locked ? '🔒 ফাইনাল সাবমিট (LOCKED)' : '🔓 খসড়া (DRAFT)')
+        : `এই তালিকায়: ${sorted.length} জন`;
+
+      for (let p = 0; p < totalPages; p++) {
+        const slice = isAutoRows ? sorted : sorted.slice(p * perPage, (p + 1) * perPage);
+        const startIdx = isAutoRows ? 0 : p * perPage;
+        const isLastPageOfSec = p === totalPages - 1;
+        const isVeryLast = sIdx === sections.length - 1 && isLastPageOfSec;
+        html += `
+          <div class="pg">
+            ${renderTricolorLetterhead({
+              title: SA.esc(hd.h),
+              sub1: `${SA.esc(uObj.name)} (${SA.CHAIN.LABELS[uObj.role] || uObj.role})${parent ? ' • অধীনস্থ: ' + SA.esc(parent.name) : ''}${hd.d ? ' • ' + SA.esc(hd.d) : ''}`,
+              sub2: `জমা তালিকা — ${SA.esc(sec.title)}${totalPages > 1 ? ` (পৃষ্ঠা ${p + 1}/${totalPages})` : ''}`,
+              rightHtml: `<img class="tri-qr" src="${qrSrc}" alt="QR">`,
+              compact: isDense || p > 0
+            })}
+            ${p === 0 ? `
+              <div class="sub-meta">
+                <div><b>অবস্থা:</b> ${statusTxt}</div>
+                <div><b>মোট প্রতিযোগী:</b> ${sorted.length} জন</div>
+                <div><b>প্রিন্ট তারিখ:</b> ${new Date().toLocaleDateString('en-GB').replace(/\//g, '-')}</div>
+              </div>` : ''}
+            <table class="sub-tbl">
+              <thead>
+                <tr>
+                  <th style="width:4%">ক্রম</th>
+                  <th style="width:7%">চেস্ট</th>
+                  <th style="width:22%">প্রতিযোগীর নাম</th>
+                  <th style="width:15%">পিতার নাম</th>
+                  <th style="width:10%">জন্মতারিখ</th>
+                  <th style="width:5%">শ্রেণি</th>
+                  <th style="width:10%">বিভাগ</th>
+                  <th style="width:22%">ইভেন্টসমূহ</th>
+                  <th style="width:5%">যাচাই</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${slice.map((a, idx) => {
+                  const u = SA.Auth.getUnit(a.unit_id);
+                  const sch = (!isSingleUnit && u) ? `<br><span style="font-size:8.2px;color:#475569">${SA.esc(u.name)}</span>` : '';
+                  return `
+                    <tr>
+                      <td style="text-align:center">${startIdx + idx + 1}</td>
+                      <td style="text-align:center;font-weight:800">${SA.esc(a.chest || '—')}</td>
+                      <td><b>${SA.esc(a.name)}</b>${a.name_bn ? ' <span style="font-size:9px">(' + SA.esc(a.name_bn) + ')</span>' : ''}${a.pen ? '<br><span style="font-size:8px;color:#475569">PEN: ' + SA.esc(a.pen) + '</span>' : ''}${sch}</td>
+                      <td>${SA.esc(a.father || '—')}</td>
+                      <td style="text-align:center;white-space:nowrap">${SA.esc(SA.Bn.fmtDob(a.dob) || '—')}</td>
+                      <td style="text-align:center">${SA.esc(a.cls || '—')}</td>
+                      <td style="text-align:center">${SA.esc(SA.Rules.catLabel(a.cat))}${a.sec ? ' ' + SA.esc(SA.Rules.secLabel(a.cat, a.sec, false)) : ''}</td>
+                      <td>${SA.esc((a.events || []).join(', '))}</td>
+                      <td style="text-align:center">${a.verified ? '✔' : '—'}</td>
+                    </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+            ${isVeryLast && escorts.length ? `
+              <div class="sub-esc">
+                <b>🛡️ এসকর্ট / দায়িত্বপ্রাপ্ত শিক্ষক:</b>
+                ${escorts.map(e => `${SA.esc(e.name)}${e.mob ? ' (' + SA.esc(e.mob) + ')' : ''}`).join(' • ')}
+              </div>` : ''}
+            ${isLastPageOfSec ? `
+              <div class="sg" style="margin-top:${isDense ? '6mm' : '10mm'}">
+                <div>প্রধান শিক্ষক / ইউনিট ইনচার্জের স্বাক্ষর ও সিল</div>
+                <div>তালিকা গ্রহণকারীর স্বাক্ষর ও তারিখ</div>
+              </div>` : ''}
+          </div>`;
+      }
+    });
     return html;
   }
 
@@ -1093,6 +1167,83 @@
       district: 'জেলা (বিদ্যালয় + সার্কেল + মহকুমা)',
       state: 'রাজ্য (বিদ্যালয় + সার্কেল + জেলা)'
     }[lvl] || 'অটো';
+  }
+
+
+  const SA_BN_TO_EN_EV_FALLBACK = {
+    '৫০ মিটার দৌড়': '50m Race',
+    '৭৫ মিটার দৌড়': '75m Race',
+    '১০০ মিটার দৌড়': '100m Race',
+    '২০০ মিটার দৌড়': '200m Race',
+    '৪০০ মিটার দৌড়': '400m Race',
+    'শাটল দৌড়': 'Shuttle Run',
+    'দীর্ঘ লম্ফন': 'Long Jump',
+    'দীর্ঘ লম্ফ': 'Long Jump',
+    'উচ্চ লম্ফন': 'High Jump',
+    'উচ্চ লম্ফ': 'High Jump',
+    'যোগাসন': 'Yogasana',
+    'জিমন্যাস্টিক্স': 'Gymnastics',
+    'অঙ্কন': 'Drawing',
+    'আবৃত্তি': 'Recitation',
+    'ম্যারাথন দৌড়': 'Marathon Race',
+    'ম্যারাথন রেস': 'Marathon Race',
+    'চকোলেট দৌড়': 'Chocolate Race',
+    'বল ঝুড়ির হুড়োহুড়ি': 'Ball & Basket Race',
+    'ফুটপ্রিন্ট রেস': 'Footprint Race',
+    'আপেল দৌড়': 'Apple Race',
+    'বাধা দৌড়': 'Hurdle Race',
+    'কাপ ও বল': 'Cup & Ball',
+    'মিউজিক্যাল চেয়ার': 'Musical Chair',
+    'মিউজিক্যাল চেয়ার': 'Musical Chair',
+    'বল ছোঁড়া': 'Ball Throw',
+    'জিলিপি দৌড়': 'Jalebi Race',
+    'বুক ব্যালেন্স দৌড়': 'Book Balance Race',
+    'বৃষ্টি এলো ঘরে': 'Rain Come Home',
+    'বলের ভারসাম্য রক্ষা': 'Ball Balancing',
+    'শট পাট': 'Shot Put',
+    'আলু দৌড়': 'Potato Race',
+    'বিস্কুট দৌড়': 'Biscuit Race',
+    'বস্তা দৌড়': 'Sack Race',
+    'অঙ্ক দৌড়': 'Math Race',
+    'চামচ গুলি দৌড়': 'Spoon & Marble Race',
+    'যেমন খুশি সাজো': 'Go As You Like'
+  };
+  function toEnEventName(evName) {
+    const raw = String(evName || '').trim();
+    if (!raw) return '';
+    if (SA.EVENTS && SA.EVENTS.EN_MAP && SA.EVENTS.EN_MAP[raw]) return SA.EVENTS.EN_MAP[raw];
+    const norm = raw.normalize('NFC').replace(/\u09DC/g, '\u09A1\u09BC').replace(/\u09DD/g, '\u09A2\u09BC').replace(/\u09DF/g, '\u09AF\u09BC').replace(/\s+/g, ' ').trim();
+    if (SA_BN_TO_EN_EV_FALLBACK[norm]) return SA_BN_TO_EN_EV_FALLBACK[norm];
+    if (SA.EVENTS && SA.EVENTS.EN_MAP) {
+      for (const k of Object.keys(SA.EVENTS.EN_MAP)) {
+        const kn = k.normalize('NFC').replace(/\u09DC/g, '\u09A1\u09BC').replace(/\u09DD/g, '\u09A2\u09BC').replace(/\u09DF/g, '\u09AF\u09BC').replace(/\s+/g, ' ').trim();
+        if (kn === norm) return SA.EVENTS.EN_MAP[k];
+      }
+    }
+    return raw;
+  }
+  function toEnCatName(catId, fallback) {
+    const m = {
+      boys: 'Boys',
+      girls: 'Girls',
+      cult: 'Cultural',
+      cultural: 'Cultural',
+      teach: 'Teacher',
+      teachers: 'Teachers',
+      common_girls: 'Common Girls',
+      marathon: 'Marathon'
+    };
+    const low = String(catId || '').trim().toLowerCase();
+    if (m[low]) return m[low];
+    return String(fallback || catId || '').trim();
+  }
+  function toEnSecName(catId, secId) {
+    if (!secId) return '';
+    const raw = String((SA.Rules && SA.Rules.secLabel && SA.Rules.secLabel(catId, secId, false)) || secId).trim();
+    const cleaned = raw.replace(/\s*বিভাগ\s*/g, '').trim();
+    const bnMap = { 'ক': 'Group A', 'খ': 'Group B', 'গ': 'Group C', 'ঘ': 'Group D', 'A': 'Group A', 'B': 'Group B', 'C': 'Group C' };
+    if (bnMap[cleaned]) return bnMap[cleaned];
+    return cleaned || String(secId);
   }
 
   function resolveChestMeta(a) {
@@ -1136,12 +1287,13 @@
       if (district) orgParts.push(`জেলা: ${district}`);
     }
 
-    const catLbl = SA.Rules.catLabel(a.cat);
-    const secLbl = a.sec ? SA.Rules.secLabel(a.cat, a.sec) : '';
-    const divText = `${catLbl}${secLbl ? ' ' + secLbl : ''}`.trim();
-    const evList = (a.events || []).join(', ');
+    const isEn = ST.chestLang !== 'bn';
+    const catLbl = isEn ? toEnCatName(a.cat, SA.Rules.catLabel(a.cat)) : SA.Rules.catLabel(a.cat);
+    const secLbl = a.sec ? (isEn ? toEnSecName(a.cat, a.sec) : SA.Rules.secLabel(a.cat, a.sec)) : '';
+    const divText = `${catLbl}${secLbl ? ' • ' + secLbl : ''}`.trim();
+    const evList = (a.events || []).map(ev => isEn ? toEnEventName(ev) : ev).join(', ');
     const showName = ST.chestShowName !== false;
-    const dispName = a.name_bn || a.name || '';
+    const dispName = isEn ? (a.name || a.name_bn || '') : (a.name_bn || a.name || '');
 
     return {
       level,
@@ -5178,6 +5330,7 @@
         <button type="button" class="b s${ST.chestOri === 'portrait' ? ' on' : ''}" onclick="SA.Print.setChestPrintOpt('chestOri','portrait')">Portrait (A4-এ ৪টি)</button>
         <button type="button" class="b s${ST.chestGroup === 'unit' ? ' on' : ''}" onclick="SA.Print.setChestPrintOpt('chestGroup','unit')">স্কুল/ইউনিট অনুযায়ী</button>
         <button type="button" class="b s${ST.chestGroup === 'ev' ? ' on' : ''}" onclick="SA.Print.setChestPrintOpt('chestGroup','ev')">ইভেন্ট অনুযায়ী</button>
+        <button type="button" class="b s${ST.chestLang !== 'bn' ? ' on' : ''}" onclick="SA.Print.setChestPrintOpt('chestLang','${ST.chestLang === 'bn' ? 'en' : 'bn'}')">🌐 ভাষা: ${ST.chestLang === 'bn' ? 'বাংলা' : 'English'}</button>
         <button type="button" class="b s${ST.chestShowName ? ' on' : ''}" onclick="SA.Print.setChestPrintOpt('chestShowName',!${ST.chestShowName})">👤 নাম: ${ST.chestShowName ? 'হ্যাঁ' : 'না'}</button>
         <button type="button" class="b s${!ST.chestBw ? ' on' : ''}" onclick="SA.Print.setChestPrintOpt('chestBw',false)">🎨 রঙিন</button>
         <button type="button" class="b s${ST.chestBw ? ' on' : ''}" onclick="SA.Print.setChestPrintOpt('chestBw',true)">🖨️ সাদা-কালো</button>
@@ -5774,6 +5927,14 @@
       showPreview(html, 'জিমন্যাস্টিক্স ৪টি বিভাগ স্কোরিং গাইড ও ৪-জাজ শিট', { noWatermark: true });
     },
 
+    setSubOpt(k, v) {
+      ST[k] = v;
+      try {
+        if (k === 'subRowsPerPage') localStorage.setItem('sa_sub_rows_v1', String(v));
+        if (k === 'subSplitMode') localStorage.setItem('sa_sub_split_v1', String(v));
+      } catch (_e) {}
+      this.previewUnitList(ST.subLastUnitId);
+    },
     previewUnitList(unitId) {
       const u = unitId ? SA.Auth.getUnit(unitId) : SA.Auth.getCurrentUnit();
       const title = `জমা তালিকা — ${(u && u.name) || 'Sports Arena'}`;

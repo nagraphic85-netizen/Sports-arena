@@ -8,6 +8,83 @@
   const SA = (global.SA = global.SA || {});
   const $ = id => document.getElementById(id);
 
+
+  const SA_BN_TO_EN_EV_FALLBACK = {
+    '৫০ মিটার দৌড়': '50m Race',
+    '৭৫ মিটার দৌড়': '75m Race',
+    '১০০ মিটার দৌড়': '100m Race',
+    '২০০ মিটার দৌড়': '200m Race',
+    '৪০০ মিটার দৌড়': '400m Race',
+    'শাটল দৌড়': 'Shuttle Run',
+    'দীর্ঘ লম্ফন': 'Long Jump',
+    'দীর্ঘ লম্ফ': 'Long Jump',
+    'উচ্চ লম্ফন': 'High Jump',
+    'উচ্চ লম্ফ': 'High Jump',
+    'যোগাসন': 'Yogasana',
+    'জিমন্যাস্টিক্স': 'Gymnastics',
+    'অঙ্কন': 'Drawing',
+    'আবৃত্তি': 'Recitation',
+    'ম্যারাথন দৌড়': 'Marathon Race',
+    'ম্যারাথন রেস': 'Marathon Race',
+    'চকোলেট দৌড়': 'Chocolate Race',
+    'বল ঝুড়ির হুড়োহুড়ি': 'Ball & Basket Race',
+    'ফুটপ্রিন্ট রেস': 'Footprint Race',
+    'আপেল দৌড়': 'Apple Race',
+    'বাধা দৌড়': 'Hurdle Race',
+    'কাপ ও বল': 'Cup & Ball',
+    'মিউজিক্যাল চেয়ার': 'Musical Chair',
+    'মিউজিক্যাল চেয়ার': 'Musical Chair',
+    'বল ছোঁড়া': 'Ball Throw',
+    'জিলিপি দৌড়': 'Jalebi Race',
+    'বুক ব্যালেন্স দৌড়': 'Book Balance Race',
+    'বৃষ্টি এলো ঘরে': 'Rain Come Home',
+    'বলের ভারসাম্য রক্ষা': 'Ball Balancing',
+    'শট পাট': 'Shot Put',
+    'আলু দৌড়': 'Potato Race',
+    'বিস্কুট দৌড়': 'Biscuit Race',
+    'বস্তা দৌড়': 'Sack Race',
+    'অঙ্ক দৌড়': 'Math Race',
+    'চামচ গুলি দৌড়': 'Spoon & Marble Race',
+    'যেমন খুশি সাজো': 'Go As You Like'
+  };
+  function toEnEventName(evName) {
+    const raw = String(evName || '').trim();
+    if (!raw) return '';
+    if (SA.EVENTS && SA.EVENTS.EN_MAP && SA.EVENTS.EN_MAP[raw]) return SA.EVENTS.EN_MAP[raw];
+    const norm = raw.normalize('NFC').replace(/\u09DC/g, '\u09A1\u09BC').replace(/\u09DD/g, '\u09A2\u09BC').replace(/\u09DF/g, '\u09AF\u09BC').replace(/\s+/g, ' ').trim();
+    if (SA_BN_TO_EN_EV_FALLBACK[norm]) return SA_BN_TO_EN_EV_FALLBACK[norm];
+    if (SA.EVENTS && SA.EVENTS.EN_MAP) {
+      for (const k of Object.keys(SA.EVENTS.EN_MAP)) {
+        const kn = k.normalize('NFC').replace(/\u09DC/g, '\u09A1\u09BC').replace(/\u09DD/g, '\u09A2\u09BC').replace(/\u09DF/g, '\u09AF\u09BC').replace(/\s+/g, ' ').trim();
+        if (kn === norm) return SA.EVENTS.EN_MAP[k];
+      }
+    }
+    return raw;
+  }
+  function toEnCatName(catId, fallback) {
+    const m = {
+      boys: 'Boys',
+      girls: 'Girls',
+      cult: 'Cultural',
+      cultural: 'Cultural',
+      teach: 'Teacher',
+      teachers: 'Teachers',
+      common_girls: 'Common Girls',
+      marathon: 'Marathon'
+    };
+    const low = String(catId || '').trim().toLowerCase();
+    if (m[low]) return m[low];
+    return String(fallback || catId || '').trim();
+  }
+  function toEnSecName(catId, secId) {
+    if (!secId) return '';
+    const raw = String((SA.Rules && SA.Rules.secLabel && SA.Rules.secLabel(catId, secId, false)) || secId).trim();
+    const cleaned = raw.replace(/\s*বিভাগ\s*/g, '').trim();
+    const bnMap = { 'ক': 'Group A', 'খ': 'Group B', 'গ': 'Group C', 'ঘ': 'Group D', 'A': 'Group A', 'B': 'Group B', 'C': 'Group C' };
+    if (bnMap[cleaned]) return bnMap[cleaned];
+    return cleaned || String(secId);
+  }
+
   /* ---------- ১. বাচ্চার ছবি ও ডকুমেন্ট অটো-ক্রপ ও কমপ্রেশন ---------- */
   SA.Media = {
     async compressImage(file, opts) {
@@ -1498,11 +1575,11 @@
       }[String(id || '').toLowerCase()] || String(fallback || id || '').trim());
 
       const catEntries = cats.map((c, idx) => {
-        const label = enCatName(c.id, c.label || c.id);
+        const label = toEnCatName(c.id, c.label || c.id);
         const rawSecs = (SA.Rules && SA.Rules.getSections && SA.Rules.getSections(c.id)) || [];
         const secs = rawSecs.filter(s => s && s.id).map(s => ({
           id: s.id,
-          label: String((SA.Rules && SA.Rules.secLabel && SA.Rules.secLabel(c.id, s.id, false)) || s.label || s.id).trim()
+          label: toEnSecName(c.id, s.id)
         }));
         return { id: c.id, label, idx, secs };
       }).filter(c => c.label);
@@ -1529,7 +1606,7 @@
           rows.push([
             (uObj && uObj.name) || '', a.name || '', a.name_bn || '', a.father || '',
             SA.Bn.fmtDob(a.dob), a.cls || '', a.pen || '',
-            catDisp, secDisp, (a.events || [])[0] || '', (a.events || [])[1] || '', a.mob || ''
+            catDisp, secDisp, toEnEventName((a.events || [])[0] || ''), toEnEventName((a.events || [])[1] || ''), a.mob || ''
           ].concat(origVals));
         });
       }
@@ -1563,7 +1640,7 @@
               const evs = ((SA.Rules && SA.Rules.eventsFor && SA.Rules.eventsFor(c.id, sp.id)) || [])
                 .concat(sp.id ? ((SA.Rules && SA.Rules.eventsFor && SA.Rules.eventsFor(c.id, '')) || []) : []);
               evs.forEach(en => {
-                const clean = String(en || '').trim();
+                const clean = toEnEventName(en);
                 if (clean) evNameSet.add(clean);
               });
             });
@@ -1572,7 +1649,7 @@
           // ব্যাকআপ হিসেবে SA.Rules.allEvents() থেকেও কোনো ইভেন্ট বাকি থাকলে যোগ করা
           ((SA.Rules && SA.Rules.allEvents && SA.Rules.allEvents()) || []).forEach(item => {
             if (item && item[2]) {
-              const clean = String(item[2]).trim();
+              const clean = toEnEventName(item[2]);
               if (clean) evNameSet.add(clean);
             }
           });
@@ -1709,7 +1786,14 @@
 
       const cats = (SA.Rules && SA.Rules.getCategories && SA.Rules.getCategories()) || [];
       const validCats = new Set(cats.map(c => c.id));
-      const cleanStr = v => String(v || '').normalize('NFC').replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\s+/g, ' ').trim();
+      const cleanStr = v => String(v || '').normalize('NFC')
+        .replace(/\u09DC/g, '\u09A1\u09BC')
+        .replace(/\u09DD/g, '\u09A2\u09BC')
+        .replace(/\u09DF/g, '\u09AF\u09BC')
+        .replace(/[\u200B-\u200D\uFEFF]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const looseKey = v => cleanStr(v).toLowerCase().replace(/বিভাগ/g, '').replace(/[\s\-_.&+]+/g, '');
       const normCat = v => {
         const raw = cleanStr(v);
         const low = raw.toLowerCase();
@@ -1723,23 +1807,48 @@
         }
         if (/^(common\s*girls?|কমন\s*গার্লস?)$/.test(low) && validCats.has('common_girls')) return 'common_girls';
         if (/^(marathon|ম্যারাথন.*)$/.test(low) && validCats.has('marathon')) return 'marathon';
-        const found = cats.find(c => cleanStr(c.label || '').toLowerCase() === low);
+        const found = cats.find(c => cleanStr(c.label || '').toLowerCase() === low || looseKey(c.label || '') === looseKey(raw));
         return found ? found.id : low;
       };
-      const normSec = (catId, v) => {
+      const normSec = (catId, v, clsHint) => {
         const raw = cleanStr(v);
-        if (!raw || raw === '—' || raw === '-') return '';
-        const low = raw.toLowerCase();
         const secs = (SA.Rules && SA.Rules.getSections && SA.Rules.getSections(catId)) || [];
+        if (!raw || raw === '—' || raw === '-') {
+          if (clsHint && secs.length) {
+            const cKey = looseKey(clsHint);
+            const byCls = secs.find(s => Array.isArray(s.classes) && s.classes.some(cl => looseKey(cl) === cKey));
+            if (byCls) return byCls.id;
+          }
+          return '';
+        }
+        const low = raw.toLowerCase();
+        const lKey = looseKey(raw);
         const byId = secs.find(s => cleanStr(s.id || '').toLowerCase() === low);
         if (byId) return byId.id;
         const byLabel = secs.find(s => {
           const l1 = cleanStr((SA.Rules && SA.Rules.secLabel && SA.Rules.secLabel(catId, s.id, false)) || '').toLowerCase();
           const l2 = cleanStr((SA.Rules && SA.Rules.secLabel && SA.Rules.secLabel(catId, s.id, true)) || '').toLowerCase();
           const l3 = cleanStr(s.label || '').toLowerCase();
-          return l1 === low || l2 === low || l3 === low;
+          return l1 === low || l2 === low || l3 === low || looseKey(l1) === lKey || looseKey(l3) === lKey;
         });
-        return byLabel ? byLabel.id : raw.toUpperCase();
+        if (byLabel) return byLabel.id;
+        // Fallback: match by Class column if Group label has typo (e.g., STD-V & VII vs STD-V & VI)
+        if (clsHint && secs.length) {
+          const cKey = looseKey(clsHint);
+          const byCls = secs.find(s => Array.isArray(s.classes) && s.classes.some(cl => looseKey(cl) === cKey));
+          if (byCls) return byCls.id;
+        }
+        // Fallback: match same-position section from boys if girls sections mirror boys
+        if (catId === 'girls' && secs.length) {
+          const bSecs = (SA.Rules && SA.Rules.getSections && SA.Rules.getSections('boys')) || [];
+          const bHitIdx = bSecs.findIndex(s => {
+            const l1 = cleanStr((SA.Rules && SA.Rules.secLabel && SA.Rules.secLabel('boys', s.id, false)) || '').toLowerCase();
+            const l3 = cleanStr(s.label || '').toLowerCase();
+            return l1 === low || l3 === low || looseKey(l1) === lKey || looseKey(l3) === lKey;
+          });
+          if (bHitIdx >= 0 && secs[bHitIdx]) return secs[bHitIdx].id;
+        }
+        return raw.toUpperCase();
       };
 
       const rows = rawRows.slice(1);
@@ -1757,7 +1866,7 @@
         const cat = normCat(get(colCat >= 0 ? colCat : (hasUnitCol ? 7 : 6)));
         const secRaw = get(colGrp >= 0 ? colGrp : (hasUnitCol ? 8 : 7));
         const catObj = SA.Rules && SA.Rules.getCategory && SA.Rules.getCategory(cat);
-        const sec = (catObj && catObj.noSec) ? '' : normSec(cat, secRaw);
+        const sec = (catObj && catObj.noSec) ? '' : normSec(cat, secRaw, cls);
         const ev1 = get(colEv1 >= 0 ? colEv1 : (hasUnitCol ? 9 : 8));
         const ev2 = (cat === 'teach' || cat === 'cult') ? '' : get(colEv2 >= 0 ? colEv2 : (hasUnitCol ? 10 : 9));
         const mob = get(colMob >= 0 ? colMob : (hasUnitCol ? 11 : 10));
@@ -1778,14 +1887,30 @@
           if (matchedU) targetUid = matchedU.id;
         }
 
-        const allowed = SA.Rules.eventsFor(cat, sec).concat(SA.Rules.eventsFor(cat, ''));
+        const secEvs = SA.Rules.eventsFor(cat, sec).concat(SA.Rules.eventsFor(cat, ''));
+        const allCatEvs = [];
+        ((SA.Rules && SA.Rules.getSections && SA.Rules.getSections(cat)) || []).forEach(sObj => {
+          (SA.Rules.eventsFor(cat, sObj.id) || []).forEach(evItem => {
+            if (evItem && !allCatEvs.includes(evItem)) allCatEvs.push(evItem);
+          });
+        });
+        const allGlobalEvs = ((SA.Rules && SA.Rules.allEvents && SA.Rules.allEvents()) || []).map(x => x && x[2]).filter(Boolean);
+        const pools = [secEvs, allCatEvs, allGlobalEvs];
         const resolveAllowedEv = rawEv => {
           const cEv = cleanStr(rawEv);
           if (!cEv) return '';
-          if (allowed.includes(cEv)) return cEv;
           const lowEv = cEv.toLowerCase();
-          const hit = allowed.find(ae => cleanStr(ae).toLowerCase() === lowEv);
-          return hit || '';
+          const lKey = looseKey(cEv);
+          for (const pool of pools) {
+            const hit = pool.find(ae => {
+              const cAe = cleanStr(ae);
+              const enAe = cleanStr(toEnEventName(ae));
+              return cAe.toLowerCase() === lowEv || looseKey(cAe) === lKey || enAe.toLowerCase() === lowEv || looseKey(enAe) === lKey;
+            });
+            if (hit) return hit;
+          }
+          // If valid non-empty event string in Excel, keep cleaned text rather than dropping the athlete
+          return cEv;
         };
         const matchedEv1 = resolveAllowedEv(ev1);
         const matchedEv2 = resolveAllowedEv(ev2);
