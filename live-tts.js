@@ -2542,17 +2542,28 @@
       throw new Error('Offline and not in cache');
     }
     const url = `${SA.CONFIG.TTS_API_URL}?voice=${encodeURIComponent(profObj.apiVoice)}&rate=${encodeURIComponent('+0%')}&pitch=${encodeURIComponent(pitchStr)}&text=${encodeURIComponent(cleanText)}`;
-    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const tmr = ctrl ? setTimeout(() => ctrl.abort(), 4000) : null;
-    let res;
-    try {
-      res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
-    } finally {
-      if (tmr) clearTimeout(tmr);
+    let ab = null;
+    let lastErr = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const tmr = ctrl ? setTimeout(() => ctrl.abort(), 10000) : null;
+      try {
+        const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+        if (!res.ok) throw new Error('TTS HTTP ' + res.status);
+        const buf = await res.arrayBuffer();
+        if (!buf || buf.byteLength < 200) throw new Error('Empty TTS audio');
+        ab = buf;
+        break;
+      } catch (err) {
+        lastErr = err;
+        if (attempt === 0 && navigator.onLine !== false) {
+          await new Promise(r => setTimeout(r, 350));
+        }
+      } finally {
+        if (tmr) clearTimeout(tmr);
+      }
     }
-    if (!res.ok) throw new Error('TTS HTTP ' + res.status);
-    const ab = await res.arrayBuffer();
-    if (!ab || ab.byteLength < 200) throw new Error('Empty TTS audio');
+    if (!ab) throw (lastErr || new Error('TTS fetch failed'));
 
     const blob = new Blob([ab], { type: 'audio/mpeg' });
     _memBlobCache.set(cacheKey, blob);
@@ -2701,9 +2712,14 @@
     ST.speaking = true;
     ST.paused = false;
     ST.nowPlayingTitle = opts.title || 'লাইভ ঘোষণা';
+    if (opts.evKey) {
+      ST.announcingEvKey = opts.evKey;
+      ST.announcingLabel = opts.evLabel || ST.nowPlayingTitle;
+    }
     requestWakeLock();
     setDuck(true);
     setStatus(`🔊 চলছে: ${ST.nowPlayingTitle}`);
+    if (opts.evKey && SA.Shell && SA.Shell.render) SA.Shell.render();
 
     const useServerVoice = ST.voiceProf !== 'offline_native';
 
@@ -5925,12 +5941,11 @@ function buildCallScript(callNo, item, opts = {}) {
       const script = buildCallScript(callNo, item);
       const callTag = callNo === 3 ? '৩য় কল (পুনরায়)' : `${callNo}ম কল (পুনরায়)`;
       const evLabel = `${SA.Rules.catLabel(item[0])}${item[1] ? ' ' + SA.Rules.secLabel(item[0], item[1], false) : ''} — ${item[2]}`;
+      const annLabel = `${callTag} • ${evLabel}`;
       if (script) {
-        ST.announcingEvKey = keyStr;
-        ST.announcingLabel = `${callTag} • ${evLabel}`;
+        speakText(script, { title: `${callTag} — ${item[2]}`, evKey: keyStr, evLabel: annLabel });
       }
       SA.Shell.render();
-      if (script) speakText(script, { title: `${callTag} — ${item[2]}` });
     },
 
     announceResultForKey(keyStr) {
@@ -6007,12 +6022,11 @@ function buildCallScript(callNo, item, opts = {}) {
       }
 
       const callTag = callNo === 3 ? '৩য় কল (ভেন্যু ও জাজ রেডি)' : `${callNo}ম কল`;
-      if (script && !enqueue) {
-        ST.announcingEvKey = k;
-        ST.announcingLabel = `${callTag} • ${evLabel}`;
+      const annLabel = `${callTag} • ${evLabel}`;
+      if (script) {
+        speakText(script, { enqueue: !!enqueue, title: `${callTag} — ${item[2]}`, evKey: !enqueue ? k : '', evLabel: !enqueue ? annLabel : '' });
       }
       SA.Shell.render();
-      if (script) speakText(script, { enqueue: !!enqueue, title: `${callTag} — ${item[2]}` });
     },
 
     setApplauseMode(m) {
