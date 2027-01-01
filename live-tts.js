@@ -416,6 +416,7 @@
     // উপস্থিতি ও কল লগ (কল লগ লোকাল স্টোরেজে সেভ থাকবে, উপস্থিতি ইভেন্ট কনফিগে ইউনিফাইড সিঙ্ক!)
     att: {},
     calls: (() => { try { return JSON.parse(lsGet('sa_v2_call_log', '{}') || '{}') || {}; } catch (_e) { return {}; } })(),
+    callingLocked: lsGet('sa_v2_calling_locked', '0') === '1',
     lastAttUndo: null,
     // শপথ স্টেট
     oathLines: DEFAULT_OATH_LINES.slice(),
@@ -3667,10 +3668,10 @@ function buildCallScript(callNo, item, opts = {}) {
                 return `
                   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:${isFull ? '#0F172A' : 'var(--pale)'};border:1px solid ${isP ? '#16A34A' : cardBd}">
                     <div style="min-width:0">
-                      <div style="font-size:${isFull ? '16px' : '13.5px'};font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+                      <div style="font-size:${isFull ? '16px' : '13.5px'};font-weight:800;white-space:normal;word-break:break-word;line-height:1.25">
                         ${i + 1}. ${SA.esc(a.name_bn || a.name)}
                       </div>
-                      ${sch ? `<div style="font-size:11.5px;color:${muCol};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(sch)}</div>` : ''}
+                      ${sch ? `<div style="font-size:11.5px;color:${muCol};white-space:normal;word-break:break-word;line-height:1.2;margin-top:2px">${SA.esc(sch)}</div>` : ''}
                     </div>
                     <div style="text-align:right;flex-shrink:0">
                       <span style="display:inline-block;background:${accCol};color:${isFull ? '#0B1120' : '#fff'};font-weight:900;font-size:${isFull ? '15px' : '12.5px'};padding:3px 9px;border-radius:8px">#${SA.esc(a.chest || '-')}</span>
@@ -4554,7 +4555,8 @@ function buildCallScript(callNo, item, opts = {}) {
         <div class="row-gap" style="gap:6px">
           <button type="button" class="b s p" onclick="SA.LiveTTS.scanEventQrForCalling()" title="ইভেন্ট QR স্ক্যান করে সরাসরি সেই ইভেন্টে যান">📷 ইভেন্ট QR স্ক্যান</button>
           <button type="button" class="b s" onclick="SA.LiveTTS.scanAttendanceQr()" title="চেস্ট কার্ড QR স্ক্যান করে উপস্থিতি নিন">📷 চেস্ট QR</button>
-          <button type="button" class="b s d" onclick="SA.LiveTTS.resetAllCalling()" title="সব ইভেন্টের কলিং স্ট্যাটাস একসঙ্গে রিসেট করুন">🔄 সব রিসেট</button>
+          <button type="button" class="b s ${ST.callingLocked ? 'd' : ''}" onclick="SA.LiveTTS.toggleCallingLock()" title="ভুলবশত রিসেট আটকাতে পিন দিয়ে লক/আনলক করুন">${ST.callingLocked ? '🔒 লকড (খুলুন PIN)' : '🔓 লক করুন'}</button>
+          <button type="button" class="b s d" onclick="SA.LiveTTS.resetAllCalling()" title="সব ইভেন্টকে ১ম কলে (মাস্টার শিডিউল অনুযায়ী) ফিরিয়ে আনুন"${ST.callingLocked ? ' disabled' : ''}>🔄 সব রিসেট (PIN)</button>
         </div>
       </div>
 
@@ -6467,6 +6469,50 @@ function buildCallScript(callNo, item, opts = {}) {
         SA.toast(`✓ উপস্থিত (সিঙ্কড): #${a.chest} ${a.name}`);
       });
     },
+    scanEventQrForCalling() {
+      if (!SA.QR || !SA.QR.openScanner) return SA.toast('QR স্ক্যানার পাওয়া যায়নি।');
+      SA.QR.openScanner('event', parsed => {
+        if (!parsed) return;
+        const pCat = String(parsed.cat || parsed.c || '').trim().toLowerCase();
+        const pSec = String(parsed.sec || parsed.s || '').trim().toLowerCase();
+        const pEv  = String(parsed.ev  || parsed.e || '').trim().toLowerCase();
+        const all = SA.Rules.allEvents() || [];
+        const hit = all.find(([c, s, e]) => {
+          const cOk = !pCat || String(c || '').trim().toLowerCase() === pCat;
+          const sOk = !pSec || String(s || '').trim().toLowerCase() === pSec;
+          const eOk = String(e || '').trim().toLowerCase() === pEv || (pEv && String(e || '').trim().toLowerCase().includes(pEv));
+          return cOk && sOk && eOk;
+        }) || all.find(([c, s, e]) => String(e || '').trim().toLowerCase() === pEv);
+        if (!hit) return SA.toast('এই QR-এর সাথে মিল থাকা কোনো ইভেন্ট পাওয়া যায়নি।');
+        this.selectEventByKey(hit[0], hit[1] || '', hit[2]);
+        SA.toast(`🎯 ইভেন্ট খোলা হয়েছে: ${SA.Rules.catLabel(hit[0])}${hit[1] ? ' ' + SA.Rules.secLabel(hit[0], hit[1], false) : ''} — ${hit[2]}`);
+      });
+    },
+    scanEventQrForResults() {
+      if (!SA.QR || !SA.QR.openScanner) return SA.toast('QR স্ক্যানার পাওয়া যায়নি।');
+      SA.QR.openScanner('event', parsed => {
+        if (!parsed) return;
+        const pCat = String(parsed.cat || parsed.c || '').trim().toLowerCase();
+        const pSec = String(parsed.sec || parsed.s || '').trim().toLowerCase();
+        const pEv  = String(parsed.ev  || parsed.e || '').trim().toLowerCase();
+        const rs = scopedResults();
+        const hit = rs.find(r => {
+          const cOk = !pCat || String(r.cat || '').trim().toLowerCase() === pCat;
+          const sOk = !pSec || String(r.sec || '').trim().toLowerCase() === pSec;
+          const eOk = String(r.ev || '').trim().toLowerCase() === pEv;
+          return cOk && sOk && eOk;
+        }) || rs.find(r => String(r.ev || '').trim().toLowerCase() === pEv);
+        if (!hit) return SA.toast('এই ইভেন্টের প্রকাশিত ফলাফল এখনও পাওয়া যায়নি।');
+        ST.liveSub = 'results';
+        ST.resCurId = String(hit.id);
+        if (ST.resDoneMap[hit.id]) {
+          delete ST.resDoneMap[hit.id];
+          saveResDoneMap();
+        }
+        SA.Shell.render();
+        SA.toast(`🏆 ফলাফল খোলা হয়েছে: ${hit.ev}`);
+      });
+    },
 
     /* শপথ পাঠ */
     updateOathText(v) { ST.oathLines = String(v || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean); ST.oathIdx = 0; },
@@ -6633,16 +6679,66 @@ function buildCallScript(callNo, item, opts = {}) {
       SA.Shell.render();
     },
     lockHomePanel() { stopVoice(true); ST.panelAuth = null; SA.Shell.render(); },
-    resetAllCalling() {
-      const cnt = Object.keys(ST.calls || {}).length;
-      if (!cnt) return SA.toast('রিসেট করার মতো কোনো কলিং রেকর্ড নেই');
-      if (!confirm(`আপনি কি সব ইভেন্টের (${cnt}টি) কলিং স্ট্যাটাস (১ম/২য়/চূড়ান্ত কল) একসঙ্গে রিসেট করতে চান?`)) return;
+    async verifyUnitPinForCalling(actionLabel) {
+      const me = SA.Auth && SA.Auth.getCurrentUnit ? SA.Auth.getCurrentUnit() : null;
+      if (!me) return true;
+      const pin = prompt(`🔐 নিরাপত্তা যাচাই (${me.name}):\n${actionLabel} করতে আপনার ইউনিটের পিন নম্বর দিন:`);
+      if (pin === null) return false;
+      const cleanPin = String(pin).trim();
+      if (!cleanPin) { SA.toast('পিন দেওয়া হয়নি।'); return false; }
+      let ok = false;
+      try {
+        const hashed = await SA.hashPin(cleanPin);
+        if (me.admin_pin_hash && hashed === me.admin_pin_hash) ok = true;
+        else if (me.pin_hash && hashed === me.pin_hash) ok = true;
+        else if (me.entry_pin_hash && hashed === me.entry_pin_hash) ok = true;
+        else if (me.role === 'owner' && SA.CONFIG && SA.CONFIG.OWNER_DEFAULT_PIN && cleanPin === SA.CONFIG.OWNER_DEFAULT_PIN && !me.admin_pin_hash) ok = true;
+      } catch (_e) {}
+      if (!ok) {
+        SA.modal('❌ ভুল পিন', '<p>আপনার দেওয়া ইউনিট পিনটি সঠিক নয়। কাজটি বাতিল করা হয়েছে।</p>');
+        return false;
+      }
+      return true;
+    },
+    async toggleCallingLock() {
+      if (ST.callingLocked) {
+        const ok = await this.verifyUnitPinForCalling('মাইকিং ও কলিং-এর লক খুলতে');
+        if (!ok) return;
+        ST.callingLocked = false;
+        lsSet('sa_v2_calling_locked', '0');
+        SA.toast('🔓 মাইকিং ও কলিং আনলক করা হয়েছে ✔');
+      } else {
+        ST.callingLocked = true;
+        lsSet('sa_v2_calling_locked', '1');
+        SA.toast('🔒 মাইকিং ও কলিং লক করা হয়েছে — এখন পিন দিয়ে আনলক না করলে রিসেট করা যাবে না ✔');
+      }
+      SA.Shell.render();
+    },
+    async resetAllCalling() {
+      if (ST.callingLocked) {
+        return SA.toast('🔒 মাইকিং লক করা আছে! রিসেট করতে আগে পিন দিয়ে আনলক করুন।');
+      }
+      const ok = await this.verifyUnitPinForCalling('সব ইভেন্টকে ১ম কলে (মাস্টার শিডিউল অনুযায়ী) রিসেট');
+      if (!ok) return;
       stopVoice(true);
       ST.calls = {};
+      ST.att = {};
+      ST.lastMovedBanner = null;
       ST.callTimerEnd = 0;
       ST.pipeTab = 'call1';
       saveCallLog();
-      SA.toast('সব ইভেন্টের কলিং স্ট্যাটাস রিসেট হয়েছে ✔');
+      const allEv = SA.Rules.allEvents() || [];
+      if (SA.CallingFlow && SA.CallingFlow.setStatus) {
+        for (const [c, s, e] of allEv) {
+          try { await SA.CallingFlow.setStatus(c, s || '', e, 'pending', true); } catch (_e) {}
+        }
+      }
+      if (allEv.length) {
+        ST.evIdx = 0;
+        ST.evKey = evKeyOf(allEv[0]);
+        lsSet('sa_v2_ev_key', ST.evKey);
+      }
+      SA.toast('✅ সব ইভেন্ট ১ম কলে (মাস্টার শিডিউল অনুযায়ী) রিসেট হয়েছে ✔');
       SA.Shell.render();
     }
   };
