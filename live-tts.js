@@ -6920,7 +6920,26 @@ function buildCallScript(callNo, item, opts = {}) {
       const clsOrDept = clsRaw
         ? `, শ্রেণি ${clsRaw}`
         : (a.cat ? `, ${spokenCatSecOf(a.cat, a.sec || '')}` : '');
-      const sc = `[পুরুষ] ${ch}${nm}${clsOrDept}—সামনে এসে তোমার চেস্ট কার্ড সংগ্রহ করো।`;
+      const core = `${ch}${nm}${clsOrDept}`;
+      const vars = [
+        `[পুরুষ] ${core}—চেস্ট কার্ড নিয়ে যাও।`,
+        `[মহিলা] ${core}—সামনে এসে কার্ড সংগ্রহ করো।`,
+        `[পুরুষ] পরবর্তী নাম: ${core}—কার্ডটা নিয়ে যাও।`,
+        `[মহিলা] ${core}—তোমার চেস্ট কার্ড প্রস্তুত, চলে এসো।`,
+        `[পুরুষ] ${core}—দ্রুত সামনে এসে কার্ড নাও।`,
+        `[মহিলা] এবার ডাকছি ${core}—চেস্ট কার্ড নাও।`,
+        `[পুরুষ] ${core}—মঞ্চের সামনে থেকে কার্ড নিয়ে যাও।`,
+        `[মহিলা] ${core}—দ্রুত কার্ড সংগ্রহ করো।`,
+        `[পুরুষ] পরের প্রতিযোগী: ${core}—কার্ড নাও।`,
+        `[মহিলা] ${core}—চেস্ট কার্ডটা নিয়ে যাও।`,
+        `[পুরুষ] ${core}—সামনে এসো, কার্ড প্রস্তুত।`,
+        `[মহিলা] এখন ${core}—কার্ড সংগ্রহ করো।`,
+        `[পুরুষ] ${core}—তোমার কার্ড নিয়ে যাও।`,
+        `[মহিলা] ${core}—চলে এসো, চেস্ট কার্ড নাও।`,
+        `[পুরুষ] পরবর্তী: ${core}—দ্রুত কার্ড নিয়ে যাও।`
+      ];
+      ST._chestDistVarIdx = ((Number(ST._chestDistVarIdx) || 0) + 1) % vars.length;
+      const sc = vars[ST._chestDistVarIdx];
       speakText(sc, { title: `চেস্ট কার্ড: #${a.chest || ''} ${nm}` });
       if (SA.Shell && SA.Shell.render) SA.Shell.render();
     },
