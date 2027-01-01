@@ -2652,15 +2652,15 @@
     ];
 
     let pages = `<style>
-      @page{size:A4 portrait;margin:5mm}
-      .pg table{font-size:11.6px}
-      .pg th{font-size:11px;font-weight:800;padding:3.5px 4.5px;text-align:center;background:#e2e8f0!important;color:#0f172a}
-      .pg td{font-size:11.3px;line-height:1.22;padding:3px 4.5px;color:#0f172a}
-      .tri-h{font-size:16px!important}
-      .tri-s1{font-size:11.6px!important}
-      .tri-s2{font-size:12.2px!important}
-      .sg{margin-top:7mm!important}
-      .sg div{font-size:11.8px!important;padding-top:2.5px!important}
+      @page{size:A4 portrait;margin:4.5mm}
+      .pg table{font-size:11px}
+      .pg th{font-size:10.6px;font-weight:800;padding:2.6px 4px;text-align:center;background:#e2e8f0!important;color:#0f172a}
+      .pg td{font-size:10.8px;line-height:1.15;padding:2.1px 4px;color:#0f172a}
+      .tri-h{font-size:15.5px!important}
+      .tri-s1{font-size:11.2px!important}
+      .tri-s2{font-size:11.8px!important}
+      .sg{margin-top:5.5mm!important}
+      .sg div{font-size:11.4px!important;padding-top:2px!important}
     </style>`;
     let renderedCount = 0;
 
@@ -2683,7 +2683,7 @@
             : (cp.key === 'judge' ? jMeta.cols.filter(col => col !== 'স্থান') : jMeta.cols);
           const note = (cp.key === 'final' || cp.key === 'judge') ? jMeta.note : '';
           const copyNumTag = copiesN > 1 ? ` — ${cp.key === 'judge' ? 'বিচারক ' + copyNo + '/' + copiesN : 'কপি ' + copyNo + '/' + copiesN}` : '';
-          const maxPerPage = (ST.useHeats && isTr) ? ST.heatMax : (cp.showRank ? 14 : 16);
+          const maxPerPage = (ST.useHeats && isTr) ? ST.heatMax : (cp.showRank ? 16 : 18);
           const chunks = list.length > maxPerPage
             ? Array.from({ length: Math.ceil(list.length / maxPerPage) }, (_, idx) => list.slice(idx * maxPerPage, (idx + 1) * maxPerPage))
             : [list];
@@ -2716,7 +2716,7 @@
                   sub1: `${SA.esc(hd.unitName)} • ${SA.esc(SA.Rules.catLabel(c))}${s ? ' ' + SA.esc(SA.Rules.secLabel(c, s)) : ''}${secMeta ? ' (' + SA.esc(secMeta) + ')' : ''}${pageTag}${hd.d ? ' • ' + SA.esc(hd.d) : ''}`,
                   sub2: `${SA.esc(e)}${SA.esc(enTitle)} — ${cp.label}${copyNumTag}`,
                   rightHtml: qrImg,
-                  compact: hIdx > 0
+                  compact: hIdx > 0 || (cp.showRank && chunk.length >= 15)
                 })}
                 ${note ? `<div style="font-size:10px;margin-bottom:4px;text-align:center">★ ${SA.esc(note)}</div>` : ''}
                 <table>
@@ -2724,7 +2724,7 @@
                   <tbody>${rows}</tbody>
                 </table>
                 ${cp.showRank && (isHeat || isLastChunk) ? `
-                  <table style="margin-top:6mm">
+                  <table style="margin-top:3.5mm">
                     <thead><tr><th style="width:12%">স্থান</th><th style="width:32%">বিজয়ীর নাম</th><th style="width:10%">চেস্ট</th><th style="width:30%">ইউনিট ও বিদ্যালয়</th><th style="width:16%">মান / সময়</th></tr></thead>
                     <tbody>${['প্রথম', 'দ্বিতীয়', 'তৃতীয়', 'চতুর্থ'].map(p => `<tr><td><b>${p}</b></td><td></td><td></td><td></td><td></td></tr>`).join('')}</tbody>
                   </table>
