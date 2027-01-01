@@ -646,7 +646,20 @@
   /* ---------- ৮. কমন প্রতিযোগী টেবিল (ছবি, ভেরিফাইড ব্যাজ, এডিট ও ডিলিট) ---------- */
   function renderAthleteTable(rows, canEdit, isAdmin) {
     if (!rows.length) return '<p class="mu">কোনো প্রতিযোগী পাওয়া যায়নি।</p>';
+    const _first = rows[0] || {};
+    const _sameCatSec = rows.every(r => r.cat === _first.cat && (r.sec || '') === (_first.sec || ''));
+    const _grpLbl = _sameCatSec && SA.Rules
+      ? `${SA.Rules.catLabel(_first.cat)}${_first.sec ? ' ' + SA.Rules.secLabel(_first.cat, _first.sec, false) : ''}`
+      : 'এই তালিকার';
+    const _distCnt = (SA.LiveTTS && SA.LiveTTS.isChestDistributed) ? rows.filter(r => SA.LiveTTS.isChestDistributed(r.id)).length : 0;
     return `
+      <div class="row-between" style="margin:6px 0 8px;padding:7px 10px;border-radius:10px;background:var(--pale);border:1px solid var(--acc);gap:6px;flex-wrap:wrap">
+        <div class="row-gap" style="gap:6px">
+          <b style="font-size:12.5px;color:var(--h)">🪪 চেস্ট কার্ড বিতরণ মাইকিং</b>
+          <span class="badge ok" style="font-size:11px">✓ দেওয়া হয়েছে: ${_distCnt}/${rows.length}</span>
+        </div>
+        <button type="button" class="b s p" onclick="SA.LiveTTS && SA.LiveTTS.announceChestDistGroup('${SA.esc(_grpLbl)}')">📢 ${_grpLbl} চেস্ট কার্ড বিতরণ ঘোষণা</button>
+      </div>
       <div class="tw">
         <table>
           <tr>
@@ -670,7 +683,11 @@
                     ? `<img class="ath-avatar" src="${SA.esc(a.photo_url)}" alt="">`
                     : `<div class="ath-avatar-ph">👤</div>`}
                 </td>
-                <td><b>${SA.esc(a.chest || '—')}</b></td>
+                <td style="white-space:nowrap">
+                  <b>${SA.esc(a.chest || '—')}</b>
+                  <button type="button" class="b s" style="min-height:24px;padding:1px 6px;font-size:11px;margin-left:4px" onclick="SA.LiveTTS && SA.LiveTTS.announceChestDistSingle('${SA.esc(a.id)}')" title="মাইকে নাম ও চেস্ট নম্বর ডেকে কার্ড দিন">📢</button>
+                  ${(SA.LiveTTS && SA.LiveTTS.isChestDistributed && SA.LiveTTS.isChestDistributed(a.id)) ? `<br><span class="badge ok" style="font-size:10px;cursor:pointer;margin-top:2px" onclick="SA.LiveTTS.toggleChestDistributed('${SA.esc(a.id)}')" title="আনটিক করতে চাপুন">✓ কার্ড দেওয়া</span>` : ''}
+                </td>
                 <td>
                   <b>${SA.esc(a.name)}</b>${a.name_bn ? `<br><span class="mu">${SA.esc(a.name_bn)}</span>` : ''}
                   ${a.dob ? `<br><span class="mu">জন্ম: ${SA.Bn.fmtDob(a.dob)}${a.cls ? ' • ক্লাস ' + SA.esc(a.cls) : ''}</span>` : ''}

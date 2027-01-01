@@ -1034,9 +1034,10 @@
     if (!SA.IDB || !SA.IDB.get) return null;
     try {
       const rec = await SA.IDB.get('kv', idbKey);
-      if (rec && rec.buf) {
+      if (rec && (rec.blob || rec.buf)) {
         const mime = rec.type || fallbackMime || 'audio/mpeg';
-        const url = URL.createObjectURL(new Blob([rec.buf], { type: mime }));
+        const blobObj = rec.blob instanceof Blob ? rec.blob : new Blob([rec.buf], { type: mime });
+        const url = URL.createObjectURL(blobObj);
         const out = { url, mime, name: rec.name || '' };
         _vaultUrlMap.set(idbKey, out);
         return out;
@@ -3369,7 +3370,7 @@ function buildCallScript(callNo, item, opts = {}) {
       const audioKv = kvEntries.filter(e => /^(custom_bgm_mp3|custom_applause_mp3|vault_slot_|vault_clip_)/.test(String(e.key || '')));
       let totalBytes = 0;
       ttsEntries.forEach(e => { if (e.value && e.value.buf) totalBytes += (e.value.buf.byteLength || 0); });
-      audioKv.forEach(e => { if (e.value && e.value.buf) totalBytes += (e.value.buf.byteLength || 0); });
+      audioKv.forEach(e => { if (e.value) totalBytes += (e.value.size || (e.value.blob && e.value.blob.size) || (e.value.buf && e.value.buf.byteLength) || 0); });
       ST.cacheStats = { ttsCount: ttsEntries.length, mediaCount: audioKv.length, totalBytes, loaded: true };
       if (!silent && SA.Shell && SA.Shell.render) SA.Shell.render();
     } catch (_e) {}
@@ -4944,6 +4945,70 @@ function buildCallScript(callNo, item, opts = {}) {
         </div>
       </div>
 
+      <!-- 🚩 মার্চপাস্ট কন্ট্রোল (প্রতিটি দলের জন্য ২-ধাপের আলাদা আলাদা ঘোষণা) -->
+      <div class="unit-card" style="border-color:var(--acc);background:var(--pale)">
+        <div class="row-between" style="margin-bottom:6px;gap:6px;flex-wrap:wrap">
+          <div>
+            <h3 style="margin:0">🚩 মার্চপাস্ট কন্ট্রোল (দলভিত্তিক ২-ধাপের ঘোষণা)</h3>
+            <div class="mu" style="font-size:12px">প্রতিটি দলের জন্য <b>«🚩 এগিয়ে আসছে»</b> ও <b>«🫡 মঞ্চের সামনে»</b>—প্রতিবারে আলাদা আলাদা প্রাণবন্ত ভাষায় ঘোষণা হবে।</div>
+          </div>
+          <div class="row-gap" style="gap:5px">
+            <button type="button" class="b s${ST.marchDrumOn ? ' on' : ' p'}" onclick="SA.LiveTTS.toggleMarchDrum()">${ST.marchDrumOn ? '⏹ ড্রাম বন্ধ' : '🥁 মার্চ ড্রাম চালু'}</button>
+            <button type="button" class="b s" onclick="SA.LiveTTS.addMarchTeamPrompt()">➕ দল যোগ করুন</button>
+          </div>
+        </div>
+        ${(() => {
+          const teams = SA.LiveTTS.getMarchTeams();
+          if (!teams.length) return '<div class="mu" style="font-size:12px">কোনো দল নেই। ওপরে «➕ দল যোগ করুন» চেপে দলের নাম যুক্ত করুন।</div>';
+          return `<div class="sp-seq-list" style="margin-top:6px">
+            ${teams.map((t, ti) => `
+              <div class="sp-seq-card" style="padding:7px 9px">
+                <div class="row-between" style="gap:6px;flex-wrap:wrap">
+                  <div style="font-weight:800;font-size:13.5px;color:var(--h)">${ti + 1}. 🚩 ${SA.esc(t.name)}</div>
+                  <div class="row-gap" style="gap:5px">
+                    <button type="button" class="b s p" onclick="SA.LiveTTS.announceMarchTeam(${ti},'start')" title="দলটি চলতে শুরু করলে ঘোষণা করুন">🚩 এগিয়ে আসছে</button>
+                    <button type="button" class="b s" style="background:linear-gradient(155deg,#d97706,#b45309);color:#fff;border-color:#fde68a" onclick="SA.LiveTTS.announceMarchTeam(${ti},'stage')" title="দলটি মঞ্চের সামনে এলে স্যালুট ঘোষণা করুন">🫡 মঞ্চের সামনে</button>
+                    ${t.custom ? `<button type="button" class="b s d" onclick="SA.LiveTTS.removeMarchTeam('${SA.esc(t.id)}')" title="মুছুন">✕</button>` : ''}
+                  </div>
+                </div>
+              </div>`).join('')}
+          </div>`;
+        })()}
+      </div>
+
+      <!-- 📌 সেভ করা বিশেষ ঘোষণা (নামসহ টেমপ্লেট) -->
+      <div class="unit-card" style="border-color:var(--pri)">
+        <h3 style="margin:0 0 6px">📌 সেভ করা বিশেষ ঘোষণা (নামসহ টেমপ্লেট)</h3>
+        <div class="mu" style="font-size:12px;margin-bottom:8px">যেকোনো বিশেষ ঘোষণা নাম দিয়ে সেভ করে রাখুন এবং অনুষ্ঠানের সময় ১ ট্যাপে বাজান।</div>
+        <div class="grid-2" style="gap:6px;margin-bottom:6px">
+          <input id="sa-sp-tpl-name" placeholder="ঘোষণার নাম (যেমন: টিফিন বিরতি / গেট নির্দেশ / অভিভাবক বার্তা)" style="margin:0">
+          <div class="row-gap">
+            <button type="button" class="b s p" onclick="SA.LiveTTS.saveSpecialTpl()">💾 টেমপ্লেট সেভ করুন</button>
+          </div>
+        </div>
+        <textarea id="sa-sp-tpl-text" rows="2" placeholder="বিশেষ ঘোষণার মূল লেখা লিখুন... (চাইলে [বেল], [পুরুষ], [মহিলা], [তালি] ট্যাগ দিতে পারেন)"></textarea>
+        ${(() => {
+          const list = SA.LiveTTS.getSpecialTpls();
+          if (!list.length) return '<div class="mu" style="font-size:12px;margin-top:4px">এখনও কোনো বিশেষ ঘোষণা সেভ করা হয়নি।</div>';
+          return `<div class="sp-seq-list" style="margin-top:8px">
+            ${list.map((it, idx) => `
+              <div class="sp-seq-card" style="padding:7px 9px">
+                <div class="row-between" style="gap:6px;flex-wrap:wrap">
+                  <div style="min-width:0;flex:1">
+                    <div style="font-weight:800;font-size:13.5px;color:var(--h)">${idx + 1}. 📌 ${SA.esc(it.name)}</div>
+                    <div class="mu" style="font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${SA.esc(it.text)}</div>
+                  </div>
+                  <div class="row-gap" style="gap:5px">
+                    <button type="button" class="b s p" onclick="SA.LiveTTS.playSpecialTpl('${SA.esc(it.id)}')">🔊 বলুন</button>
+                    <button type="button" class="b s" onclick="SA.LiveTTS.editSpecialTpl('${SA.esc(it.id)}')">✏ এডিট</button>
+                    <button type="button" class="b s d" onclick="SA.LiveTTS.deleteSpecialTpl('${SA.esc(it.id)}')">🗑</button>
+                  </div>
+                </div>
+              </div>`).join('')}
+          </div>`;
+        })()}
+      </div>
+
       <details class="unit-card" style="padding:10px 12px">
         <summary style="cursor:pointer;font-weight:800;color:var(--h);font-size:13.5px">✍️ তাৎক্ষণিক স্ক্রিপ্ট এডিটর ও MP3 এক্সপোর্ট (প্রয়োজনে ট্যাপ করে খুলুন)</summary>
         <textarea id="sa-quick-mic" rows="3" style="margin-top:8px" placeholder="যেকোনো বাংলা ঘোষণা লিখুন...">${SA.esc(ST.quickDraft)}</textarea>
@@ -5510,10 +5575,9 @@ function buildCallScript(callNo, item, opts = {}) {
       if (!f || !VAULT_SLOT_META[slotKey]) return;
       SA.toast(`📁 ${f.name} অফলাইন ভল্টে সেভ হচ্ছে...`);
       try {
-        const ab = await f.arrayBuffer();
         const mime = f.type || (/\.mp4$/i.test(f.name) ? 'video/mp4' : 'audio/mpeg');
         const idbKey = 'vault_slot_' + slotKey;
-        await SA.IDB.put('kv', { buf: ab, type: mime, name: f.name, ts: Date.now() }, idbKey);
+        await SA.IDB.put('kv', { blob: f, size: f.size || 0, type: mime, name: f.name, ts: Date.now() }, idbKey);
         _vaultUrlMap.delete(idbKey);
         ST.vaultSlots[slotKey] = Object.assign({}, ST.vaultSlots[slotKey] || { vol: VAULT_SLOT_META[slotKey].defVol }, {
           name: f.name, mime, enabled: true, hasIdb: true
@@ -5565,10 +5629,9 @@ function buildCallScript(callNo, item, opts = {}) {
       const lblIn = $('sa-clip-lbl');
       const label = (lblIn && lblIn.value.trim()) || f.name.replace(/\.[^.]+$/, '');
       try {
-        const ab = await f.arrayBuffer();
         const mime = f.type || (/\.mp4$/i.test(f.name) ? 'video/mp4' : 'audio/mpeg');
         const id = 'cl_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 4);
-        await SA.IDB.put('kv', { buf: ab, type: mime, name: f.name, ts: Date.now() }, 'vault_clip_' + id);
+        await SA.IDB.put('kv', { blob: f, size: f.size || 0, type: mime, name: f.name, ts: Date.now() }, 'vault_clip_' + id);
         ST.customClips = ST.customClips || [];
         ST.customClips.push({ id, label, name: f.name, mime });
         saveCustomClips();
@@ -6708,6 +6771,156 @@ function buildCallScript(callNo, item, opts = {}) {
       SA.Shell.render();
     },
     lockHomePanel() { stopVoice(true); ST.panelAuth = null; SA.Shell.render(); },
+    /* 📌 নামসহ বিশেষ ঘোষণা টেমপ্লেট */
+    getSpecialTpls() {
+      try {
+        const arr = JSON.parse(lsGet('sa_v2_saved_special_tpls', '[]') || '[]');
+        return Array.isArray(arr) ? arr : [];
+      } catch (_e) { return []; }
+    },
+    saveSpecialTpl() {
+      const nEl = $('sa-sp-tpl-name');
+      const tEl = $('sa-sp-tpl-text');
+      const name = (nEl && nEl.value.trim()) || '';
+      const text = (tEl && tEl.value.trim()) || '';
+      if (!name || !text) return SA.toast('ঘোষণার নাম এবং মূল লেখা—দুটিই লিখুন।');
+      const list = this.getSpecialTpls();
+      const editId = nEl && nEl.getAttribute('data-edit-id');
+      if (editId) {
+        const hit = list.find(x => x.id === editId);
+        if (hit) { hit.name = name; hit.text = text; }
+        else list.push({ id: 'sp_' + Date.now().toString(36), name, text });
+        nEl.removeAttribute('data-edit-id');
+      } else {
+        list.push({ id: 'sp_' + Date.now().toString(36), name, text });
+      }
+      lsSet('sa_v2_saved_special_tpls', JSON.stringify(list));
+      if (nEl) nEl.value = '';
+      if (tEl) tEl.value = '';
+      SA.toast(`📌 "${name}" টেমপ্লেট সেভ হয়েছে ✔`);
+      SA.Shell.render();
+    },
+    playSpecialTpl(id) {
+      const hit = this.getSpecialTpls().find(x => x.id === id);
+      if (!hit) return;
+      const sc = /^\[(বেল|সানাই|ফ্যানফেয়ার|ড্রাম|হুইসেল)\]/.test(hit.text) ? hit.text : '[বেল] ' + hit.text;
+      speakText(sc, { title: hit.name });
+    },
+    editSpecialTpl(id) {
+      const hit = this.getSpecialTpls().find(x => x.id === id);
+      if (!hit) return;
+      const nEl = $('sa-sp-tpl-name');
+      const tEl = $('sa-sp-tpl-text');
+      if (nEl) { nEl.value = hit.name; nEl.setAttribute('data-edit-id', hit.id); nEl.focus(); }
+      if (tEl) tEl.value = hit.text;
+      SA.toast('✏ এডিট করে «💾 টেমপ্লেট সেভ করুন» চাপুন');
+    },
+    deleteSpecialTpl(id) {
+      const list = this.getSpecialTpls().filter(x => x.id !== id);
+      lsSet('sa_v2_saved_special_tpls', JSON.stringify(list));
+      SA.toast('🗑 টেমপ্লেট মুছে ফেলা হয়েছে');
+      SA.Shell.render();
+    },
+
+    /* 🚩 মার্চপাস্ট ২-ধাপের দলভিত্তিক ঘোষণা (প্রতিটি দলের জন্য ভিন্ন ভিন্ন ভ্যারিয়েশন) */
+    getMarchTeams() {
+      const out = [];
+      const seen = new Set();
+      try {
+        const units = (SA.DB && SA.DB.state && SA.DB.state.units) || [];
+        units.filter(u => u && u.name && u.role !== 'owner').forEach(u => {
+          const k = u.name.trim().toLowerCase();
+          if (!seen.has(k)) { seen.add(k); out.push({ id: 'u_' + u.id, name: u.name.trim(), custom: false }); }
+        });
+      } catch (_e) {}
+      try {
+        const custom = JSON.parse(lsGet('sa_v2_mp_teams', '[]') || '[]');
+        if (Array.isArray(custom)) {
+          custom.forEach(c => {
+            if (c && c.name) {
+              const k = c.name.trim().toLowerCase();
+              if (!seen.has(k)) { seen.add(k); out.push({ id: c.id, name: c.name.trim(), custom: true }); }
+            }
+          });
+        }
+      } catch (_e) {}
+      return out;
+    },
+    addMarchTeamPrompt() {
+      const nm = prompt('মার্চপাস্ট দলের নাম লিখুন (যেমন: সবুজ দল / লাল দল / প্রাথমিক বিভাগ):', '');
+      if (!nm || !nm.trim()) return;
+      let custom = [];
+      try { custom = JSON.parse(lsGet('sa_v2_mp_teams', '[]') || '[]') || []; } catch (_e) {}
+      custom.push({ id: 'mp_' + Date.now().toString(36), name: nm.trim() });
+      lsSet('sa_v2_mp_teams', JSON.stringify(custom));
+      SA.toast(`🚩 "${nm.trim()}" মার্চপাস্ট তালিকায় যুক্ত হয়েছে ✔`);
+      SA.Shell.render();
+    },
+    removeMarchTeam(id) {
+      let custom = [];
+      try { custom = JSON.parse(lsGet('sa_v2_mp_teams', '[]') || '[]') || []; } catch (_e) {}
+      custom = custom.filter(c => c.id !== id);
+      lsSet('sa_v2_mp_teams', JSON.stringify(custom));
+      SA.Shell.render();
+    },
+    announceMarchTeam(idx, phase) {
+      const teams = this.getMarchTeams();
+      const t = teams[idx];
+      if (!t) return;
+      const tName = toBnSchoolOrName(t.name);
+      const startVars = [
+        `[পুরুষ] সুধী দর্শকমণ্ডলী, এবার কুচকাওয়াজের ছন্দে সম্মুখে এগিয়ে চলেছে ${tName}! [মহিলা] চমৎকার শৃঙ্খলা ও দৃঢ় পদক্ষেপে তারা মাঠ প্রদক্ষিণ করছে।`,
+        `[মহিলা] দৃষ্টি আকর্ষণ করছি! এখন ড্রামের তালে তালে সামনের দিকে এগিয়ে আসছে ${tName}। [পুরুষ] সকল দর্শককে করতালির মাধ্যমে তাদের উৎসাহিত করার অনুরোধ করছি।`,
+        `[পুরুষ] কুচকাওয়াজের পরবর্তী দল—${tName}, আত্মবিশ্বাসের সঙ্গে এগিয়ে চলেছে! [মহিলা] তাদের ঐক্য ও ছন্দ সত্যিই প্রশংসনীয়।`,
+        `[মহিলা] এবার মাঠের মধ্য দিয়ে এগিয়ে আসছে ${tName}। [পুরুষ] শৃঙ্খলাবদ্ধ এই পদযাত্রা আজকের অনুষ্ঠানকে আরও উজ্জ্বল করে তুলেছে।`,
+        `[পুরুষ] দেখুন, সুশৃঙ্খল সারিতে এগিয়ে চলেছে ${tName}! [মহিলা] প্রত্যেকের চোখেমুখে আজ ক্রীড়া-উৎসবের আনন্দ।`,
+        `[মহিলা] এবারের মার্চপাস্টে সামনে এগিয়ে আসছে ${tName}। [পুরুষ] দারুণ ছন্দে এগিয়ে চলেছে আমাদের এই দলটি।`
+      ];
+      const stageVars = [
+        `[পুরুষ] এখন মূল মঞ্চের ঠিক সামনে উপস্থিত হয়েছে ${tName}! [মহিলা] তারা মাননীয় অতিথিবৃন্দকে সশ্রদ্ধ অভিবাদন ও স্যালুট জানাচ্ছে। [তালি]`,
+        `[মহিলা] মঞ্চের সামনে এসে পৌঁছেছে ${tName}। [পুরুষ] অভিবাদন মঞ্চের সামনে তাদের নিখুঁত স্যালুট—সকলকে জোরে করতালির অনুরোধ করছি! [তালি]`,
+        `[পুরুষ] স্বাগতম ${tName}! তারা এখন মঞ্চের সামনে দিয়ে অতিক্রম করছে এবং পতাকা ও অতিথিবৃন্দকে সম্মান প্রদর্শন করছে। [তালি]`,
+        `[মহিলা] দারুণ মুহূর্ত! মঞ্চের একদম কাছাকাছি চলে এসেছে ${tName}। [পুরুষ] সম্মানীয় অতিথিবৃন্দ তাদের অভিবাদন গ্রহণ করছেন। [তালি]`,
+        `[পুরুষ] মঞ্চের সামনে সুসজ্জিত ${tName}—তাদের সুন্দর প্রদর্শন ও স্যালুটের জন্য জানাই আন্তরিক অভিনন্দন! [তালি]`,
+        `[মহিলা] অভিবাদন মঞ্চ অতিক্রম করছে ${tName}। [পুরুষ] শৃঙ্খলা ও সৌন্দর্যের অনন্য নিদর্শন! [তালি]`
+      ];
+      const bank = phase === 'stage' ? stageVars : startVars;
+      const script = bank[idx % bank.length];
+      speakText(script, { title: `মার্চপাস্ট (${phase === 'stage' ? 'মঞ্চের সামনে' : 'এগিয়ে আসছে'}): ${t.name}`, allowSmartApplause: phase === 'stage' });
+    },
+
+    /* 🪪 নাম ডেকে চেস্ট কার্ড বিতরণ */
+    getChestDistMap() {
+      try { return JSON.parse(lsGet('sa_v2_chest_dist_map', '{}') || '{}') || {}; } catch (_e) { return {}; }
+    },
+    isChestDistributed(aid) {
+      return !!this.getChestDistMap()[String(aid)];
+    },
+    toggleChestDistributed(aid) {
+      const m = this.getChestDistMap();
+      const k = String(aid);
+      if (m[k]) delete m[k]; else m[k] = true;
+      lsSet('sa_v2_chest_dist_map', JSON.stringify(m));
+      if (SA.Shell && SA.Shell.render) SA.Shell.render();
+    },
+    announceChestDistGroup(label) {
+      const grpTxt = label ? `${label}-এর` : 'সকল প্রতিযোগীর';
+      const sc = `[বেল] [পুরুষ] মনোযোগ আকর্ষণ করছি! এখন ${grpTxt} চেস্ট কার্ড বিতরণ করা হচ্ছে। [মহিলা] নাম ও চেস্ট নম্বর ডাকা মাত্রই প্রতিযোগীরা সামনে এসে নিজের চেস্ট কার্ড সংগ্রহ করে নাও।`;
+      speakText(sc, { title: `চেস্ট কার্ড বিতরণ: ${label || 'সকল গ্রুপ'}` });
+    },
+    announceChestDistSingle(aid) {
+      const a = (SA.DB && SA.DB.state && SA.DB.state.athletes || []).find(x => String(x.id) === String(aid));
+      if (!a) return SA.toast('প্রতিযোগী পাওয়া যায়নি।');
+      const m = this.getChestDistMap();
+      m[String(aid)] = true;
+      lsSet('sa_v2_chest_dist_map', JSON.stringify(m));
+      const nm = a.name_bn || toBnSchoolOrName(a.name);
+      const ch = a.chest ? `চেস্ট নম্বর ${a.chest}, ` : '';
+      const sc = `[পুরুষ] ${ch}${nm}—সামনে এসে তোমার চেস্ট কার্ড সংগ্রহ করো।`;
+      speakText(sc, { title: `চেস্ট কার্ড: #${a.chest || ''} ${nm}` });
+      if (SA.Shell && SA.Shell.render) SA.Shell.render();
+    },
+
     async verifyUnitPinForCalling(actionLabel) {
       const me = SA.Auth && SA.Auth.getCurrentUnit ? SA.Auth.getCurrentUnit() : null;
       if (!me) return true;
