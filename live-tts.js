@@ -3789,12 +3789,41 @@ function buildCallScript(callNo, item, opts = {}) {
         <div id="sa-board-body">${buildLiveBoardBodyHtml(true)}</div>
       </div>`;
     document.body.appendChild(ov);
-    if (SA.ensurePublicAthletesLoaded) {
-      SA.ensurePublicAthletesLoaded().then(() => {
-        refreshScoreboardBody();
-        if (SA.LiveTTS && SA.LiveTTS.renderBoardEventPanel) SA.LiveTTS.renderBoardEventPanel();
-      }).catch(() => {});
-    }
+    const _syncPublicBoardData = async () => {
+      try {
+        if (SA.ensurePublicAthletesLoaded) {
+          await SA.ensurePublicAthletesLoaded().catch(() => {});
+        }
+        const cfg = SA.CONFIG || {};
+        const sbUrl = (cfg.SUPABASE_URL || cfg.SB_URL || cfg.supabaseUrl || '').replace(/\/+$/, '');
+        const sbKey = cfg.SUPABASE_ANON_KEY || cfg.SUPABASE_KEY || cfg.SB_KEY || cfg.supabaseAnonKey || '';
+        const curEv = (SA.DB && SA.DB.getActiveEvent && SA.DB.getActiveEvent()) || {};
+        const eid = curEv.id || (SA.DB && SA.DB.state && SA.DB.state.eventId) || '';
+
+        if (sbUrl && sbKey && SA.DB && SA.DB.state) {
+          const hdrs = { apikey: sbKey, Authorization: 'Bearer ' + sbKey };
+          const fetchTbl = async (tbl) => {
+            const q = eid ? `?event_id=eq.${encodeURIComponent(eid)}&select=*` : '?select=*';
+            let res = await fetch(`${sbUrl}/rest/v1/${tbl}${q}`, { headers: hdrs });
+            if (!res.ok) res = await fetch(`${sbUrl}/rest/v1/${tbl}?select=*`, { headers: hdrs });
+            if (!res.ok) return null;
+            const arr = await res.json();
+            return Array.isArray(arr) ? arr : null;
+          };
+          const [aths, resList, units] = await Promise.all([
+            fetchTbl('sa_athletes').catch(() => null),
+            fetchTbl('sa_results').catch(() => null),
+            fetchTbl('sa_units').catch(() => null)
+          ]);
+          if (aths && aths.length) SA.DB.state.athletes = aths;
+          if (resList && resList.length) SA.DB.state.results = resList;
+          if (units && units.length) SA.DB.state.units = units;
+        }
+      } catch (_e) {}
+      refreshScoreboardBody();
+      if (SA.LiveTTS && SA.LiveTTS.renderBoardEventPanel) SA.LiveTTS.renderBoardEventPanel();
+    };
+    _syncPublicBoardData();
     _boardTimer = setInterval(refreshScoreboardBody, 5000);
     try {
       if (typeof BroadcastChannel !== 'undefined') {
