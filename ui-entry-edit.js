@@ -646,11 +646,35 @@
   /* ---------- ৮. কমন প্রতিযোগী টেবিল (ছবি, ভেরিফাইড ব্যাজ, এডিট ও ডিলিট) ---------- */
   function renderAthleteTable(rows, canEdit, isAdmin) {
     if (!rows.length) return '<p class="mu">কোনো প্রতিযোগী পাওয়া যায়নি।</p>';
+    // সিরিয়াল চেস্ট নম্বর অনুযায়ী পরপর সাজানো (চেস্ট না থাকলে নিচে)
+    const _chestNum = v => {
+      const s = String(v || '').trim();
+      if (!s) return 999999;
+      const n = parseInt(s.replace(/\D/g, ''), 10);
+      return isNaN(n) ? 999998 : n;
+    };
+    rows = rows.slice().sort((x, y) =>
+      (_chestNum(x.chest) - _chestNum(y.chest)) ||
+      String(x.chest || '').localeCompare(String(y.chest || '')) ||
+      String(x.name || '').localeCompare(String(y.name || ''))
+    );
     const _first = rows[0] || {};
-    const _sameCatSec = rows.every(r => r.cat === _first.cat && (r.sec || '') === (_first.sec || ''));
-    const _grpLbl = _sameCatSec && SA.Rules
-      ? `${SA.Rules.catLabel(_first.cat)}${_first.sec ? ' ' + SA.Rules.secLabel(_first.cat, _first.sec, false) : ''}`
-      : 'এই তালিকার';
+    const _sameCat = rows.every(r => r.cat === _first.cat);
+    const _sameSec = _sameCat && rows.every(r => (r.sec || '') === (_first.sec || ''));
+    const _sameUnit = rows.every(r => String(r.unit_id || '') === String(_first.unit_id || ''));
+    let _grpLbl = '';
+    if (SA.Rules && ST.fCat) {
+      _grpLbl = `${SA.Rules.catLabel(ST.fCat)}${ST.fSec ? ' ' + SA.Rules.secLabel(ST.fCat, ST.fSec, false) : ''}`;
+    } else if (_sameSec && SA.Rules && _first.cat) {
+      _grpLbl = `${SA.Rules.catLabel(_first.cat)}${_first.sec ? ' ' + SA.Rules.secLabel(_first.cat, _first.sec, false) : ''}`;
+    } else if (_sameCat && SA.Rules && _first.cat) {
+      _grpLbl = `${SA.Rules.catLabel(_first.cat)} বিভাগ`;
+    } else if (_sameUnit && _first.unit_id && SA.Auth && SA.Auth.getUnit) {
+      const _uObj = SA.Auth.getUnit(_first.unit_id);
+      _grpLbl = (_uObj && _uObj.name) || 'সকল বিভাগ';
+    } else {
+      _grpLbl = 'সকল বিভাগ';
+    }
     const _distCnt = (SA.LiveTTS && SA.LiveTTS.isChestDistributed) ? rows.filter(r => SA.LiveTTS.isChestDistributed(r.id)).length : 0;
     return `
       <div class="row-between" style="margin:6px 0 8px;padding:7px 10px;border-radius:10px;background:var(--pale);border:1px solid var(--acc);gap:6px;flex-wrap:wrap">

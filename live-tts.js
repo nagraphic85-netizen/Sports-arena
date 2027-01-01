@@ -6916,7 +6916,11 @@ function buildCallScript(callNo, item, opts = {}) {
       lsSet('sa_v2_chest_dist_map', JSON.stringify(m));
       const nm = a.name_bn || toBnSchoolOrName(a.name);
       const ch = a.chest ? `চেস্ট নম্বর ${a.chest}, ` : '';
-      const sc = `[পুরুষ] ${ch}${nm}—সামনে এসে তোমার চেস্ট কার্ড সংগ্রহ করো।`;
+      const clsRaw = String(a.cls || '').trim();
+      const clsOrDept = clsRaw
+        ? `, শ্রেণি ${clsRaw}`
+        : (a.cat ? `, ${spokenCatSecOf(a.cat, a.sec || '')}` : '');
+      const sc = `[পুরুষ] ${ch}${nm}${clsOrDept}—সামনে এসে তোমার চেস্ট কার্ড সংগ্রহ করো।`;
       speakText(sc, { title: `চেস্ট কার্ড: #${a.chest || ''} ${nm}` });
       if (SA.Shell && SA.Shell.render) SA.Shell.render();
     },
