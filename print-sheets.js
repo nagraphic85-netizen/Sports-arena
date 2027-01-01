@@ -4587,6 +4587,22 @@
             </div>`;
           })()}
 
+          <div style="border-top:1px dashed var(--bd);margin-top:8px;padding-top:8px">
+            <div class="row-between" style="flex-wrap:wrap;gap:6px;margin-bottom:6px">
+              <div>
+                <b style="color:var(--h);font-size:13px">📊 এক্সেল দিয়ে মাস্টার শিডিউল সাজান (অটো চেস্ট নম্বর ও ক্ল্যাশ সিঙ্কড)</b>
+                <div class="mu" style="font-size:11.5px">টেমপ্লেট ডাউনলোড করে এক্সেলে সারি ওপরে-নিচে সাজিয়ে, তারিখ (DD-MM-YYYY) ও সময় বসিয়ে আপলোড করলেই পুরো শিডিউল অটো সাজানো হয়ে যাবে।</div>
+              </div>
+              <div class="row-gap" style="flex-wrap:wrap;gap:6px;align-items:center">
+                <button type="button" class="b s p" onclick="SA.Print.downloadScheduleTemplate()">📄 শিডিউল এক্সেল টেমপ্লেট (.xlsx)</button>
+                <label class="b s" style="cursor:pointer;margin:0">
+                  📥 এক্সেল শিডিউল আপলোড
+                  <input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="SA.Print.importScheduleExcel(this)">
+                </label>
+              </div>
+            </div>
+          </div>
+
           <div style="border-top:1px dashed var(--bd);margin-top:6px;padding-top:8px">
             <div class="mu" style="font-weight:700;margin-bottom:4px">➕ শিডিউলে নতুন বিরতি / উদ্বোধন / বিশেষ পর্ব যোগ করুন:</div>
             <div class="grid-3">
@@ -5854,6 +5870,342 @@
     },
     previewScheduleCompact(filterDate) {
       showPreview(buildScheduleCompactHtml(filterDate || 'all'), '১-পাতা কমপ্যাক্ট মাস্টার শিডিউল (A4)');
+    },
+    async downloadScheduleTemplate() {
+      const tl = SA.Rules.getScheduleTimeline(false);
+      const headers = ['Sl', 'Date(DD-MM-YYYY)', 'Time', 'Type', 'Category', 'Group', 'Event / Break Title', 'Subtitle / Note'];
+      const rows = [headers];
+      const defDate = SA.SchedDates.getStartDate() || '';
+
+      tl.forEach((it, idx) => {
+        const dtIso = SA.SchedDates.getItemDate(it) || defDate;
+        const dtDisp = dtIso ? SA.SchedDates.fmt(dtIso) : '';
+        const tmDisp = it.customTime || it.displayTime || it.autoTime || '';
+        if (it.kind === 'break') {
+          rows.push([idx + 1, dtDisp, tmDisp, 'Break', '', '', it.title || 'Break', it.subtitle || '']);
+        } else {
+          rows.push([
+            idx + 1,
+            dtDisp,
+            tmDisp,
+            'Event',
+            toEnCatName(it.cat, SA.Rules.catLabel(it.cat)),
+            it.sec ? toEnSecName(it.cat, it.sec) : '',
+            toEnEventName(it.ev),
+            it.note || ''
+          ]);
+        }
+      });
+
+      const fileBase = 'sports-arena-master-schedule-template';
+      if (typeof global.ExcelJS !== 'undefined') {
+        try {
+          const wb = new global.ExcelJS.Workbook();
+          const ws = wb.addWorksheet('Schedule');
+          const listWs = wb.addWorksheet('ScheduleLists');
+          listWs.state = 'hidden';
+
+          rows.forEach(r => ws.addRow(r));
+          const hRow = ws.getRow(1);
+          hRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+          hRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } };
+          const widths = [8, 18, 14, 12, 16, 18, 30, 26];
+          widths.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+
+          const cats = (SA.Rules.getCategories && SA.Rules.getCategories()) || [];
+          const catLabels = [];
+          const secSet = new Set();
+          const evSet = new Set();
+          cats.forEach(c => {
+            const cl = toEnCatName(c.id, c.label || c.id);
+            if (cl && !catLabels.includes(cl)) catLabels.push(cl);
+            const secs = (SA.Rules.getSections && SA.Rules.getSections(c.id)) || [];
+            const secPairs = secs.length ? secs : [{ id: '' }];
+            secPairs.forEach(sp => {
+              if (sp && sp.id) {
+                const sl = toEnSecName(c.id, sp.id);
+                if (sl) secSet.add(sl);
+              }
+              ((SA.Rules.eventsFor && SA.Rules.eventsFor(c.id, sp ? sp.id : '')) || []).forEach(e => {
+                const en = toEnEventName(e);
+                if (en) evSet.add(en);
+              });
+            });
+          });
+          (SA.Rules.allEvents() || []).forEach(item => {
+            if (item && item[2]) {
+              const en = toEnEventName(item[2]);
+              if (en) evSet.add(en);
+            }
+          });
+
+          const secLabels = Array.from(secSet);
+          const evLabels = Array.from(evSet);
+          ['Event', 'Break'].forEach((v, i) => { listWs.getCell(i + 1, 1).value = v; });
+          catLabels.forEach((v, i) => { listWs.getCell(i + 1, 2).value = v; });
+          secLabels.forEach((v, i) => { listWs.getCell(i + 1, 3).value = v; });
+          evLabels.forEach((v, i) => { listWs.getCell(i + 1, 4).value = v; });
+
+          const maxR = Math.max(120, rows.length + 30);
+          for (let r = 2; r <= maxR; r++) {
+            ws.getCell(r, 4).dataValidation = { type: 'list', allowBlank: true, formulae: ['=ScheduleLists!$A$1:$A$2'], showErrorMessage: false };
+            if (catLabels.length) ws.getCell(r, 5).dataValidation = { type: 'list', allowBlank: true, formulae: [`=ScheduleLists!$B$1:$B$${catLabels.length}`], showErrorMessage: false };
+            if (secLabels.length) ws.getCell(r, 6).dataValidation = { type: 'list', allowBlank: true, formulae: [`=ScheduleLists!$C$1:$C$${secLabels.length}`], showErrorMessage: false };
+            if (evLabels.length) ws.getCell(r, 7).dataValidation = { type: 'list', allowBlank: true, formulae: [`=ScheduleLists!$D$1:$D$${evLabels.length}`], showErrorMessage: false };
+          }
+
+          const buf = await wb.xlsx.writeBuffer();
+          const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `${fileBase}.xlsx`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+          SA.toast('📄 মাস্টার শিডিউল এক্সেল টেমপ্লেট ডাউনলোড হয়েছে ✔');
+          return;
+        } catch (err) {
+          console.warn('Schedule ExcelJS fallback:', err);
+        }
+      }
+      if (typeof global.XLSX !== 'undefined') {
+        const wb = global.XLSX.utils.book_new();
+        const ws = global.XLSX.utils.aoa_to_sheet(rows);
+        global.XLSX.utils.book_append_sheet(wb, ws, 'Schedule');
+        global.XLSX.writeFile(wb, `${fileBase}.xlsx`);
+      } else {
+        const csv = rows.map(r => r.map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${fileBase}.csv`;
+        a.click();
+      }
+      SA.toast('📄 মাস্টার শিডিউল টেমপ্লেট ডাউনলোড হয়েছে ✔');
+    },
+    async importScheduleExcel(inp) {
+      const f = inp && inp.files && inp.files[0];
+      if (!f) return;
+      let rawRows = [];
+      try {
+        if (typeof global.XLSX !== 'undefined' && !/\.csv$/i.test(f.name)) {
+          const buf = await f.arrayBuffer();
+          const wb = global.XLSX.read(buf);
+          const ws = wb.Sheets.Schedule || wb.Sheets[wb.SheetNames[0]];
+          rawRows = global.XLSX.utils.sheet_to_json(ws, { header: 1 });
+        } else {
+          const txt = await f.text();
+          rawRows = txt.split(/\r?\n/).filter(Boolean).map(line => line.split(',').map(c => c.replace(/^"|"$/g, '').trim()));
+        }
+      } catch (err) {
+        inp.value = '';
+        return SA.toast('এক্সেল ফাইল পড়া যায়নি: ' + (err && err.message ? err.message : ''));
+      }
+      if (!rawRows || rawRows.length < 2) {
+        inp.value = '';
+        return SA.toast('এক্সেল শিটে কোনো ডেটা পাওয়া যায়নি।');
+      }
+
+      const hdr = (rawRows[0] || []).map(h => String(h || '').trim().toLowerCase());
+      const findCol = names => {
+        for (const n of names) {
+          const idx = hdr.findIndex(h => h === n || h.includes(n));
+          if (idx !== -1) return idx;
+        }
+        return -1;
+      };
+      const colDate = findCol(['date', 'তারিখ']);
+      const colTime = findCol(['time', 'সময়']);
+      const colType = findCol(['type', 'ধরন']);
+      const colCat  = findCol(['category', 'cat', 'বিভাগ']);
+      const colGrp  = findCol(['group', 'sec', 'উপ-বিভাগ', 'উপবিভাগ']);
+      const colEv   = findCol(['event', 'title', 'প্রতিযোগিতা', 'ইভেন্ট']);
+      const colNote = findCol(['subtitle', 'note', 'মন্তব্য', 'বিবরণ']);
+
+      const cleanStr = v => String(v || '').normalize('NFC')
+        .replace(/\u09DC/g, '\u09A1\u09BC')
+        .replace(/\u09DD/g, '\u09A2\u09BC')
+        .replace(/\u09DF/g, '\u09AF\u09BC')
+        .replace(/[\u200B-\u200D\uFEFF]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const toAsciiDigits = v => String(v || '').replace(/[০-৯]/g, d => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
+      const looseKey = v => toAsciiDigits(cleanStr(v)).toLowerCase().replace(/বিভাগ/g, '').replace(/[\s\-_.&+]+/g, '');
+
+      const parseDateIso = val => {
+        if (val == null || val === '') return '';
+        if (typeof val === 'number' && val > 20000 && val < 80000) {
+          const dt = new Date(Math.round((val - 25569) * 86400 * 1000));
+          if (!isNaN(dt.getTime())) return dt.toISOString().slice(0, 10);
+        }
+        const s = toAsciiDigits(String(val)).trim();
+        if (!s || s === '—' || s === '-') return '';
+        if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+        const m = /^(\d{1,2})[\-\/.](\d{1,2})[\-\/.](\d{2,4})$/.exec(s);
+        if (m) {
+          const dd = m[1].padStart(2, '0');
+          const mm = m[2].padStart(2, '0');
+          const yy = m[3].length === 2 ? ('20' + m[3]) : m[3];
+          return `${yy}-${mm}-${dd}`;
+        }
+        if (SA.Bn && SA.Bn.parseDobToIso) return SA.Bn.parseDobToIso(val) || '';
+        return '';
+      };
+
+      const parseTimeStr = val => {
+        if (val == null || val === '') return '';
+        if (typeof val === 'number' && val >= 0 && val < 1) {
+          const totalMins = Math.round(val * 24 * 60);
+          let hh = Math.floor(totalMins / 60) % 24;
+          const mm = String(totalMins % 60).padStart(2, '0');
+          const ap = hh >= 12 ? 'PM' : 'AM';
+          const h12 = hh % 12 || 12;
+          return `${h12}:${mm} ${ap}`;
+        }
+        return cleanStr(val);
+      };
+
+      const cats = (SA.Rules.getCategories && SA.Rules.getCategories()) || [];
+      const validCats = new Set(cats.map(c => c.id));
+      const normCat = v => {
+        const raw = cleanStr(v);
+        const low = raw.toLowerCase();
+        if (validCats.has(low)) return low;
+        if (/^(boys?|male|m|বালক|ছেলে)$/.test(low) && validCats.has('boys')) return 'boys';
+        if (/^(girls?|female|f|বালিকা|মেয়ে|মেয়ে)$/.test(low) && validCats.has('girls')) return 'girls';
+        if (/^(cult|cultural|সাংস্কৃতিক)$/.test(low) && validCats.has('cult')) return 'cult';
+        if (/^(teach|teachers?|শিক্ষক|শিক্ষিকা|শিক্ষক-শিক্ষিকা)$/.test(low)) {
+          if (validCats.has('teach')) return 'teach';
+          if (validCats.has('teachers')) return 'teachers';
+        }
+        if (/^(common\s*girls?|কমন\s*গার্লস?)$/.test(low) && validCats.has('common_girls')) return 'common_girls';
+        if (/^(marathon|ম্যারাথন.*)$/.test(low) && validCats.has('marathon')) return 'marathon';
+        const hit = cats.find(c => looseKey(c.label) === looseKey(raw) || looseKey(toEnCatName(c.id, c.label)) === looseKey(raw));
+        return hit ? hit.id : low;
+      };
+
+      const normSec = (catId, v) => {
+        const raw = cleanStr(v);
+        if (!raw || raw === '—' || raw === '-') return '';
+        const secs = (SA.Rules.getSections && SA.Rules.getSections(catId)) || [];
+        const lKey = looseKey(raw);
+        const hit = secs.find(s => {
+          const idK = looseKey(s.id);
+          const lblK = looseKey((SA.Rules.secLabel && SA.Rules.secLabel(catId, s.id, false)) || s.label || '');
+          const enK = looseKey(toEnSecName(catId, s.id));
+          return idK === lKey || lblK === lKey || enK === lKey;
+        });
+        return hit ? hit.id : raw;
+      };
+
+      const ms = SA.Rules.getMasterSchedule();
+      const existingItems = Array.isArray(ms.items) ? ms.items.slice() : [];
+      const allEvs = SA.Rules.allEvents() || [];
+      const usedExistingIdx = new Set();
+      const nextItems = [];
+      let evOk = 0, brkOk = 0, badRows = [];
+
+      for (let i = 1; i < rawRows.length; i++) {
+        const r = rawRows[i] || [];
+        const get = idx => (idx >= 0 && r[idx] != null) ? r[idx] : '';
+        const dtIso = parseDateIso(get(colDate >= 0 ? colDate : 1));
+        const tmStr = parseTimeStr(get(colTime >= 0 ? colTime : 2));
+        const tyRaw = cleanStr(get(colType >= 0 ? colType : 3)).toLowerCase();
+        const catRaw = cleanStr(get(colCat >= 0 ? colCat : 4));
+        const grpRaw = cleanStr(get(colGrp >= 0 ? colGrp : 5));
+        const evRaw = cleanStr(get(colEv >= 0 ? colEv : 6));
+        const noteRaw = cleanStr(get(colNote >= 0 ? colNote : 7));
+
+        if (!evRaw && !catRaw) continue;
+
+        const isBreak = tyRaw.includes('break') || tyRaw.includes('বিরতি') || (!catRaw && !!evRaw);
+        if (isBreak) {
+          const brkItem = {
+            id: 'brk_' + Date.now().toString(36) + '_' + i,
+            kind: 'break',
+            title: evRaw || 'বিরতি',
+            subtitle: noteRaw,
+            zone: 'all',
+            customTime: tmStr,
+            customDate: dtIso,
+            hidden: false,
+            done: false
+          };
+          nextItems.push(brkItem);
+          if (dtIso) SA.SchedDates.setItemDate(brkItem, dtIso);
+          brkOk++;
+          continue;
+        }
+
+        const cat = normCat(catRaw);
+        const catObj = SA.Rules.getCategory && SA.Rules.getCategory(cat);
+        const sec = (catObj && catObj.noSec) ? '' : normSec(cat, grpRaw);
+        const evKeyTarget = looseKey(evRaw);
+
+        // Match existing event item in master schedule first
+        let matchIdx = existingItems.findIndex((it, idx) => {
+          if (usedExistingIdx.has(idx) || it.kind !== 'event') return false;
+          if (it.cat !== cat) return false;
+          if (String(it.sec || '') !== String(sec || '')) return false;
+          return looseKey(it.ev) === evKeyTarget || looseKey(toEnEventName(it.ev)) === evKeyTarget;
+        });
+
+        let itemObj = null;
+        if (matchIdx >= 0) {
+          usedExistingIdx.add(matchIdx);
+          itemObj = Object.assign({}, existingItems[matchIdx], {
+            customTime: tmStr,
+            customDate: dtIso,
+            note: noteRaw || existingItems[matchIdx].note || '',
+            hidden: false
+          });
+        } else {
+          // Match canonical event name from SA.Rules.allEvents()
+          const foundAll = allEvs.find(([c, s, e]) =>
+            c === cat && String(s || '') === String(sec || '') &&
+            (looseKey(e) === evKeyTarget || looseKey(toEnEventName(e)) === evKeyTarget)
+          );
+          if (!validCats.has(cat) || !evRaw) {
+            badRows.push(i + 1);
+            continue;
+          }
+          const canonEv = foundAll ? foundAll[2] : evRaw;
+          itemObj = {
+            id: `ev_${cat}_${sec || 'open'}_${i}`,
+            kind: 'event',
+            cat,
+            sec: sec || '',
+            ev: canonEv,
+            zone: SA.Rules.zoneOf(cat, canonEv),
+            customTime: tmStr,
+            customDate: dtIso,
+            note: noteRaw,
+            hidden: false,
+            status: 'pending'
+          };
+        }
+
+        nextItems.push(itemObj);
+        if (dtIso) SA.SchedDates.setItemDate(itemObj, dtIso);
+        evOk++;
+      }
+
+      if (!nextItems.length) {
+        inp.value = '';
+        return SA.modal('ইমপোর্ট ব্যর্থ', '<p>এক্সেল শিটে কোনো বৈধ ইভেন্ট বা বিরতির সারি পাওয়া যায়নি।</p>');
+      }
+
+      // Preserve any remaining existing events not listed in Excel as hidden so nothing is lost
+      existingItems.forEach((it, idx) => {
+        if (!usedExistingIdx.has(idx) && it.kind === 'event') {
+          nextItems.push(Object.assign({}, it, { hidden: true }));
+        }
+      });
+
+      ms.items = nextItems;
+      await SA.Rules.saveMasterSchedule(ms);
+      inp.value = '';
+      SA.modal('মাস্টার শিডিউল আপডেট সম্পন্ন ✔', `<p>✅ সাজানো ইভেন্ট: <b>${evOk}টি</b><br>⏸️ বিরতি / বিশেষ পর্ব: <b>${brkOk}টি</b>${badRows.length ? `<br>⚠️ বাদ পড়া সারি: ${badRows.join(', ')}` : ''}<br><br>চেস্ট নম্বর তালিকা, ডাবল-ইভেন্ট ক্ল্যাশ সতর্কতা, QR কার্ড ও মাইক কলিং ক্রম স্বয়ংক্রিয়ভাবে নতুন ক্রমে সিঙ্ক হয়ে গেছে।</p>`);
+      SA.Shell.render();
     },
     async toggleMsHide(idx) {
       const ms = SA.Rules.getMasterSchedule();
