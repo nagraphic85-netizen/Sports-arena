@@ -2219,6 +2219,37 @@
     return hh * 60 + mm;
   }
 
+  async function verifyUnitPinForSchedule(actionLabel) {
+    const me = SA.Auth && SA.Auth.getCurrentUnit ? SA.Auth.getCurrentUnit() : null;
+    if (!me) return true;
+    const pin = prompt(`🔐 নিরাপত্তা যাচাই (${me.name}):\n${actionLabel} করতে আপনার ইউনিটের পিন নম্বর দিন:`);
+    if (pin === null) return false;
+    const cleanPin = String(pin).trim();
+    if (!cleanPin) { SA.toast('পিন দেওয়া হয়নি।'); return false; }
+    let ok = false;
+    try {
+      const hashed = await SA.hashPin(cleanPin);
+      if (me.admin_pin_hash && hashed === me.admin_pin_hash) ok = true;
+      else if (me.pin_hash && hashed === me.pin_hash) ok = true;
+      else if (me.entry_pin_hash && hashed === me.entry_pin_hash) ok = true;
+      else if (me.role === 'owner' && SA.CONFIG && SA.CONFIG.OWNER_DEFAULT_PIN && cleanPin === SA.CONFIG.OWNER_DEFAULT_PIN && !me.admin_pin_hash) ok = true;
+    } catch (_e) {}
+    if (!ok) {
+      SA.modal('❌ ভুল পিন', '<p>আপনার দেওয়া ইউনিট পিনটি সঠিক নয়। কাজটি বাতিল করা হয়েছে।</p>');
+      return false;
+    }
+    return true;
+  }
+
+  function isMsLockedGuard() {
+    const ms = SA.Rules && SA.Rules.getMasterSchedule ? SA.Rules.getMasterSchedule() : null;
+    if (ms && ms.locked) {
+      SA.toast('🔒 মাস্টার শিডিউল লক করা আছে! পরিবর্তন করতে আগে পিন দিয়ে লক খুলুন।');
+      return true;
+    }
+    return false;
+  }
+
   SA.SchedDates = (function () {
     function evId() { return (SA.DB && SA.DB.state && SA.DB.state.eventId) || 1; }
     function lsKey() { return 'sa_v2_sched_dates_v1_' + evId(); }
@@ -4517,6 +4548,7 @@
           <div class="row-gap">
             <span class="badge ok">✅ সম্পন্ন: ${doneCnt}/${visCnt}</span>
             ${runCnt ? `<span class="badge warn">🔴 সক্রিয়: ${runCnt}</span>` : ''}
+            <button type="button" class="b s ${ms.locked ? 'd' : 'p'}" onclick="SA.Print.toggleMsLock()" title="ভুলবশত ডিলিট বা পরিবর্তন আটকাতে পিন দিয়ে লক/আনলক করুন">${ms.locked ? '🔒 লকড (খুলুন PIN)' : '🔓 শিডিউল লক করুন'}</button>
           </div>
         </div>
 
@@ -4537,7 +4569,8 @@
               </select>
             </div>
             <div class="row-gap" style="align-items:flex-end;padding-bottom:8px;flex-wrap:wrap">
-              <button type="button" class="b s p" onclick="SA.Print.sortMsByDateTime()" title="তারিখ ও সময় অনুযায়ী সব ইভেন্ট স্বয়ংক্রিয়ভাবে পরপর সাজান">🕒 তারিখ-সময় সাজান</button>
+              <button type="button" class="b s p" onclick="SA.Print.sortMsBySerial()" title="পাশের সিরিয়াল নম্বর বক্সে লেখা ক্রম অনুযায়ী সাজান"${ms.locked ? ' disabled' : ''}>🔢 সিরিয়াল সাজান</button>
+              <button type="button" class="b s p" onclick="SA.Print.sortMsByDateTime()" title="তারিখ ও সময় অনুযায়ী সব ইভেন্ট স্বয়ংক্রিয়ভাবে পরপর সাজান"${ms.locked ? ' disabled' : ''}>🕒 তারিখ-সময় সাজান</button>
               <button type="button" class="b s p" onclick="SA.Print.previewScheduleCompact()" title="একটিই A4 পাতায় ২-কলামে ৪০–৫০টি ইভেন্ট প্রিন্ট">🖨️ ১-পাতা কমপ্যাক্ট A4</button>
               <button type="button" class="b s" onclick="SA.Print.previewSchedule()">📋 বিস্তারিত A4</button>
               <button type="button" class="b s" onclick="SA.Print.setSheetOpt('qrZone','master');SA.Print.previewZoneQrCards()">🏷️ QR প্রিন্ট</button>
@@ -4637,7 +4670,9 @@
                 }
               }
               return `<tr style="${it.hidden ? 'opacity:0.45' : isBrk ? 'background:rgba(245,158,11,0.10)' : ''}">
-                <td style="text-align:center"><b>${it.hidden ? '—' : '#' + it.seqNo}</b></td>
+                <td style="text-align:center">
+                  ${it.hidden ? '<span class="mu">—</span>' : `<input type="number" min="1" class="ms-sl-in" data-raw-idx="${it.rawIdx}" value="${it.seqNo}"${ms.locked ? ' disabled' : ''} style="width:52px;min-height:28px;padding:2px 4px;margin:0;text-align:center;font-weight:800;font-size:12px" title="সিরিয়াল নম্বর লিখে ওপরে «🔢 সিরিয়াল সাজান» চাপুন">`}
+                </td>
                 <td>
                   <input type="date" value="${SA.esc(SA.SchedDates.getItemDate(it))}" style="min-height:30px;padding:2px 4px;margin:0;font-size:11.5px" onchange="SA.Print.setMsCustomDate(${it.rawIdx},this.value)" title="এই ইভেন্টের তারিখ বাছুন (২/৩ দিনের খেলার জন্য)">
                 </td>
@@ -5779,7 +5814,47 @@
       await SA.Rules.saveMasterSchedule(ms);
       SA.toast('মাস্টার শিডিউল আপডেট হয়েছে ✔');
     },
+    async toggleMsLock() {
+      const ms = SA.Rules.getMasterSchedule();
+      if (!ms) return;
+      if (ms.locked) {
+        const ok = await verifyUnitPinForSchedule('মাস্টার শিডিউলের লক খুলতে');
+        if (!ok) return;
+        ms.locked = false;
+        await SA.Rules.saveMasterSchedule(ms);
+        SA.toast('🔓 মাস্টার শিডিউল আনলক করা হয়েছে ✔');
+      } else {
+        ms.locked = true;
+        await SA.Rules.saveMasterSchedule(ms);
+        SA.toast('🔒 মাস্টার শিডিউল লক করা হয়েছে — এখন পিন ছাড়া ডিলিট বা পরিবর্তন হবে না ✔');
+      }
+      SA.Shell.render();
+    },
+    async sortMsBySerial() {
+      if (isMsLockedGuard()) return;
+      const ms = SA.Rules.getMasterSchedule();
+      if (!ms || !Array.isArray(ms.items) || !ms.items.length) return;
+      const inputs = [...document.querySelectorAll('.ms-sl-in')];
+      const slMap = new Map();
+      inputs.forEach(el => {
+        const rIdx = parseInt(el.getAttribute('data-raw-idx'), 10);
+        const val = parseFloat(el.value);
+        if (!isNaN(rIdx) && !isNaN(val)) slMap.set(rIdx, val);
+      });
+      if (!slMap.size) return SA.toast('সাজানোর মতো কোনো সিরিয়াল নম্বর পাওয়া যায়নি।');
+      const indexed = ms.items.map((item, rawIdx) => ({
+        item,
+        rawIdx,
+        sl: slMap.has(rawIdx) ? slMap.get(rawIdx) : (item.hidden ? 999999 : 99999 + rawIdx)
+      }));
+      indexed.sort((a, b) => (a.sl - b.sl) || (a.rawIdx - b.rawIdx));
+      ms.items = indexed.map(x => x.item);
+      await SA.Rules.saveMasterSchedule(ms);
+      SA.toast('🔢 সিরিয়াল নম্বর অনুযায়ী মাস্টার শিডিউল সাজানো হয়েছে ✔');
+      SA.Shell.render();
+    },
     async moveMsItem(idx, dir) {
+      if (isMsLockedGuard()) return;
       const ms = SA.Rules.getMasterSchedule();
       const target = idx + dir;
       if (idx < 0 || target < 0 || idx >= ms.items.length || target >= ms.items.length) return;
@@ -5848,6 +5923,7 @@
       SA.Shell.render();
     },
     async sortMsByDateTime() {
+      if (isMsLockedGuard()) return;
       const ms = SA.Rules.getMasterSchedule();
       if (!ms || !Array.isArray(ms.items) || !ms.items.length) return;
       const tlAll = SA.Rules.getScheduleTimeline(true);
@@ -5983,6 +6059,7 @@
       SA.toast('📄 মাস্টার শিডিউল টেমপ্লেট ডাউনলোড হয়েছে ✔');
     },
     async importScheduleExcel(inp) {
+      if (isMsLockedGuard()) { if (inp) inp.value = ''; return; }
       const f = inp && inp.files && inp.files[0];
       if (!f) return;
       let rawRows = [];
@@ -6013,6 +6090,7 @@
         }
         return -1;
       };
+      const colSl   = findCol(['sl', 'serial', 'ক্রম', 'সিরিয়াল']);
       const colDate = findCol(['date', 'তারিখ']);
       const colTime = findCol(['time', 'সময়']);
       const colType = findCol(['type', 'ধরন']);
@@ -6130,6 +6208,8 @@
             hidden: false,
             done: false
           };
+          const slNumB = parseFloat(toAsciiDigits(get(colSl >= 0 ? colSl : 0)));
+          brkItem._excelSl = isNaN(slNumB) ? (99999 + i) : slNumB;
           nextItems.push(brkItem);
           if (dtIso) SA.SchedDates.setItemDate(brkItem, dtIso);
           brkOk++;
@@ -6184,6 +6264,8 @@
           };
         }
 
+        const slNumE = parseFloat(toAsciiDigits(get(colSl >= 0 ? colSl : 0)));
+        itemObj._excelSl = isNaN(slNumE) ? (99999 + i) : slNumE;
         nextItems.push(itemObj);
         if (dtIso) SA.SchedDates.setItemDate(itemObj, dtIso);
         evOk++;
@@ -6201,6 +6283,8 @@
         }
       });
 
+      nextItems.sort((a, b) => ((a._excelSl ?? 999999) - (b._excelSl ?? 999999)));
+      nextItems.forEach(x => { delete x._excelSl; });
       ms.items = nextItems;
       await SA.Rules.saveMasterSchedule(ms);
       inp.value = '';
@@ -6208,6 +6292,7 @@
       SA.Shell.render();
     },
     async toggleMsHide(idx) {
+      if (isMsLockedGuard()) return;
       const ms = SA.Rules.getMasterSchedule();
       if (!ms.items[idx]) return;
       ms.items[idx].hidden = !ms.items[idx].hidden;
@@ -6216,6 +6301,8 @@
     async deleteMsItem(idx) {
       const ms = SA.Rules.getMasterSchedule();
       if (!ms.items[idx] || ms.items[idx].kind !== 'break') return;
+      const ok = await verifyUnitPinForSchedule(`«${ms.items[idx].title || 'বিরতি'}» পর্বটি ডিলিট`);
+      if (!ok) return;
       ms.items.splice(idx, 1);
       await SA.Rules.saveMasterSchedule(ms);
       SA.toast('পর্বটি শিডিউল থেকে বাদ দেওয়া হয়েছে');
@@ -6254,7 +6341,9 @@
       }
     },
     async resetMsOrder() {
-      const ms = { startTime: '10:30', slotMins: 15, items: [] };
+      const ok = await verifyUnitPinForSchedule('পুরো মাস্টার শিডিউল রিসেট / মুছে ফেলতে');
+      if (!ok) return;
+      const ms = { startTime: '10:30', slotMins: 15, items: [], locked: false };
       await SA.Rules.saveMasterSchedule(ms, true);
       const fresh = SA.Rules.getMasterSchedule();
       await SA.Rules.saveMasterSchedule(fresh);
