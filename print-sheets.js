@@ -467,7 +467,7 @@
       const lnk = document.createElement('link');
       lnk.id = 'sa-cert-gfonts';
       lnk.rel = 'stylesheet';
-      lnk.href = 'https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cinzel:wght@600;700;800;900&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Great+Vibes&family=Hind+Siliguri:wght@400;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Lora:ital,wght@0,500;0,700;1,500;1,700&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@600;700;800;900&family=Oswald:wght@600;700&family=Pinyon+Script&family=Playfair+Display:ital,wght@0,700;0,900;1,600;1,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Poppins:wght@500;600;700&family=Sacramento&display=swap';
+      lnk.href = 'https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cinzel:wght@600;700;800;900&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Great+Vibes&family=Hind+Siliguri:wght@400;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Lora:ital,wght@0,500;0,700;1,500;1,700&family=Noto+Serif:ital,wght@0,600;0,700;0,800;1,600&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@600;700;800;900&family=Oswald:wght@600;700&family=Pinyon+Script&family=Playfair+Display:ital,wght@0,700;0,900;1,600;1,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Poppins:wght@500;600;700&family=Sacramento&display=swap';
       document.head.appendChild(lnk);
     } catch (_e) {}
   }
@@ -698,7 +698,7 @@
       ${zoom ? `html{zoom:${zoom}}body{background:#475569;padding:10px 0}body::before{display:none}.pg{position:relative;isolation:isolate;width:${land ? 297 : 210}mm;min-height:${land ? 210 : 297}mm;padding:6mm;margin:0 auto 12px;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.45);page-break-after:auto}${hideWm ? '' : `.pg::before{content:"";position:absolute;inset:0;z-index:-1;background:url("${wm}") center/68% no-repeat;opacity:.06}`}` : ''}
     `;
     const autoPrint = zoom ? '' : '<' + 'script>window.onload=function(){setTimeout(function(){window.print()},350)};</' + 'script>';
-    return `<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><title>${SA.esc(title)}</title><link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cinzel:wght@600;700;800;900&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Great+Vibes&family=Hind+Siliguri:wght@400;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Lora:ital,wght@0,500;0,700;1,500;1,700&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@600;700;800;900&family=Oswald:wght@600;700&family=Pinyon+Script&family=Playfair+Display:ital,wght@0,700;0,900;1,600;1,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Poppins:wght@500;600;700&family=Sacramento&display=swap" rel="stylesheet"><style>${baseCss}</style></head><body>${innerHtml}${autoPrint}</body></html>`;
+    return `<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><title>${SA.esc(title)}</title><link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cinzel:wght@600;700;800;900&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Great+Vibes&family=Hind+Siliguri:wght@400;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Lora:ital,wght@0,500;0,700;1,500;1,700&family=Noto+Serif:ital,wght@0,600;0,700;0,800;1,600&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@600;700;800;900&family=Oswald:wght@600;700&family=Pinyon+Script&family=Playfair+Display:ital,wght@0,700;0,900;1,600;1,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Poppins:wght@500;600;700&family=Sacramento&display=swap" rel="stylesheet"><style>${baseCss}</style></head><body>${innerHtml}${autoPrint}</body></html>`;
   }
 
   let _pvBlobUrl = null;
@@ -3732,29 +3732,37 @@
       const fieldBoldCss = 'font-weight:900;letter-spacing:0.15px;';
 
       if (isBkss) {
+        const bkFontName = `'Noto Serif','${ty.nameFont || 'Playfair Display'}','Cinzel','Hind Siliguri',serif`;
+        const bkFontBody = `'Noto Serif','${ty.bodyFont || 'Lora'}','Plus Jakarta Sans','Hind Siliguri',serif`;
+        const bkQrLines = [
+          'BKSS (UDISE: 19202803904)',
+          dispName ? `Name: ${dispName}` : '',
+          (dispChest || dispPos) ? [dispChest ? `Chest: ${dispChest}` : '', dispPos ? `Pos: ${dispPos}` : ''].filter(Boolean).join(' | ') : '',
+          (dispCat || dispGrp) ? `Group: ${[dispCat, dispGrp].filter(Boolean).join(' - ')}` : '',
+          dispEv ? `Event: ${dispEv}` : ''
+        ].filter(Boolean).join('\n');
+        const bkQrSrc = ST.certQr !== false ? SA.QR.toSvgDataUrl(bkQrLines, 2) : '';
+        const nameAutoFs = dispName.length > 24 ? Math.max(13, Math.round(nFs * 0.72)) : dispName.length > 18 ? Math.max(15, Math.round(nFs * 0.84)) : Math.min(24, Math.max(16, Math.round(nFs * 0.78)));
+        const evAutoFs = dispEv.length > 18 ? Math.max(11, Math.round(fFs * 0.82)) : fFs;
         return `
           <div class="ct-card" style="background:#ffffff">
             <img class="ct-bg-svg" src="${SA.esc(bgSrc)}" style="object-fit:fill" alt="">
             <div style="position:absolute;inset:0;z-index:6">
               <!-- Row 1: Mr. / Ms. Name & Chest Card No. -->
-              <div style="position:absolute;left:26.0%;top:51.4%;width:35.0%;height:3.3%;display:flex;align-items:center;justify-content:center;font-family:${nameFontCss};font-size:${nFs}px;${nameBoldCss}color:${nameCol};line-height:1;white-space:nowrap;overflow:visible;transform:translateY(calc(${bkOffAll}mm + ${bkOffName}mm))">${SA.esc(dispName)}</div>
-              <div style="position:absolute;left:74.5%;top:51.4%;width:7.5%;height:3.3%;display:flex;align-items:center;justify-content:center;font-family:${bodyFontCss};font-size:${Math.round(fFs + 1)}px;${fieldBoldCss}color:${bodyCol};line-height:1;transform:translateY(calc(${bkOffAll}mm + ${bkOffBody}mm))">${SA.esc(dispChest)}</div>
+              <div style="position:absolute;left:26.2%;top:49.2%;width:33.6%;height:3.6%;display:flex;align-items:center;justify-content:center;font-family:${bkFontName};font-size:${nameAutoFs}px;font-weight:800;color:${nameCol};line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translateY(calc(${bkOffAll}mm + ${bkOffName}mm))">${SA.esc(dispName)}</div>
+              <div style="position:absolute;left:74.2%;top:49.2%;width:7.8%;height:3.6%;display:flex;align-items:center;justify-content:center;font-family:${bkFontBody};font-size:${Math.round(fFs + 1)}px;font-weight:800;color:${bodyCol};line-height:1;transform:translateY(calc(${bkOffAll}mm + ${bkOffBody}mm))">${SA.esc(dispChest)}</div>
 
               <!-- Row 2: Category (Boys/Girls), Class, Group -->
-              <div style="position:absolute;left:30.2%;top:56.3%;width:7.8%;height:3.4%;display:flex;align-items:center;justify-content:center;font-family:${bodyFontCss};font-size:${fFs}px;${fieldBoldCss}color:${bodyCol};line-height:1;transform:translateY(calc(${bkOffAll}mm + ${bkOffBody}mm))">${SA.esc(dispCat)}</div>
-              <div style="position:absolute;left:49.8%;top:56.3%;width:10.0%;height:3.4%;display:flex;align-items:center;justify-content:center;font-family:${bodyFontCss};font-size:${fFs}px;${fieldBoldCss}color:${bodyCol};line-height:1;transform:translateY(calc(${bkOffAll}mm + ${bkOffBody}mm))">${SA.esc(dispCls)}</div>
-              <div style="position:absolute;left:72.8%;top:56.3%;width:9.2%;height:3.4%;display:flex;align-items:center;justify-content:center;font-family:${bodyFontCss};font-size:${fFs}px;${fieldBoldCss}color:${bodyCol};line-height:1;white-space:nowrap;overflow:visible;transform:translateY(calc(${bkOffAll}mm + ${bkOffBody}mm))">${SA.esc(dispGrp)}</div>
+              <div style="position:absolute;left:31.0%;top:54.3%;width:7.0%;height:3.7%;display:flex;align-items:center;justify-content:center;font-family:${bkFontBody};font-size:${fFs}px;font-weight:800;color:${bodyCol};line-height:1;transform:translateY(calc(${bkOffAll}mm + ${bkOffBody}mm))">${SA.esc(dispCat)}</div>
+              <div style="position:absolute;left:51.0%;top:54.3%;width:9.0%;height:3.7%;display:flex;align-items:center;justify-content:center;font-family:${bkFontBody};font-size:${fFs}px;font-weight:800;color:${bodyCol};line-height:1;transform:translateY(calc(${bkOffAll}mm + ${bkOffBody}mm))">${SA.esc(dispCls)}</div>
+              <div style="position:absolute;left:73.8%;top:54.3%;width:8.4%;height:3.7%;display:flex;align-items:center;justify-content:center;font-family:${bkFontBody};font-size:${Math.max(11, fFs - 1)}px;font-weight:800;color:${bodyCol};line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translateY(calc(${bkOffAll}mm + ${bkOffBody}mm))">${SA.esc(dispGrp)}</div>
 
               <!-- Row 3: Position & Competition -->
-              <div style="position:absolute;left:30.6%;top:60.6%;width:13.8%;height:3.4%;display:flex;align-items:center;justify-content:center;font-family:${bodyFontCss};font-size:${Math.round(fFs + 1.5)}px;${fieldBoldCss}color:${posCol};line-height:1;transform:translateY(calc(${bkOffAll}mm + ${bkOffBody}mm))">${SA.esc(dispPos)}</div>
-              <div style="position:absolute;left:56.8%;top:60.6%;width:15.2%;height:3.4%;display:flex;align-items:center;justify-content:center;font-family:${bodyFontCss};font-size:${fFs}px;${fieldBoldCss}color:${bodyCol};line-height:1;white-space:nowrap;overflow:visible;transform:translateY(calc(${bkOffAll}mm + ${bkOffBody}mm))">${SA.esc(dispEv)}</div>
+              <div style="position:absolute;left:31.2%;top:59.0%;width:12.4%;height:3.5%;display:flex;align-items:center;justify-content:center;font-family:${bkFontBody};font-size:${Math.round(fFs + 1.5)}px;font-weight:900;color:${posCol};line-height:1;transform:translateY(calc(${bkOffAll}mm + ${bkOffBody}mm))">${SA.esc(dispPos)}</div>
+              <div style="position:absolute;left:56.4%;top:59.0%;width:15.0%;height:3.5%;display:flex;align-items:center;justify-content:center;font-family:${bkFontBody};font-size:${evAutoFs}px;font-weight:800;color:${bodyCol};line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translateY(calc(${bkOffAll}mm + ${bkOffBody}mm))">${SA.esc(dispEv)}</div>
 
-              <!-- Uploaded Signatures above Secretary (Left) & Head Teacher (Right) -->
-              ${cCfg.sig1Img ? `<div style="position:absolute;left:17.5%;top:81.5%;width:22.0%;height:8.8%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none;transform:translate(${bkSig1X}mm,${bkSig1Y}mm) scale(${bkSigSc});transform-origin:center bottom"><img src="${SA.esc(cCfg.sig1Img)}" style="max-width:100%;max-height:100%;object-fit:contain;mix-blend-mode:multiply;display:block" alt="Secretary Sign"></div>` : ''}
-              ${cCfg.sig2Img ? `<div style="position:absolute;left:60.5%;top:81.5%;width:22.0%;height:8.8%;display:flex;align-items:flex-end;justify-content:center;pointer-events:none;transform:translate(${bkSig2X}mm,${bkSig2Y}mm) scale(${bkSigSc});transform-origin:center bottom"><img src="${SA.esc(cCfg.sig2Img)}" style="max-width:100%;max-height:100%;object-fit:contain;mix-blend-mode:multiply;display:block" alt="Head Teacher Sign"></div>` : ''}
-
-              <!-- Compact Offline Verify QR Code inside the exact gold QR frame -->
-              ${qrSrc ? `<div style="position:absolute;left:44.0%;top:80.5%;width:12.0%;height:15.8%;background:#ffffff;border-radius:1.4mm;padding:0.8mm;display:flex;align-items:center;justify-content:center;box-sizing:border-box"><img src="${qrSrc}" style="width:100%;height:100%;object-fit:contain;display:block" alt="QR"></div>` : ''}
+              <!-- Original Dynamic Verify QR Code inside the exact bottom-center QR box -->
+              ${bkQrSrc ? `<div style="position:absolute;left:44.4%;top:81.6%;width:11.2%;height:14.6%;background:#ffffff;border-radius:1.2mm;padding:0.7mm;display:flex;align-items:center;justify-content:center;box-sizing:border-box"><img src="${bkQrSrc}" style="width:100%;height:100%;object-fit:contain;display:block" alt="QR"></div>` : ''}
             </div>
           </div>`;
       }
@@ -4169,7 +4177,7 @@
     const ctx = { tpl, isTwo: false, hd: effHeader(), baseHref: (global.location.href || '').split('#')[0] };
 
     const innerHtml = `
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cinzel:wght@600;700;800;900&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Great+Vibes&family=Hind+Siliguri:wght@400;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Lora:ital,wght@0,500;0,700;1,500;1,700&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@600;700;800;900&family=Oswald:wght@600;700&family=Pinyon+Script&family=Playfair+Display:ital,wght@0,700;0,900;1,600;1,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Poppins:wght@500;600;700&family=Sacramento&display=swap">
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cinzel:wght@600;700;800;900&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Great+Vibes&family=Hind+Siliguri:wght@400;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Lora:ital,wght@0,500;0,700;1,500;1,700&family=Noto+Serif:ital,wght@0,600;0,700;0,800;1,600&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@600;700;800;900&family=Oswald:wght@600;700&family=Pinyon+Script&family=Playfair+Display:ital,wght@0,700;0,900;1,600;1,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Poppins:wght@500;600;700&family=Sacramento&display=swap">
       <style>
         *{box-sizing:border-box}
         .sa-cert-outer{width:${(cardPxW * scale).toFixed(1)}px;height:${(cardPxH * scale).toFixed(1)}px;position:relative;margin:0 auto;box-shadow:0 8px 24px rgba(0,0,0,.38)}
